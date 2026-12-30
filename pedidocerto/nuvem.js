@@ -152,7 +152,11 @@
   // noite cheia: mexe só no que mudou, em vez de copiar a loja inteira a cada aviso. S nunca divide objeto com a base (as telas mudam S por dentro)
   const grande = b => !!b && (window.PC_GRANDE || (b.pedidos || []).length + (b.vendas || []).length > 800);
   const volta = d => dif(aplica(base || {}, d), base || {});
-  const guarda = () => { try { const d = base && dif(base, S); if (d) localStorage.setItem(GUARDA, JSON.stringify({ v: 2, dif: d, volta: volta(d), em: Date.now() })); } catch (e) { } };
+  /* pend: envio da equipe que saiu e ficou sem resposta. Pode ter chegado, então volta igual, com o mesmo número: o servidor reconhece e não soma duas vezes (estoque). Só depois vai o que mudou de lá para cá */
+  let pend = null; const novoId_ = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+  const guarda = () => { try {
+    if (pend && pend.corpo.dif) { const p = pend.corpo, d = dif(pend.meu, S); p.volta = p.volta || volta(p.dif); return localStorage.setItem(GUARDA, JSON.stringify({ v: 3, pend: { id: p.id, base: p.base, dif: p.dif, volta: p.volta }, dif: d, volta: dif(aplica(pend.meu, d), pend.meu), em: Date.now() })); }
+    const d = base && dif(base, S); if (d) localStorage.setItem(GUARDA, JSON.stringify({ v: 2, dif: d, volta: volta(d), em: Date.now() })); } catch (e) { } };
   const limpa = () => { try { localStorage.removeItem(GUARDA); } catch (e) { } };
   const pinta = old => { try { chegou(old); } catch (e) { } window._deFora = 1; try { render(); } finally { window._deFora = 0; } pixVeio(); };
   function adota(novo) { base = novo; if (igual(novo, S)) return; const old = S; S = copia(novo); pinta(old); }
@@ -177,11 +181,15 @@
     try {
       do {
         sujo = false;
-        const d = base ? copia(dif(base, S)) : null; if (d && vazio(d)) break;
-        const meu = d ? aplica(base, d) : copia(S), corpo = !d || jeito === 2 ? { estado: meu, baseEstado: base } : { base: ver, p: 2, dif: d, ...(jeito ? { volta: volta(d) } : {}) };   // versão que o servidor já esqueceu: manda junto o que havia antes
+        const deNovo = !!pend, d = deNovo ? 1 : base ? copia(dif(base, S)) : null; if (d && !deNovo && vazio(d)) break;
+        const meu = deNovo ? pend.meu : d ? aplica(base, d) : copia(S), corpo = deNovo ? pend.corpo : !d || jeito === 2 ? { estado: meu, baseEstado: base } : { base: ver, p: 2, dif: d, ...(jeito ? { volta: volta(d) } : {}) };   // versão que o servidor já esqueceu: manda junto o que havia antes
+        if (deNovo) { if (!igual(meu, S)) sujo = true; } else if (eq && d) { corpo.id = novoId_(); pend = { corpo, meu }; }
         const r = await fetch('api/estado', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
         if (r.status === 401) { if (temCofre) caches.delete(COFRE).catch(() => { }); aviso('Este aparelho foi desconectado da loja. Peça um novo link ao dono.'); return; }
-        const j = await r.json().catch(() => ({}));
+        const j = await r.json().catch(() => ({})); if (r.ok && j.ver == null) throw new Error('resposta pela metade');
+        if (r.status === 409 && j.semBase && deNovo && pend.corpo.dif && !pend.corpo.volta) { pend.corpo.volta = volta(pend.corpo.dif); sujo = true; continue; }
+        if (r.status === 429 && eq) throw new Error('espera');   // muita coisa de uma vez: tenta de novo, sem jogar venda fora
+        if (r.status < 500) pend = null;
         if (r.status === 409 && j.semBase && jeito < 2) { jeito = PCL.local || !eq ? 2 : jeito + 1; sujo = true; continue; }
         jeito = 0;
         if (r.status === 429 || r.status === 400 || r.status === 413 || r.status === 403) { aviso(''); limpa(); const e = j.erro || 'Não foi possível salvar'; if (eq) toast(e); falhas = 0; await puxar(true); if (!eq) recusa([{ motivo: e }]); return; }
@@ -357,6 +365,10 @@
     try {
       const g = JSON.parse(localStorage.getItem(GUARDA) || 'null');
       if (g && Date.now() - g.em < (eq ? 240 : 1) * 36e5 && (g.dif || g.base)) {
+        if (g.pend && eq && !vazio(g.pend.dif)) {   // o que saiu sem resposta vai primeiro, igual; o resto entra por cima
+          const p = g.pend, meu = juntaDif(base, copia(p.dif), baseDaVolta(p.dif, p.volta), M3(), livre).S; S = copia(meu); pend = { corpo: { base: p.base, p: 2, dif: p.dif, volta: p.volta, id: p.id }, meu: copia(meu) };
+          if (!vazio(g.dif)) S = juntaDif(S, copia(g.dif), baseDaVolta(g.dif, g.volta), M3(), livre).S; render(); enviar(); return;
+        }
         const d = g.dif || dif(g.base ? JSON.parse(g.base) : {}, g.S), vo = g.volta || dif(g.S, JSON.parse(g.base));
         if (d.m.pedidos && d.m.pedidos.s) d.m.pedidos.s = d.m.pedidos.s.filter(p => { const x = S.pedidos.find(y => y.ido === p.id && y.cli); if (x) trocou([{ de: p.id, para: x.id }]); return !x; });   // já tinha chegado, com outro número
         if (!vazio(d)) { S = porCima(base, d, baseDaVolta(d, vo)); render(); enviar(); }

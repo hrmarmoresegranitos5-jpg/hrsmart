@@ -1,5 +1,5 @@
 // node teste/regras.js — regras de preço, privacidade e abuso, sem rede
-import assert from 'node:assert/strict'; import n from '../../pedidocerto/nuvem.js';
+import assert from 'node:assert/strict'; import mesclar from '../../desktop-pedidocerto/mesclar.js'; import n from '../../pedidocerto/nuvem.js';
 import { aplicaCliente, visao, refazItem, aberta, protege, semDono, comecaEnsaio, voltaEnsaio, separaVelhos } from '../regras.js';
 const G = (nome, min, max, o) => ({ nome, min, max, opcoes: o });
 const base = () => ({ loja: { nome: 'L', minimo: 15, pixChave: 'a@a.com', hrChave: 'SEGREDO', modulos: {} }, setores: ['c'], bairros: [{ nome: 'Centro', taxa: 4 }], garcons: [{ nome: 'Ana', pinH: 'x' }], donoH: { hash: 'h' }, cupons: [{ cod: 'DEZ', tipo: '%', valor: 10, min: 20, ativo: true }], assin: [{ id: 1, tel: '9' }], vendas: [{ id: 'v', ref: '#1 Bia', nota: 4 }], clientes: { 74911112222: { nome: 'Bia', pontos: 90, end: { rua: 'X' } } }, registro: [], chamados: [], pagamentos: [], rascunhos: {}, seq: 1,
@@ -64,4 +64,6 @@ ok('diferenças: 3000 trocas ao acaso', () => { let s = 7; const R = k => (s = s
 ok('comprovante chega depois da mesa liberada, só para quem pediu com aquele nome', () => { const S = { ...base(), mesas: [{ n: 1, codigo: 'AAAA', status: 'livre' }], pedidos: [{ id: 5, tipo: 'mesa', mesa: 1, cli: 'eu', em: agora, fechado: true, itens: [it({ quem: 'Ana' })] }],
   pagamentos: [{ id: 'a', mesa: 1, quem: 'Ana', valor: 9, em: agora + 1, fechado: true }, { id: 'b', mesa: 1, quem: 'Bia', valor: 8, em: agora + 1, fechado: true }, { id: 'c', mesa: 1, quem: 'Ana', valor: 7, em: agora - 9, fechado: true }, { id: 'd', mesa: 1, quem: 'Ana', valor: 6, em: agora + 864e5, fechado: true }, { id: 'e', mesa: 2, quem: 'Ana', valor: 5, em: agora + 1, fechado: true }] };
   assert.deepEqual(visao(S, { cli: 'eu', mesa: 'AAAA' }).pagamentos.map(p => p.id), ['a']); assert.equal(visao(S, { cli: 'outro', mesa: 'AAAA' }).pagamentos.length, 0); assert.equal(visao(S, { cli: 'eu', mesa: '' }).pagamentos.length, 0); });
+ok('dois vendem a mesma quantidade ao mesmo tempo: desconta as duas', () => { const { merge3 } = mesclar, p = e => [{ id: 'a', estoque: e, esgotado: e <= 0, nome: 'x' }]; assert.equal(merge3(p(10), p(9), p(9))[0].estoque, 8); assert.equal(merge3({ produtos: p(10) }, { produtos: p(8) }, { produtos: p(9) }).produtos[0].estoque, 7);
+  const z = merge3(p(2), p(1), p(1))[0]; assert.deepEqual([z.estoque, z.esgotado], [0, true]); assert.equal(merge3({ a: { pontos: 5 } }, { a: { pontos: 7 } }, { a: { pontos: 7 } }).a.pontos, 9); assert.equal(merge3([{ id: 1, preco: 5 }], [{ id: 1, preco: 6 }], [{ id: 1, preco: 6 }])[0].preco, 6); });
 console.log(t + ' regras conferidas');

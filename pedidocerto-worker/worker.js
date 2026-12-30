@@ -439,14 +439,17 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     // daqui para baixo não há espera: dois aparelhos nunca se misturam no meio
     const vale = s => obj(s) && obj(s.loja) && ['produtos', 'mesas', 'pedidos', 'vendas'].every(k => Array.isArray(s[k]));
     if (!this.S) { if (!vale(d.estado) || c.papel !== 'dono') return J({ erro: 'Abra primeiro no aparelho do dono' }, 409); this.mudar(d.estado); this.meta('inicio', null); this.meta('limpaEm', Date.now() + 864e5); this.agenda(); return J({ ver: this.ver, estado: this.S }); }
+    // o aparelho não viu a resposta (internet caiu no meio) e mandou de novo o mesmo envio: já está aplicado, não desconta o estoque outra vez
+    const eid = /^[a-z0-9]{10,24}$/.test(d.id) ? d.id : ''; if (eid) { if (!this.temEnv) { this.sql.exec('CREATE TABLE IF NOT EXISTS envio(id TEXT PRIMARY KEY, em INTEGER) WITHOUT ROWID'); this.temEnv = 1; } if (this.sql.exec('SELECT 1 FROM envio WHERE id=?', eid).toArray().length) return J({ ver: this.ver, estado: this.mostra(c), ja: 1 }); }
+    const veio = () => { if (eid) this.sql.exec('INSERT OR IGNORE INTO envio(id,em) VALUES(?,?)', eid, Date.now()); };
     if (!d.dif) {   // aparelho que mandou a loja inteira
       const b = obj(d.baseEstado) ? d.baseEstado : null; if (!b) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409); if (!vale(d.estado)) return J({ erro: 'dados' }, 400);
-      this.mudar(protege(this.S, merge3(b, d.estado, this.S), c.papel)); return J({ ver: this.ver, dif: c.papel === 'dono' ? dif(d.estado, this.S) : dif(semDono(d.estado), semDono(this.S)) });
+      this.mudar(protege(this.S, merge3(b, d.estado, this.S), c.papel)); veio(); return J({ ver: this.ver, dif: c.papel === 'dono' ? dif(d.estado, this.S) : dif(semDono(d.estado), semDono(this.S)) });
     }
     const de = Number(d.base), t = this.diario.desde(de > this.ver ? -1 : de); if (!obj(d.dif) || !obj(d.dif.m || {})) return J({ erro: 'dados' }, 400); if (!t && !obj(d.volta)) return J({ semBase: true, erro: 'versão antiga', ver: this.ver }, 409);
     const { S: novo, trocas } = juntaDif(this.S, d.dif, t ? baseDe(this.S, t, this.ix) : baseDaVolta(d.dif, d.volta), merge3, numeroLivre); if (!vale(novo)) return J({ erro: 'dados' }, 400);
     if (!this.S.ens && novo.ens) delete novo.ens;   // resposta atrasada de um aparelho não reabre o ensaio
-    this.mudar(protege(this.S, novo, c.papel)); const t2 = t && this.diario.desde(de);
+    this.mudar(protege(this.S, novo, c.papel)); veio(); const t2 = t && this.diario.desde(de);
     return J({ ver: this.ver, ...(t2 ? { dif: parteEquipe(this.S, comEco(t2, d.dif), this.ix, !d.p, c.papel !== 'dono') } : { estado: this.mostra(c) }), ...(trocas.length ? { trocas } : {}) });
   }
   // ensaio da equipe: cópia inteira antes, e a volta no fim. A cópia do ensaio fica guardada até o próximo, para o caso de ter entrado venda de verdade
@@ -496,6 +499,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
     const r = separaVelhos(this.S, t);
     if (r) { for (const [k, x] of r.fora) this.sql.exec('INSERT OR REPLACE INTO velho(k,i,em,v) VALUES(?,?,?,?)', k, x.id + '@' + (x.em || t), x.em || t, JSON.stringify(x)); this.mudar(r.estado); }   // com a hora: número de pedido se repete de uma noite para outra
     if (this.meta('mpToken')) { this.pixT(); this.sql.exec('DELETE FROM pix WHERE em<?', t - 90 * 864e5); }
+    if (this.sql.exec("SELECT 1 FROM sqlite_master WHERE name='envio'").toArray().length) this.sql.exec('DELETE FROM envio WHERE em<?', t - 15 * 864e5);
     this.sql.exec('DELETE FROM velho WHERE em<?', t - 5 * 365 * 864e5); for (const x of this.sql.exec('SELECT id FROM sessao WHERE visto<?', t - 180 * 864e5).toArray()) this.tiraSessao(x.id); this.sql.exec("DELETE FROM aviso WHERE sid='' AND em<?", t - 30 * 864e5);
     const usa = JSON.stringify([this.S.marca, this.S.produtos, this.S.loja]); for (const { nome } of this.sql.exec('SELECT nome FROM foto WHERE em<?', t - 7 * 864e5).toArray()) if (!usa.includes(nome)) this.sql.exec('DELETE FROM foto WHERE nome=?', nome);
     this.meta('limpaEm', manha(t)); this.agenda();
@@ -580,6 +584,7 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
   async trocarEmail(e) { if (!this.existe) return { erro: 'Loja não existe' }; if (this.meta('emailDono') !== e) { this.meta('emailDono', e); this.meta('chaveDono', null); for (const x of this.sql.exec("SELECT id FROM sessao WHERE papel='dono'").toArray()) { this.tiraSessao(x.id); this.derruba(x.id); } } return { ok: true }; }
   async trocarDono() { if (!this.existe) return { erro: 'Loja não existe' }; const dono = sorteia(20); this.meta('chaveDono', await resumo(dono)); return { dono }; }
   async situacao(p) { if (!this.existe) return { erro: 'Loja não existe' }; this.meta('pausada', p ? 1 : null); this.derruba(); return { pausada: p }; }
-  async apagarTudo() { this.derruba(); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); this.S = null; this.ver = 0; this.zera(); this.existe = false; }
+  async apagarTudo() { this.derruba(); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); this.S = null; this.ver = 0; this.zera(); this.existe = false; this.temPix = this.temEnv = 0;   // as tabelas criadas na hora foram embora junto
+  }
   async livro(x) { if (!this.existe) this.tabelas(); const l = this.meta('lojas') || {}; if (x) { if (x.sai) delete l[x.loja]; else if ('pausada' in x) { if (l[x.loja]) l[x.loja].pausada = x.pausada; } else l[x.loja] = { nome: x.nome, em: x.em, ...(x.ref ? { ref: x.ref, pausada: x.pausada } : {}) }; this.meta('lojas', l); } return l; }
 }

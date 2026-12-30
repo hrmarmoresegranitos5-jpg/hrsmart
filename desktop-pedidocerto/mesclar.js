@@ -20,11 +20,19 @@ const comChave = arr => arr.length > 0 && arr.every(x => chave(x) != null);
 // Item de pedido (tem pid, não tem id): dois aparelhos mexendo juntos nunca podem dobrar o item na conta
 const ehItem = x => obj(x) && x.pid != null && x.id == null;
 const ANDA = ['novo', 'preparo', 'pronto', 'entregue', 'cancelado'];
+// Contagem (estoque, pontos): dois aparelhos chegando ao mesmo número não é a mesma mudança. Cada um vendeu 1: são 2 a menos, não 1
+const CONTA = k => k === 'estoque' || k === 'pontos';
+function contou(b, m, k) {
+  if (b === m) return false;
+  if (typeof b === 'number' && typeof m === 'number') return CONTA(k);
+  if (Array.isArray(b) && Array.isArray(m)) { if (!comChave(b) || !comChave(m)) return false; const mb = new Map(b.map(x => [chave(x), x])); return m.some(x => mb.has(chave(x)) && contou(mb.get(chave(x)), x)); }
+  return obj(b) && obj(m) && Object.keys(m).some(q => q in b && contou(b[q], m[q], q));
+}
 function merge3(b, m, c, k0) {
   if (igual(m, b)) return c;
-  if (igual(c, b) || igual(m, c)) return m;
+  if (igual(c, b) || igual(m, c) && !contou(b, m, k0)) return m;
   // os dois baixaram o estoque (ou deram pontos) ao mesmo tempo: soma as duas mudanças
-  if ((k0 === 'estoque' || k0 === 'pontos') && [b, m, c].every(x => typeof x === 'number')) return Math.max(0, Math.round((c + m - b) * 100) / 100);
+  if (CONTA(k0) && [b, m, c].every(x => typeof x === 'number')) return Math.max(0, Math.round((c + m - b) * 100) / 100);
   // criado aqui e já conhecido lá (reenvio, ou dois aparelhos criando o mesmo registro): vale o de lá, que pode ter andado
   if (b === NADA && obj(m) && obj(c)) return c;
   if (m === NADA) return igual(c, b) ? NADA : c;      // eu apaguei; o outro mexeu → fica o dele
@@ -35,6 +43,7 @@ function merge3(b, m, c, k0) {
       const v = merge3(k in b ? b[k] : NADA, k in m ? m[k] : NADA, k in c ? c[k] : NADA, k);
       if (v !== NADA) r[k] = v;
     }
+    if (typeof r.estoque === 'number' && r.estoque <= 0 && 'esgotado' in r) r.esgotado = true;   // cada um vendeu uma parte e juntos acabaram com o produto
     // etapa do item só anda para a frente quando dois mexem juntos
     if (ehItem(c) && m.status !== b.status && c.status !== b.status) r.status = ANDA[Math.max(ANDA.indexOf(m.status), ANDA.indexOf(c.status))] || c.status;
     // dois garçons tocaram em "Tô indo" juntos: fica o primeiro que chegou
