@@ -320,3 +320,16 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 · **Uma cena só, do começo ao fim**: a pizza é montada na mesma bancada e na mesma pá que vão ao forno. Animação forte numa etapa só fica estranha; dar vida às outras e não correr (forno em 7,5 s na primeira vez, com toque para pular).
 · No acompanhamento, a cena segue a etapa de verdade: esperando, sendo feita, saiu do forno, na moto. O texto nunca promete mais do que a loja marcou.
 · O item entra no pedido antes da animação, um toque pula, e a segunda pizza passa mais rápido. Liga/desliga; no caixa e no garçom nunca.
+
+**322 · Segurança — O mínimo para o aplicativo não ser invadido (vídeo do Hangel, 30/12/2026, @okauanbattista).** Onze proteções: cada um só vê o que é seu, limite de tentativas, duas etapas, chaves fora do código, conferir o que foi digitado, consulta sem texto colado, cabeçalhos, checagem de peças de terceiros, registro de ações, barreira (WAF) e backup automático. *Cinco delas viraram itens novos da seção 1 do `PADRAO-HR-SMART.md`.*
+
+**323 · Interface — Nove regras para parecer rápido (vídeo do Hangel, 30/12/2026, @zeusporai).** ✅ Já no padrão: esqueleto (39), resposta em até 0,1 s (6) e mostrar aos poucos. As novas:
+· ⚪ **O sistema arruma o que a pessoa digita**: telefone, CPF e valor aceitam qualquer jeito e aparecem formatados.
+· ⚪ **Erro no campo, na hora**: ao sair do campo, com a frase do que falta. Nunca enquanto a pessoa ainda está no meio.
+· ⚪ **O mais usado já vem marcado**: forma de pagamento e entrega. Não vale para gasto a mais, assinatura ou aceite de dados (LGPD): esses a pessoa marca.
+· ⚪ **Espera com prazo**: mostra quanto falta ou em que passo está, só com número verdadeiro. Mostrar o que está sendo feito, nunca trabalho fingido.
+· ⚪ **Responde antes do servidor**: favorito e curtida acendem na hora e voltam se falhar. **Nunca** em pagamento, estoque ou pedido.
+
+**324 · Vídeo — Do desenho em linhas ao pronto (vídeo do Hangel, 28/12/2026, @relatando__historias).** A cena começa só em linhas, como planta, e vai ficando pronta em volta do personagem. Virou item da seção 7 do `PADRAO-VIDEO-HR.md`.
+
+**325 · Jogo — Etapas, peso, câmera de dentro, desempenho e personagem (nove vídeos do Hangel, 28 e 30/12/2026).** Tudo em `PADRAO-JOGO-HR.md`.

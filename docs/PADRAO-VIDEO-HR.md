@@ -44,5 +44,6 @@ Escolher um ou dois por vídeo, no máximo. Continuam valendo as telas de celula
 - **Rabisco animado:** contorno, seta e círculo à mão que tremem de leve e apontam para o que importa. Uma cor principal.
 - **Mascote próprio:** o mesmo personagem conta a história. Criar um da HR; não copiar o de outra pessoa ou marca.
 - **Antes e depois na mesma câmera:** uma linha atravessa a tela e troca a versão antiga pela nova.
+- **Do rascunho ao pronto** (30/12/2026): a tela do sistema aparece só em linhas e vai se completando até virar o sistema de verdade. O final é sempre a tela real.
 - Os vídeos de referência usam laranja, fundo creme ou serifa em alguns pontos: aproveitar a ideia, não as cores (princípio 57).
 - Gravação da tela do celular: ligar o "não perturbe" antes e conferir se não apareceu mensagem ou dado de alguém.
