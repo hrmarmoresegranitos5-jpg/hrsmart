@@ -2,6 +2,14 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 30/12/2026, versão 34 (ramo `jagunco-nova`, espera o sim do Hangel): chat do Padrão HR
+
+Jagunço V8 (303, 301 e 315) redesenhada do zero, chapa por chapa. Física, medida de roda e batida não mudaram.
+
+- Mudaram: `modelos/veiculo_r303.json`, `arte/r303-px.webp`, `arte/r301-cor.webp`, `arte/r315-cor.webp` e `liga_r303.js` (vão da porta e lanternas em `J_`). `jogo.js` não foi mexido.
+- A receita do modelo está no repositório, em `ferramentas/poeira/jagunco` (kit de chapas em Python e Blender). Serve de base para outros carros.
+- **Chat dos gráficos:** não mexi em nenhum UTV. Vaqueiro 304 e buggy 373 continuam os de antes.
+
 ## 30/12/2026, 14h, versões 32 e 33: chat do código
 
 Física nova, a pedido do Hangel, junto com os sons gravados das 13h40 e das 13h35. No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js` e o `audio.js` de novo antes de editar.**
