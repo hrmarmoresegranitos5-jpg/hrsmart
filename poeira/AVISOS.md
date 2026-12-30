@@ -2,6 +2,15 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 29/12/2026, 22h59, versão 21: chat do código
+
+Barro voando, mata mais apertada e som de lama. Está em hrsmart.app.br/poeira. **Pegue o `jogo.js`, o `pista.js`, o `audio.js` e o `cascalho.js` de novo antes de editar.**
+
+- `jogo.js`, `respinga`: torrão e cortina de barro quando a água é `lama`. Partícula pequena (tamanho abaixo de .36) agora aparece perto da câmera; antes só a poeira devia sumir, mas tudo sumia.
+- `pista.js`: a estrada aperta 20% nos trechos de `ESTREITA` (antes 10%).
+- `audio.js`: `o.lama` deixa o som da água mais grave e abaixa o da piçarra.
+- `jogo.js`: aparelho sem 3D mostra um aviso com botão, em vez de ficar em "Carregando".
+
 ## 29/12/2026, 22h46, versão 20: chat do código
 
 Atoleiro de verdade, também na mata estreita. Está em hrsmart.app.br/poeira. **Pegue o `jogo.js`, o `pista.js`, o `terreno.js` e o `cascalho.js` de novo antes de editar.** (Este aviso é mais novo que o das 23h30.)

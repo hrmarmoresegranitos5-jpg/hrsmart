@@ -57,7 +57,7 @@ function montarPista(ll){const REAL=ll===ROTA;MAC=null;DUNAS=[];grossa.length=0;
  let [f,T2]=amostra(REAL?trilhaReal():w,NP);const e2=LJ/T2;
  for(let i=0;i<NP;i++){P.x[i]=f[i][0]*e2;P.z[i]=f[i][1]*e2}
  for(let i=0;i<NP;i++){const a=max(0,i-1),b=min(NP-1,i+1);P.a[i]=atan2(P.x[b]-P.x[a],P.z[b]-P.z[a])}
- for(let i=0;i<NP;i++){const a=max(0,i-2),b=min(NP-1,i+2);P.c[i]=ang(P.a[b]-P.a[a])/((b-a)*PS);const s=i*PS;let l=porTrecho([3.3,2.75,2.45,2.3,2.7],s)*(1+.28*sm(.03,.055,abs(P.c[i])));{let v=0;for(const[a,b]of ESTREITA)v=max(v,sm(a-20,a+60,s)*(1-sm(b-60,b+20,s)));l*=1-.1*v}for(const c of LUGARES)l=mix(l,c.tipo=='brejo'?10.5:c.tipo=='terreiro'?8.5:6.4,1-sm(c.n/2,c.n/2+40,abs(s-kmS(c.k))));P.w[i]=l}
+ for(let i=0;i<NP;i++){const a=max(0,i-2),b=min(NP-1,i+2);P.c[i]=ang(P.a[b]-P.a[a])/((b-a)*PS);const s=i*PS;let l=porTrecho([3.3,2.75,2.45,2.3,2.7],s)*(1+.28*sm(.03,.055,abs(P.c[i])));{let v=0;for(const[a,b]of ESTREITA)v=max(v,sm(a-20,a+60,s)*(1-sm(b-60,b+20,s)));l*=1-.2*v}for(const c of LUGARES)l=mix(l,c.tipo=='brejo'?10.5:c.tipo=='terreiro'?8.5:6.4,1-sm(c.n/2,c.n/2+40,abs(s-kmS(c.k))));P.w[i]=l}
  FIM={x:P.x[NP-1],z:P.z[NP-1],a:P.a[NP-1],y:0};
  grossa.length=0;for(let i=0;i<NP;i+=25)grossa.push([P.x[i],P.z[i],i*PS]);
  montaMacro();{const R=rng(329),longe=(s,m)=>LUGARES.every(l=>abs(s-kmS(l.k))>l.n/2+m)&&!(s>ABAST_.a-60&&s<ABAST_.b+110);
