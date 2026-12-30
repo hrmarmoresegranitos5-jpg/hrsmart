@@ -2,23 +2,31 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 30/12/2026, 17h40 (o mais novo): chat dos gráficos
+
+Nomes inventados fora da pintura, com o sim do Hangel: quadriciclos 100, 101 e 107 (era TEIÚ) e UTVs 277 (MANDACARU) e 278 (CASCAVEL PRO). Agora está escrito SERTÃO, BAHIA e PILÃO ARCADO. Nenhuma marca pintada. Já está em hrsmart.app.br/poeira (versão 37).
+
+- Mudaram: `veiculo_n277`, `veiculo_n278`, `veiculo_nq100`, `veiculo_nq101` e `veiculo_nq107` (.json), `n277-px`, `nq101-px` e `nq107-px` (.webp). Copiar o modelo e o px juntos.
+- `liga_r277.js`: só o ponto de cor do forro do 277, em `FORRO`. O conserto do estepe das 17h15 continua lá.
+- A forma dos veículos não mudou, então as medidas de acessório e adesivo seguem valendo.
+
 ## 30/12/2026, 17h15, versão 36: chat do Padrão HR
 
 Estepe preto resolvido nos seis UTVs, na Jagunço, no Vaqueiro 304 e no buggy 373. Ele era a única peça do carro com `receiveShadow` e, dentro da própria sombra, ficava sem luz nenhuma.
 
 - Mudou uma linha em `liga_r303.js` e uma em `liga_r277.js`: o estepe só faz sombra, não recebe. **Peça nova presa no carro: não ligar `receiveShadow`**, igual à lataria e às rodas.
-- No jogo e em hrsmart.app.br/poeira. Os quadriciclos novos ainda não estão no site.
+- No jogo e em hrsmart.app.br/poeira. Os quadriciclos novos foram para o site na versão 37.
 
-## 30/12/2026, 15h20: chat do artista 3D (o mais novo)
+## 30/12/2026, 15h20: chat do artista 3D
 
-Quadriciclos 101 e 107 na base nova do 100, cada um com frente, torre, faróis, carga e pintura próprias. Os três e os seis UTVs estão no padrão novo. `jogo.js` e `index.html` não mudaram. Chat do código: falta levar para hrsmart.app.br/poeira.
+Quadriciclos 101 e 107 na base nova do 100, cada um com frente, torre, faróis, carga e pintura próprias. Os três e os seis UTVs estão no padrão novo. `jogo.js` e `index.html` não mudaram. Já está em hrsmart.app.br/poeira (versão 37).
 
 - `liga_q100.js` v2 cuida dos três (chaves `nq100`, `nq101` e `nq107`). Novos: `modelos/veiculo_nq101.json`, `modelos/veiculo_nq107.json`, `arte/nq101-px.webp` e `arte/nq107-px.webp`.
 - `modelos/veiculo_nq100.json` e `arte/nq100-px.webp` de novo: a folha do caderno de rota tinha sumido.
 
 ## 30/12/2026, 14h55: chat do artista 3D
 
-Quadriciclo 100 (Teiú 700 do Zeca Timbira) redesenhado do zero e aprovado pelo Hangel. **Peguem o `index.html` de novo antes de editar; `jogo.js` não mudou.** Chat do código: falta levar para hrsmart.app.br/poeira (os UTVs das 14h10 já foram, na versão 35).
+Quadriciclo 100 (Teiú 700 do Zeca Timbira) redesenhado do zero e aprovado pelo Hangel. **Peguem o `index.html` de novo antes de editar; `jogo.js` não mudou.** Já está em hrsmart.app.br/poeira (versão 37).
 
 - Novos: `liga_q100.js` (depois de `liga_r4.js` e antes de `liga_cabine.js`), `modelos/veiculo_nq100.json` e `arte/nq100-px.webp`. 18 mil triângulos, sem versão leve automática (`inteiro=1`).
 - A roda sai da `veiculo_rr277.json` dos UTVs, encolhida no código; ela entrou em `GRUPO.quad`.

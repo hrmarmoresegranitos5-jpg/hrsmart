@@ -17,7 +17,7 @@
  const VER=new THREE.Vector3(),maquina0=maquina;
  // carroceria nova: perfil da porta, vão e tela da janela
  const NPY=[.398,.668,.857,1.045],NPX=[.702,.800,.801,.790],nperf=y=>{if(y<=NPY[0])return NPX[0];for(let i=1;i<4;i++)if(y<=NPY[i])return NPX[i-1]+(NPX[i]-NPX[i-1])*(y-NPY[i-1])/(NPY[i]-NPY[i-1]);return NPX[3]},
- uRe={value:0},FORRO={277:[0.8203125,0.7421875,0.62],225:[0.4766,0.1875,0.62],201:[0.3828,0.2109,0.62],206:[0.8203,0.6641,0.62],205:[0.875,0.8047,0.62],278:[0.625,0.2422,0.62]},NVAO={pol:[[-.535,.425],[.392,.425],[.392,1.112],[-.535,1.112]],xi:()=>.655,xm:.83,hz:.392,hx:.73,mac:.90,piso:.47,cinto:.93,fr:.56,tr:-.66,rede:(x,y,z)=>y>1.155&&y<1.672&&z>-.650&&z<.474-.827*(y-1.15)&&Math.abs(x-(.690-.223*(y-1.15)))<.012};
+ uRe={value:0},FORRO={277:[0.8047,0.7266,0.62],225:[0.4766,0.1875,0.62],201:[0.3828,0.2109,0.62],206:[0.8203,0.6641,0.62],205:[0.875,0.8047,0.62],278:[0.625,0.2422,0.62]},NVAO={pol:[[-.535,.425],[.392,.425],[.392,1.112],[-.535,1.112]],xi:()=>.655,xm:.83,hz:.392,hx:.73,mac:.90,piso:.47,cinto:.93,fr:.56,tr:-.66,rede:(x,y,z)=>y>1.155&&y<1.672&&z>-.650&&z<.474-.827*(y-1.15)&&Math.abs(x-(.690-.223*(y-1.15)))<.012};
  maquina=function(p,minha){const o=maquina0(p,minha);let fr=0;try{fr=localStorage.getItem('poeira_fraco')==='1'}catch(e){}if(fr||!(p.num in ARO)||p.mod!='utv'||!minha||!o.t303||!Glb.tem('n'+p.num)||!Glb.tem('rr277')||falhou)return o;
   const n=p.num,MB='n'+n,b=o.corpo.children[0],mp=Glb.mapa(MB);mp.anisotropy=8;b.geometry=Glb.no(MB,'base','#fff','#fff');b.material.map=mp;b.material.normalMap=relevo(MB+'-px');b.material.inteiro=1;
   const g2=new THREE.Group();o.corpo.add(g2);
