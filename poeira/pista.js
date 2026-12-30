@@ -69,7 +69,7 @@ function montarPista(ll){const REAL=ll===ROTA;MAC=null;DUNAS=[];grossa.length=0;
  const longeDeLugar=(s,m)=>LUGARES.every(l=>abs(s-kmS(l.k))>l.n/2+m);
  let s=420;
  // atoleiro: baixada de barro que não seca, na beira dos brejos e no riacho
- for(const a of[3990,5760,6850,7700,8890,9560,9960,10440]){let me=-1,mc=9;for(let q=a-70;q<=a+70;q+=8){let c=0;for(let e=-6;e<=6;e++)c=max(c,abs(P.c[(q/PS|0)+e]));if(c<mc&&longeDeLugar(q,45)&&DUNAS.every(D=>q<D.s-D.a-24||q>D.s+D.b+24)){mc=c;me=q}}if(me>0)AGUAS.push({s:me,h:-.62,n:15+R()*5,seco:false,lama:1})}
+ for(const a of[3990,5760,6850,7700,8890,9560,9960,10440]){let me=-1,mc=9;for(let q=a-70;q<=a+70;q+=8){let c=0;for(let e=-6;e<=6;e++)c=max(c,abs(P.c[(q/PS|0)+e]));if(c<mc&&longeDeLugar(q,45)&&DUNAS.every(D=>q<D.s-D.a-24||q>D.s+D.b+24)){mc=c;me=q}}if(me>0)AGUAS.push({s:me,h:-.62,n:21+R()*6,seco:false,lama:1})}
  while(s<LJ-420){const t=trechoDe(s),i=s/PS|0,reta=abs(P.c[i])<.012;
   if(longeDeLugar(s,70)&&DUNAS.every(D=>s<D.s-D.a-16||s>D.s+D.b+16)&&AGUAS.every(a=>!a.lama||abs(a.s-s)>58)){const r=R();
    if(t==3&&r<.26||(t==4&&r<.16)||(t==1&&r<.2)){AGUAS.push({s,h:-1.5,n:17,seco:t==1})}
@@ -77,10 +77,13 @@ function montarPista(ll){const REAL=ll===ROTA;MAC=null;DUNAS=[];grossa.length=0;
    else if(t>=2)AREIOES.push({s,n:30+R()*26});
    else LOMBAS.push({s,h:-.75,n:7})}
   s+=trechoDe(s)>1?105+R()*120:170+R()*190}
+ // atoleiro dentro da mata, onde a estrada aperta e não tem desvio. Escolhe o ponto mais reto e livre de cada trecho
+ for(const[a,b]of ESTREITA){const n=24+(a*7%9);let me=-1,mc=.035;for(let q=a+n+30;q<=b-n-30;q+=8){let c=0;for(let e=-n;e<=n;e+=PS)c=max(c,abs(P.c[(q+e)/PS|0]));if(c<mc&&longeDeLugar(q,n+25)&&!(q>ABAST_.a-90&&q<ABAST_.b+90)&&DUNAS.every(D=>q<D.s-D.a-n-20||q>D.s+D.b+n+20)&&AGUAS.every(w=>abs(w.s-q)>w.n+n+70)){mc=c;me=q}}if(me>0)AGUAS.push({s:me,h:-.62,n,seco:false,lama:1,mata:1})}
+ {const livre=l=>AGUAS.every(w=>!w.lama||abs(w.s-l.s)>w.n*1.5+l.n);LOMBAS=LOMBAS.filter(livre);AREIOES=AREIOES.filter(livre)}
  const y=new Float32Array(NP);for(let i=0;i<NP;i++)y[i]=relevo(P.x[i],P.z[i],i*PS);
  const y2=y.slice(),cru=y.slice();for(let r=0;r<5;r++)for(let i=0;i<NP;i++){let a=0,n=0;for(let k=-4;k<=4;k++){const j=clamp(i+k,0,NP-1);a+=y2[j];n++}y[i]=a/n;if(i==NP-1)y2.set(y)}
  for(let i=0;i<NP;i++){const s=i*PS;let h=y2[i];for(const l of LOMBAS){const d=s-l.s;if(abs(d)<l.n)h+=l.h*(l.h>0?(d<0?sm(-l.n,0,d):1-sm(0,l.n*.75,d)):.5+.5*cos(PI*d/l.n))}
-  for(const l of AGUAS){const d=abs(s-l.s);if(d<l.n)h+=l.h*(l.lama?1-sm(l.n*.62,l.n,d):.5+.5*cos(PI*d/l.n))}P.y[i]=h}
+  for(const l of AGUAS){const d=abs(s-l.s);if(l.lama&&d<l.n*1.7)h=mix(h,y2[l.s/PS|0],1-sm(l.n*.85,l.n*1.7,d));if(d<l.n)h+=l.h*(l.lama?1-sm(l.n*.62,l.n,d):.5+.5*cos(PI*d/l.n))}P.y[i]=h}
  // na duna a pista acompanha a areia de perto: a crista continua viva
  for(const D of DUNAS){const a=max(4,(D.s-D.a-30)/PS|0),b=min(NP-5,(D.s+D.b+30)/PS|0);for(let i=a;i<=b;i++){const s=i*PS,q=(cru[i-1]+cru[i]*2+cru[i+1])/4;P.y[i]=mix(P.y[i],q,sm(a*PS,a*PS+24,s)*(1-sm(b*PS-24,b*PS,s)))}}
  for(let r=0;r<60;r++){let m=0;for(let i=1;i<NP;i++){const g=P.y[i]-P.y[i-1],e=g>1.62?g-1.62:g<-2.15?g+2.15:0;if(e){P.y[i]-=e*.5;P.y[i-1]+=e*.5;m=1}}if(!m)break}

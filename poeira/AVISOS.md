@@ -2,6 +2,25 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 29/12/2026, 22h46, versão 20: chat do código
+
+Atoleiro de verdade, também na mata estreita. Está em hrsmart.app.br/poeira. **Pegue o `jogo.js`, o `pista.js`, o `terreno.js` e o `cascalho.js` de novo antes de editar.** (Este aviso é mais novo que o das 23h30.)
+
+- `pista.js`: 18 atoleiros, mais compridos. Os da mata têm `mata:1` em `AGUAS`: a árvore encosta na lama e não entram garça, buriti nem taboa.
+- `jogo.js`: `matLama` é um material próprio, com sulco e poça. A malha leva o atributo `lo` (lado e distância na pista).
+- `terreno.js`: a lama segura por tipo de máquina. Com embalo, passa entre 21 e 40 km/h; quem para, atola.
+- `cascalho.js`: `respingo()` põe barro na lente, longe do meio da tela.
+
+## 29/12/2026, 23h30: chat do código
+
+Imagem mais fotográfica e telas novas. Está em hrsmart.app.br/poeira, versão 19. **Pegue o `jogo.js`, o `index.html`, o `graficos.js`, o `veiculo_real.js` e o `veiculo_poeira.js` de novo antes de editar.**
+
+- `graficos.js`: tratamento de cor (`grad_`) e nitidez (`nitida`). O mesmo tratamento entra pelo `ShaderChunk.tonemapping_fragment`, no `jogo.js`, para o celular quente. Modelo novo: conferir a cor já com esse tratamento.
+- `jogo.js`: sol mais baixo na tabela `DIA`, sulcos com relevo, folhagem e serras com variação de cor.
+- `cascalho.js` (novo, depois do `jogo.js`): pedrisco 3D perto do carro. Leva também o acabamento das telas, no estilo `t19`.
+- As telas ficam sempre no tema escuro, em vidro escuro. Tela nova: usar as classes que já existem e não pôr botão claro nem sombra embaixo do botão.
+- `veiculo_real.js`: fogo do escapamento refeito. `veiculo_poeira.js`: a poeira afina entre a câmera e o carro.
+
 ## 29/12/2026, 23h: chat do código
 
 Tela "Meu piloto": nome, número, cor da placa, adesivos, roupa e conta com o Gmail. Está em hrsmart.app.br/poeira, versão 18. **Pegue o `jogo.js` e o `index.html` de novo antes de editar.**
