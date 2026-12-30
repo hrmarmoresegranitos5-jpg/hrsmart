@@ -1,0 +1,30 @@
+# Publica o servidor das mudanças pedidas pelo Sexta-feira (mudancas-worker) e guarda nele a chave da tarefa.
+# Segredos do GitHub: CF_TOKEN_GILIARD (já existe), SEXTA_ROTINA_URL e SEXTA_ROTINA_CHAVE. Trocou a chave: Actions > este fluxo > Run workflow.
+name: Publicar servidor das mudanças
+on:
+  push:
+    branches: [main]
+    paths: ['mudancas-worker/**', '.github/workflows/mudancas-nuvem.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node testes/mudancas-servidor.mjs
+      - name: Publicar e guardar a chave
+        working-directory: mudancas-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN_GILIARD }}
+          CLOUDFLARE_ACCOUNT_ID: 41a5fbfd2f683328199958e5745033b7
+          ROTINA_URL: ${{ secrets.SEXTA_ROTINA_URL }}
+          ROTINA_CHAVE: ${{ secrets.SEXTA_ROTINA_CHAVE }}
+        run: |
+          npx --yes wrangler@4 deploy
+          if [ -z "$ROTINA_URL" ] || [ -z "$ROTINA_CHAVE" ]; then echo '::warning::Sem a chave da tarefa: o app avisa que falta ligar.'; exit 0; fi
+          case "$ROTINA_URL" in https://api.anthropic.com/v1/claude_code/routines/*/fire) ;; *) echo '::error::SEXTA_ROTINA_URL não parece o endereço da tarefa'; exit 1;; esac
+          jq -n '{ROTINA_URL: env.ROTINA_URL, ROTINA_CHAVE: env.ROTINA_CHAVE}' | npx --yes wrangler@4 secret bulk

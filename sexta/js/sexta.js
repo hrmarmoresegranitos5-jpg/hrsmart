@@ -13,6 +13,7 @@ import { criarSigilo, AVISO_SIGILO } from './sigilo.js?v=1';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=4';
 import { criarOuvido } from './ouvido.js?v=1';
+import { obras } from './obra.js?v=1';
 import { visitas } from './visita.js?v=3';
 import { trechosDoManual, ASSUNTOS } from './manual.js?v=1';
 
@@ -360,6 +361,7 @@ const FERR = {
 const cobrarNoZap = async (c, cli) => { const jeito = await abrirZap(cli.whatsapp, msgCobranca(c), `Cobrar ${cli.empresa} no WhatsApp`); await BD.set('/hrsm_cobrancas', c.id, { enviadoEm: new Date().toISOString(), envios: (c.envios || 0) + 1 }).catch(e => console.warn(e)); return jeito; };
 const AC = acoes({ cobrar: cobrarNoZap, S, R, BD, buscar, pedir: (...a) => pedir(...a), addMsg: m => addMsg(m), abrirZap, render: () => { if (S.view === 'resumo') render(); else atualizarPlacas(); }, demo: DEMO, token: () => DB.token(), doServidor }); Object.assign(FERR, AC.F);
 const VIS = visitas({ S, DB, demo: DEMO, sem, quemE, addMsg: m => addMsg(m), toast, render: () => render(), I }); Object.assign(FERR, VIS.FERR);
+const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I }); Object.assign(FERR, OB.FERR);
 const GRAVES = { fechar_janela: 'Fechar a janela aberta no notebook', suspender: 'Suspender o notebook', reiniciar: 'Reiniciar o notebook', desligar: 'Desligar o notebook' };
 const NOVAS = /^(proxima|anterior|brilho_|mostrar_|trocar_|tela_cheia|proximo_slide|slide_anterior|rolar_|estado|cancelar_)/;
 const ehSim = v => v === true || /^(sim|true|com)/i.test(String(v));
@@ -546,7 +548,7 @@ async function comando(t) {
     if (n.split(/\s+/).length <= 2 && /^(nao|cancela|para|espera|deixa)/.test(n)) return confirmar(false, t);
   }
   if (of && Date.now() < of.ate && curta) { if (/^(sim|pode|quero|bora|vamos|vai|isso|claro|ok|comeca|manda)/.test(n)) { const r = (await of.f()).fala; registra(t, r); return responder(r); } if (/^(nao|agora nao|depois|deixa)/.test(n)) return responder('Tudo bem.'); }
-  if (!S.pend) { const vz = await VIS.frase(t); if (vz) { registra(t, vz.fala); return responder(vz.fala); } await carregou(4000); const at = ATALHOS.find(([re]) => re.test(n)); if (at) { const r = (await rodar(at[1], at[2] || {})).fala; registra(t, r); return responder(r); } }   // pedido comum e claro: responde na hora, sem gastar a IA
+  if (!S.pend) { let ob; try { ob = await OB.frase(t); } catch (e) { ob = { fala: e.message }; } if (ob) { registra(t, ob.fala); return responder(ob.fala); } const vz = await VIS.frase(t); if (vz) { registra(t, vz.fala); return responder(vz.fala); } await carregou(4000); const at = ATALHOS.find(([re]) => re.test(n)); if (at) { const r = (await rodar(at[1], at[2] || {})).fala; registra(t, r); return responder(r); } }   // pedido comum e claro: responde na hora, sem gastar a IA
   const p = S.pend, ctx = p ? `${t}\n(contexto: a tela esperava o sim para "${p.titulo}"; se ele está corrigindo, chame a ferramenta de novo com o certo)` : t; let r; await carregou(4000);
   if (ls.get(K.chave)) try { r = await pensar(ctx); } catch (e) { console.warn('IA', e.status || '', e.message); S.iaErro = `${e.status || ''} ${e.message || e}`.trim().slice(0, 160); r = await semIA(t).catch(() => '') || motivoIA(e); if (S.pend || S.esc) registra(t, r); }
   else r = await semIA(t).catch(() => '') || 'Essa eu ainda não entendo sem a IA. Ligue a IA grátis em Ajustes e eu faço.';
@@ -695,7 +697,7 @@ function cartaoDevendo(l) {
 function cartaoPost(p) {
   addMsg({ quem: 'sx', html: `<div class="post"><b>📸 Post · ${esc(p.tema)}</b><pre>${esc(p.legenda)}\n\n${esc(p.hashtags || '')}</pre>${p.roteiro ? `<details><summary>Roteiro do Reels</summary><pre>${esc(p.roteiro)}</pre></details>` : ''}<div class="conf-b"><button class="btn" data-act="copiarPost" data-id="${p.id}">${I.copy}Copiar legenda</button><button class="btn pri" data-act="abrirIG">${I.ext}Abrir Instagram</button></div></div>` });
 }
-const SUG = ['O que eu tenho pra hoje?', 'Cobra todo mundo que está devendo', 'Quem está devendo?', 'Quanto entrou este mês?', 'Me dá um resumo', 'Me lembra amanhã às 9 de ligar para o Paulo', 'Apresenta o sistema da barbearia'];
+const SUG = ['Coloca um botão de entrega no sistema da padaria', 'O que eu tenho pra hoje?', 'Cobra todo mundo que está devendo', 'Quem está devendo?', 'Quanto entrou este mês?', 'Me dá um resumo', 'Me lembra amanhã às 9 de ligar para o Paulo', 'Apresenta o sistema da barbearia'];
 const NAV = [['sexta', 'Sexta-feira', I.sexta], ['visita', 'Visita', I.visita], ['resumo', 'Resumo', I.resumo], ['ajustes', 'Ajustes', I.gear]];
 
 function render() {
@@ -705,7 +707,7 @@ function render() {
   moverMarcador();
   v.innerHTML = S.view === 'resumo' ? telaResumo() : S.view === 'ajustes' ? telaAjustes() : S.view === 'visita' ? VIS.tela() : telaSexta();
   if (S.view === 'sexta') { if (!SERVICO) nucleo.montar($('#orb'), $('#onda')); estado(S.estado); const b = $('#log'); if (b) b.scrollTop = b.scrollHeight; }
-  if (S.view === 'ajustes') listarVozes();
+  if (S.view === 'ajustes') listarVozes(); OB.pinta();
 }
 function moverMarcador() { requestAnimationFrame(() => { const n = $('#nav'), s = n?.querySelector('button.sel'), m = n?.querySelector('.marc'); if (s && m) { m.style.width = s.offsetWidth + 'px'; m.style.transform = `translateX(${s.offsetLeft}px)`; } }); }
 function chips() {
@@ -746,6 +748,7 @@ function telaResumo() {
   return `<header class="topo"><div><h1>Resumo da HR Smart</h1><p class="mut">O mesmo que o Sexta-feira fala, pra ver de olho</p></div><a class="btn" href="../painel/${DEMO() ? '?demo' : ''}" target="_blank" rel="noopener">${I.ext}Abrir o painel</a></header>
   <div class="tiles"><div class="tile"><small>Clientes ativos</small><b>${a.length}</b></div><div class="tile"><small>Entra por mês</small><b>${brl(mensal)}</b></div><div class="tile ${aRec ? 'am' : ''}"><small>Falta receber</small><b>${brl(aRec)}</b></div><div class="tile ${at.length ? 'red' : ''}"><small>Atrasadas</small><b>${at.length}</b></div></div>
   <section class="card"><h2>Quem está devendo</h2>${dv.length ? `<div class="lista">${dv.map(x => `<div class="li"><div><b>${esc(x.cli.empresa)}</b><small class="${x.d < 0 ? 'neg' : 'mut'}">${esc(mesLongo(x.c.mes))} · ${esc(situacao(x.d))}${x.c.enviadoEm ? ' · cobrado ' + dataCurta(x.c.enviadoEm.slice(0, 10)) : ''}</small></div><span class="val">${brl(x.v)}</span>${x.cli.whatsapp ? `<button class="btn sm wa" data-act="cobrarJa" data-id="${x.c.id}">${I.wa}Cobrar</button>` : ''}</div>`).join('')}</div>` : '<p class="vz">✓ Ninguém devendo. Tudo em dia.</p>'}</section>
+  ${OB.secao()}
   <div class="duas"><section class="card"><h2>Pedidos dos clientes</h2>${peds.length ? peds.map(x => `<div class="li col"><b>${esc(x.loja || x.bid)}</b><small class="mut">${esc(x.texto || '')}</small></div>`).join('') : '<p class="vz">Nenhum pedido novo.</p>'}</section>
   <section class="card"><h2>Anotações</h2>${notas.length ? notas.slice(0, 8).map(n => `<div class="li col"><span>${esc(n.texto)}</span><small class="mut">${new Date(n.em.length > 10 ? n.em : n.em + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small></div>`).join('') : '<p class="vz">Diga “Sexta-feira, anota que…”.</p>'}</section></div>
   <section class="card"><h2>Posts preparados</h2>${posts.length ? posts.slice(0, 6).map(p => `<div class="li"><div><b>${esc(p.tema)}</b><small class="mut">${esc(p.legenda.slice(0, 90))}…</small></div><button class="btn sm" data-act="copiarPost" data-id="${p.id}">${I.copy}Copiar</button></div>`).join('') : '<p class="vz">Diga “Sexta-feira, prepara um post sobre…”.</p>'}</section>`;
@@ -841,7 +844,7 @@ const ACT = {
   entrar: async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } },
   sair: () => DB.logout(),
 };
-Object.assign(ACT, VIS.ACT);
+Object.assign(ACT, VIS.ACT, OB.ACT);
 if (NO_PAINEL) addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.painel?.visita !== undefined) VIS.abrir(e.data.painel.visita); });
 if (/#visita/.test(location.hash)) S.view = 'visita';
 const IN = { soMinha: el => { NATIVO.soMinhaVoz(el.checked); toast(el.checked ? 'Só a sua voz' : 'Qualquer voz', 'ok'); }, ouvir: el => el.checked ? ouvirLigar() : ouvirDesligar(), voz: el => { ls.set(K.voz, el.value); ls.set(K.vozIA, 'aparelho'); render(); falar('Assim fica a voz do aparelho.'); }, central: el => { ls.set(K.central, el.checked ? '1' : '0'); falar('Às ordens, chefe. É assim que eu vou falar com você.'); }, vozIA: el => { ls.set(K.vozIA, el.value); falar('Às ordens, chefe. É assim que eu vou falar com você.'); } };
@@ -922,7 +925,7 @@ function iniciar() {
     DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; VIS.chegou(); });
     L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs'); L('/hrsm_pedidos', 'peds');
   }
-  render(); verAjudante().then(render);
+  render(); verAjudante().then(render); if (!SERVICO) OB.comeca();
   if (NATIVO) { quer = !!nst().ouvindo; render(); } else if (ls.get(K.ouvir) === '1' && !TOQUE()) ouvirLigar();
   if (vozIA() !== 'aparelho') setTimeout(() => prepararVoz(), 6000);
   // já liberou o microfone neste celular: volta a ouvir sozinho (na internet do chip, só se o ouvido já foi baixado)
