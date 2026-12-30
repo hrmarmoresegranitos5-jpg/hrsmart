@@ -2,6 +2,14 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 29/12/2026, 23h43, versão 23: chat do código
+
+Atualização que não prende mais e modo mínimo. Está em hrsmart.app.br/poeira. **Pegue o `jogo.js` de novo antes de editar.**
+
+- Aparelho sem espaço ficava preso na versão velha para sempre (o notebook do Hangel estava na 1). Corrigido no site; o jogo aqui não muda por isso.
+- `jogo.js`: a qualidade automática mede no relógio de verdade e alivia em uns 10 segundos. Modo mínimo (`poeira_fraco`): sem sombra e com menos resolução.
+- Medida no notebook do Hangel (Intel HD de 2012): 4 a 5 quadros por segundo, e uns 30 mesmo sem desenhar nada. Ou seja, a conta do processador também pesa: evitem trabalho novo a cada quadro.
+
 ## 29/12/2026, 22h59, versão 21: chat do código
 
 Barro voando, mata mais apertada e som de lama. Está em hrsmart.app.br/poeira. **Pegue o `jogo.js`, o `pista.js`, o `audio.js` e o `cascalho.js` de novo antes de editar.**
