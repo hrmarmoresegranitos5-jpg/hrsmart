@@ -70,7 +70,7 @@ float rs_=0.;for(int e_=0;e_<2;e_++){float es_=e_==0?24.:57.;vec3 qr_=vL_*vec3(e
 float sj_=clamp(max(fi_,max(ba_*(.80+.25*gr_),rs_*.85*pe_)),0.,1.);
 diffuseColor.rgb=mix(diffuseColor.rgb,uC_*mix(1.10,.62+.45*gr_,max(ba_,rs_)),sj_*mix(.45,.92,smoothstep(.02,.18,dot(diffuseColor.rgb,vec3(.333)))));
 `;
-function trata(m,mod,ux,geral){if(m.vr_)return;m.vr_=1;const c0=m.onBeforeCompile,k0=m.customProgramCacheKey();mats.add(m);m.envMap=ENV.value||m.envMap;m.envMapIntensity=.62;m.metalness=1;m.roughness=1;
+function trata(m,mod,ux,geral){if(m.vr_)return;m.vr_=1;const c0=m.onBeforeCompile,k0=m.customProgramCacheKey();mats.add(m);m.envMap=ENV.value||m.envMap;m.envMapIntensity=.86;m.metalness=1;m.roughness=1;
  m.onBeforeCompile=(s,r)=>{c0?.call(m,s,r);if(s.uniforms.uC_)uCor=s.uniforms.uC_;s.uniforms.uFo=U.forte;s.uniforms.uMx=ux.mx;s.uniforms.uMo=ux.mo;s.uniforms.uTm=ux.tm;
   let f=s.fragmentShader;const i=f.indexOf('\n#ifdef ENVMAP_TYPE_CUBE_UV\n{vec3 V=normalize(vViewPosition)'),j=f.indexOf('#include <opaque_fragment>');if(i>0&&j>i)f=f.slice(0,i)+'\n'+f.slice(j);
   if(!f.includes('float sj_'))f=f.replace('#include <color_fragment>','#include <color_fragment>\nfloat sj_=0.;');if(!f.includes('vL_'))f=f.replace('#include <common>','#include <common>\nvarying vec3 vL_;');
@@ -120,8 +120,10 @@ function trataVidro(m){if(m.vr_)return;m.vr_=1;mats.add(m);m.envMap=ENV.value||m
 #include <opaque_fragment>`)};const kv_=m.vk_||(m.vk_=k0_);m.customProgramCacheKey=()=>kv_+'|vidroR';m.needsUpdate=true}
 
 // ---------- 6. Fogo no escapamento quando tira o pé ----------
-const tFo=(()=>{const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');const g=x.createRadialGradient(32,26,2,32,44,62);g.addColorStop(0,'rgba(255,250,225,1)');g.addColorStop(.18,'rgba(255,196,84,.95)');g.addColorStop(.48,'rgba(255,92,18,.5)');g.addColorStop(1,'rgba(120,20,0,0)');x.scale(1,1);x.fillStyle=g;x.beginPath();x.ellipse(32,54,24,54,0,0,7);x.fill();return new THREE.CanvasTexture(c)})();
-const mFo=new THREE.MeshBasicMaterial({map:tFo,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,color:new C_(3.2,2.4,1.9),toneMapped:false}),gFo=(()=>{const a=new THREE.PlaneGeometry(1,1);a.translate(0,-.42,0);a.rotateX(Math.PI/2);const b=a.clone().rotateZ(Math.PI/2),g=new THREE.BufferGeometry();for(const k of['position','uv','normal']){const p=a.attributes[k].array,q=b.attributes[k].array,o=new Float32Array(p.length*2);o.set(p);o.set(q,p.length);g.setAttribute(k,new THREE.BufferAttribute(o,a.attributes[k].itemSize))}const i=[...a.index.array];g.setIndex([...i,...i.map(v=>v+4)]);return g})();
+const tFo=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.globalCompositeOperation='lighter';let s_=7;const R=()=>(s_=(s_*16807)%2147483647)/2147483647,bo=(X,Y,r,a,b)=>{const g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(X-r,Y-r,r*2,r*2)};
+ for(let i=0;i<46;i++){const k=i/46,Y=8+k*104,X=64+(R()-.5)*(10+34*Math.sin(k*3)),r=(20-13*k)*(.6+R()*.7);bo(X,Y,r,k<.18?'rgba(120,150,255,.20)':k<.45?'rgba(255,190,90,.20)':'rgba(255,96,20,.17)','rgba(90,16,0,0)')}
+ bo(64,12,13,'rgba(255,248,230,.9)','rgba(255,170,80,0)');for(let i=0;i<11;i++){const a=R()*6.28,l=18+R()*34;for(let j=0;j<7;j++)bo(192+Math.cos(a)*l*j/7,64+Math.sin(a)*l*j/7,(9-j)*(.7+R()*.6),'rgba(255,120,34,.13)','rgba(120,24,0,0)')}bo(192,64,30,'rgba(255,150,60,.38)','rgba(160,40,0,0)');bo(192,64,11,'rgba(255,244,214,.95)','rgba(255,170,70,0)');const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
+const mFo=new THREE.MeshBasicMaterial({map:tFo,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,color:new C_(3.2,2.4,1.9),toneMapped:false}),gFo=(()=>{const a=new THREE.PlaneGeometry(1,1);a.translate(0,-.42,0);a.rotateX(Math.PI/2);for(let i=0;i<4;i++)a.attributes.uv.setX(i,a.attributes.uv.getX(i)*.5);const b=a.clone().rotateZ(Math.PI/2),d=new THREE.PlaneGeometry(1.9,1.9);d.rotateY(Math.PI);d.translate(0,0,-.10);for(let i=0;i<4;i++)d.attributes.uv.setX(i,.5+d.attributes.uv.getX(i)*.5);const g=new THREE.BufferGeometry();for(const k of['position','uv','normal']){const p=a.attributes[k].array,q=b.attributes[k].array,u=d.attributes[k].array,o=new Float32Array(p.length*3);o.set(p);o.set(q,p.length);o.set(u,p.length*2);g.setAttribute(k,new THREE.BufferAttribute(o,a.attributes[k].itemSize))}const i=[...a.index.array];g.setIndex([...i,...i.map(v=>v+4),...i.map(v=>v+8)]);return g})();
 const fogo=new THREE.Group();fogo.renderOrder=10;for(let i=0;i<2;i++){const m=new THREE.Mesh(gFo,mFo);m.frustumCulled=false;fogo.add(m)}fogo.visible=false;let tF=0,gasA=0;
 let fF=1;VEIC.fogo=(f=.4)=>{tF=.09+f*.09+Math.random()*.04;fF=.7+f*.85};
 
@@ -142,7 +144,7 @@ const am=animaMaq;animaMaq=function(o,e,dt){const r=am(o,e,dt);if(!o.ux){if(!o.g
  if(o.minha){// motor ligado treme a carroceria; acelerada parada torce o chassi
   const t=uT_(),pa=1-Math.min(1,Math.abs(v)/6),g=e.gas?1:0;q.g=(q.g||0)+(g-(q.g||0))*Math.min(1,d*7);if(!o.duas){o.corpo.rotation.z+=(q.g*.012*pa)+Math.sin(t*(58+q.g*60))*.0011*(pa+.25);o.corpo.position.y+=Math.sin(t*(47+q.g*70))*.0013*(pa+.3)}
   if(gasA&&!e.gas&&Math.abs(v)>9&&Math.random()<.7)VEIC.fogo();gasA=e.gas;
-  if(tF>0){tF-=dt;const E=MOLE[o.mod].ex;if(fogo.parent!==o.corpo)o.corpo.add(fogo);fogo.visible=tF>0;fogo.children.forEach((m,i)=>{const p=E[i%E.length],k=.55+Math.random()*.75;m.visible=i<E.length&&Math.random()<.85;m.position.set(p[0],p[1],p[2]);m.scale.set(.15*k*fF,.15*k*fF,.42*k*fF*(tF>.06?1:.5))})}else if(fogo.visible)fogo.visible=false;
+  if(tF>0){tF-=dt;const E=MOLE[o.mod].ex;if(fogo.parent!==o.corpo)o.corpo.add(fogo);fogo.visible=tF>0;fogo.children.forEach((m,i)=>{const p=E[i%E.length],k=.55+Math.random()*.75;m.visible=i<E.length&&Math.random()<.85;m.position.set(p[0],p[1],p[2]);m.scale.set(.17*k*fF,.17*k*fF,.40*k*fF*(tF>.06?1:.5));m.rotation.z=Math.random()*6.28})}else if(fogo.visible)fogo.visible=false;
   reflexo()}
  return r};
 const uT_=()=>uL.uT.value;
