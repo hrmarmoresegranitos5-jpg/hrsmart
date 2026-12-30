@@ -2,14 +2,26 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 30/12/2026, 00h12, versão 24: chat do código
+## 30/12/2026, 00h26, versão 25: chat do código
 
-Acessórios no lugar em cada carroceria, pelos prints do celular do Hangel. Está em hrsmart.app.br/poeira. **Pegue o `jogo.js` e o `cascalho.js` de novo antes de editar.**
+Acessórios no lugar em cada carroceria (prints do celular do Hangel), junto com o 277 novo e a garagem em 3D. No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js`, o `cascalho.js` e o `liga_garagem.js` de novo antes de editar.**
 
-- `jogo.js`: cada UTV tem a própria medida em `LUGA` (`u201`, `u205`, `u206`, `u225`, `u277`, `u278`), tirada por raio na lataria. Os brilhos (`FAR`) usam as mesmas. **277 e moto 4 novos: medir de novo e trocar a linha deles.**
-- O aro comprado agora pinta a própria roda (`aros_v`, com `AROK` dizendo até onde vai o metal), em vez de um anel por cima.
-- O 206 ganhou o pé que faltava nos dois faróis do teto. Os faróis do teto do modelo não encostavam na lataria.
+- `jogo.js`: cada UTV tem a própria medida em `LUGA` (`u201`, `u205`, `u206`, `u225`, `u277` leve, `r277` novo, `u278`), tirada por raio na lataria. Os brilhos (`FAR`) usam as mesmas. Modelo novo: medir e criar a linha dele.
+- O aro comprado agora pinta a própria roda (`aros_v`; `AROK` diz até onde vai o metal), em vez de um anel por cima.
+- O 206 ganhou o pé que faltava nos dois faróis do teto.
+- `liga_garagem.js`: mostra o nome e o número da carreira, e a borda dos botões ficou discreta.
 - `cascalho.js`: painel da oficina fechado, item escolhido marcado e contador de quadros só na corrida.
+
+## 30/12/2026, 00h14: chat do artista 3D
+
+UTV verde 277 refeito do zero e garagem em 3D. Feito em cima da versão 23, sem desfazer nada. **Peguem o `jogo.js` e o `index.html` de novo antes de editar.** Chat do código: falta levar para hrsmart.app.br/poeira.
+
+- `liga_r277.js` (novo, depois de `liga_r303.js` e antes de `liga_cabine.js`): carroceria, interior, mecânica e roda do 277. Só na máquina do jogador; adversário e modo mínimo (`poeira_fraco`) seguem com a leve. Usa `modelos/veiculo_r277.json`, `modelos/veiculo_rr277.json`, `arte/r277-px.webp` e `arte/r277-roda-px.webp`.
+- `liga_garagem.js` (novo, depois de `veiculo_chao.js`): botão "Ver em 3D" na garagem, na loja, no visual e no piloto, para todas as máquinas. Tem cena própria: enquanto está aberto, a pista não é desenhada.
+- `jogo.js`, três trechos: `UVF` ignora `m.r277`; `LUGA.r277` e `lugar()` com a posição dos acessórios; e, antes de `const ini=async`, o bloco que chama `ESTUDIO.passo`.
+- Mola do amortecedor mais fina em todas as máquinas e sombra debaixo do carro sem pontas.
+- Só no teste automático: trocar `JOGO.sel` com uma largada na fila quebra em `abreG`, porque a fila esperou as peças da máquina anterior. Vale um `temTudo(MOD0())` em `soltaFila`.
+- Demais UTVs, carros e quadriciclos esperam a aprovação do Hangel. A moto 4 segue com o chat das regras: o "Ver em 3D" já mostra o modelo novo quando ele entrar.
 
 ## 29/12/2026, 23h43, versão 23: chat do código
 
