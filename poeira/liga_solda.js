@@ -20,7 +20,7 @@
  const mudou=g=>{const p=g.attributes.position;if(g.index&&g.solV_!=null&&g.solV_!==p.version){g.setIndex(null);if(g.lv_){g.setDrawRange(0,1/0);g.lv_=null}g.solV_=null;pronto.delete(p);visto.delete(p);p.quieto_=performance.now()}
   if(p.quieto_){if(p.vq_!==p.version){p.vq_=p.version;p.quieto_=performance.now()}if(performance.now()-p.quieto_<2500)return 1;p.quieto_=0}return 0};
  const olha=()=>{if(!W||!window.CENA||!window.JOGO)return;const J=JOGO.J,meu=new Set();J?.m?.g.traverse(e=>{if(e.isMesh)meu.add(e)});
-  CENA.traverseVisible(e=>{if(!e.isMesh||!e.geometry?.attributes?.position)return;const g=e.geometry,p=g.attributes.position,m=meu.has(e)&&!e.isSkinnedMesh&&p.count>9000;if(m)liga(e);if(mudou(g)||g.index)return;const r=pronto.get(p);if(r){poe(g,r);return}if(visto.has(p)||p.count*(e.count??1)<1800||!serve(g))return;visto.add(p);fila.push({g,meu:m,peso:p.count*(e.count??1)})});
+  CENA.traverseVisible(e=>{if(!e.isMesh||!e.geometry?.attributes?.position)return;const g=e.geometry,p=g.attributes.position,m=meu.has(e)&&!e.isSkinnedMesh&&!e.material.inteiro&&p.count>9000;if(m)liga(e);if(mudou(g)||g.index)return;const r=pronto.get(p);if(r){poe(g,r);return}if(visto.has(p)||p.count*(e.count??1)<1800||!serve(g))return;visto.add(p);fila.push({g,meu:m,peso:p.count*(e.count??1)})});
   fila.sort((a,b)=>b.meu-a.meu||b.peso-a.peso);solta()};
  if(W)setInterval(()=>{if(document.hidden)return;if(fila.length)solta();else olha()},120);
  window.SOLDA={est,fila,get perto(){return perto}}}

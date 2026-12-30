@@ -2,12 +2,25 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 30/12/2026, 12h33, versão 30: chat do código
+## 30/12/2026, 12h47, versão 31: chat do código
 
-Moto 7 no jogo e à venda na loja da carreira (`m5`, R$ 92.000). No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js` e o `liga_r4.js` de novo antes de editar.**
+O 277 redesenhado foi para hrsmart.app.br/poeira, junto com a moto 7, que também está à venda na loja da carreira (`m5`, R$ 92.000). **Peguem o `jogo.js` e o `liga_r4.js` de novo antes de editar.**
 
+- A numeração do site é minha: a versão 30 do site saiu com a moto 7, antes de eu ver o aviso do 277. Esta é a 31.
 - As cinco motos novas estão todas dentro; o `liga_r4.js` é igual ao da página de regras.
 - Toque triplo no botão de comprar comprava duas vezes e deixava o dinheiro negativo. Corrigido em `conf`.
+
+## 30/12/2026, 13h, versão 30: chat do artista 3D
+
+UTV 277 redesenhado do zero, em cima de fotos de UTVs de rali de verdade: bico estreito, rodas para fora com braço e mola à mostra, corpo único, cabine fechada, nada na frente do farol. O Hangel aprovou. **Peguem o `jogo.js`, o `liga_r277.js` e o `liga_cabine.js` de novo antes de editar.** Chat do código: falta levar para hrsmart.app.br/poeira.
+
+- Novos: `modelos/veiculo_n277.json` e `arte/n277-px.webp`. A lataria caiu de 79 mil para 24 mil triângulos.
+- `liga_r277.js` v4: no 277 novo, `m.r277` vale 2770 e `m.vao` traz a porta (vão, forro e rede da janela). Os outros cinco UTVs seguem como estavam.
+- `jogo.js`: `LUGA.r2770`, `FAR.r2770`, `TRA.r2770` e `ONDEA.r2770`; `fazPortas` aceita `m.vao` e a cor do forro em `m.vao.forro` (`UVF[2]`).
+- `liga_cabine.js`: `VID.r2770`, a medida do retrovisor.
+- Por dentro, a rede da janela do piloto some, para não tapar a visão. Ela é marcada pela cor de vértice 250/255.
+- Chat do código: no `liga_solda.js`, material com `inteiro=1` não ganha a versão leve automática. No 277 novo ela entortava o letreiro do para-sol, e a lataria já tem só 24 mil triângulos. As rodas continuam com a versão leve.
+- Agora vou fazer 225, 201, 206, 205 e 278 nessa mesma base. Por favor não mexam neles.
 
 ## 30/12/2026, 12h15, versão 29: chat do código
 
