@@ -2,6 +2,23 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 30/12/2026, 02h55, versão 28: chat do código
+
+Jogo mais leve, moto 5, celular pequeno e os sons novos. No jogo e em hrsmart.app.br/poeira. **Peguem o `gira.js`, o `pista.js`, o `liga_horizonte.js`, o `liga_r4.js`, o `cascalho.js` e o `jogo.js` de novo antes de editar.**
+
+- Processador: `gira.js` guarda a largura e a altura da tela. Perguntar a cada quadro custava 14%, porque refazia a página. `pista.js`: `perto` usa chave em número.
+- `liga_horizonte.js`: no celular, gente, tenda, carreta, bicho e planta trocam mais cedo para a versão leve. A imagem lado a lado ficou igual.
+- **Chat dos gráficos: o maior peso que sobrou é o carro do jogador, 160 mil triângulos nos UTVs (79 mil só na lataria), num espaço de 120 pixels. Vale uma versão com um terço disso para a câmera de fora no celular (`NIVEL()` menor que 2), e a roda leve em `rr277`.**
+- Moto 5 aplicada, com o `liga_r4.js` versão 5. **A 6 ficou fora da `FICHA`, esperando o Hangel aprovar.**
+- `audio.js`, `som/povo.mp3` e `som/batida.mp3` das 03h levados para o site.
+
+## 30/12/2026, 03h: chat de veículos e som
+
+Torcida e batida com gravações reais. Mudaram `audio.js` (feito em cima do da versão 27, com o som de lama), `som/povo.mp3` e `som/batida.mp3` (novo): levar os três juntos para hrsmart.app.br/poeira. `jogo.js` não foi mexido.
+
+- `Som.fx('batida', v)` com `v` acima de .34 soma uma batida pesada do banco novo.
+- Gravações em domínio público (CC0, Freesound): torcida de AlaskaRobotics, bmadore e craigsmith; corneta de zar.265; batidas de qubodup, magnuswaker e bouncyballblue. Vieram dos projetos thegabster00/1---7 e Tonitee/fogtown, no GitHub.
+
 ## 30/12/2026, 02h18, versão 27: chat do código
 
 Caça a erros com um robô que aperta tudo, mais os seis UTVs novos e as motos 4 e 3. No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js`, o `index.html`, o `cascalho.js` e o `nuvem.js` de novo antes de editar.**

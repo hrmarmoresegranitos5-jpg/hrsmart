@@ -5,9 +5,9 @@
 {MODELOS.veiculo_longe='modelos/veiculo_longe.json';
  // beirada da sombra some aos poucos em vez de aparecer de repente na frente do carro
  {const k='shadowmap_pars_fragment',s=THREE.ShaderChunk[k],m=s.match(/float getShadow\s*\([^)]*\)\s*\{/);if(m){const i=s.lastIndexOf('return shadow;')>0?s.lastIndexOf('return shadow;',s.indexOf('vec2 cubeToUV')>0?s.indexOf('vec2 cubeToUV'):s.length):-1;if(i>0)THREE.ShaderChunk[k]=s.slice(0,i)+'{vec2 bq_=abs(shadowCoord.xy-.5)*2.;shadow=mix(shadow,1.,smoothstep(.78,.98,max(bq_.x,bq_.y)));}'+s.slice(i)}}
- const CH=40,LG=16,FIM=436,ART={},PESADO=/^(vaca|cabra|galinhas)/,GENTE=/^gente/;
+ const CH=40,LG=12,FIM=436,ART={},PESADO=/^(vaca|cabra|galinhas)/,GENTE=/^gente/;
  // distância em que cada tipo passa do inteiro para o do meio e do meio para o de longe: [celular, qualidade alta]
- const faixa=(k,tri,alt)=>GENTE.test(k)?[[42,42],[64,64]]:/^(mandacaru|xique)$/.test(k)?[[23,80],[44,120]]:/^(vaca|cabra)/.test(k)?[[26,100],[46,150]]:/^pedra/.test(k)?[[32,110],[58,150]]:/^(moto|pick)/.test(k)?[[28,105],[50,150]]:/^(tenda|carreta)/.test(k)?[[36,130],[62,170]]:/^(casaVar|igreja)/.test(k)?[[60,170],[90,210]]:/^casa|^(capela|escola|taipa|curral)$/.test(k)?[[125,125],[150,150]]:tri<40?[[115,115],[130,130]]:alt>3?[[74,74],[108,108]]:[[56,56],[84,84]];
+ const faixa=(k,tri,alt)=>GENTE.test(k)?[[17,17],[64,64]]:/^(mandacaru|xique)$/.test(k)?[[17,60],[44,120]]:/^(vaca|cabra)/.test(k)?[[18,70],[46,150]]:/^pedra/.test(k)?[[22,75],[58,150]]:/^(moto|pick)/.test(k)?[[18,70],[50,150]]:/^(tenda|carreta)/.test(k)?[[16,80],[62,170]]:/^(casaVar|igreja)/.test(k)?[[42,120],[90,210]]:/^casa|^(capela|escola|taipa|curral)$/.test(k)?[[85,85],[150,150]]:tri<40?[[115,115],[130,130]]:alt>3?[[74,74],[108,108]]:[[56,56],[84,84]];
  // miudeza: some crescendo do chão, tão pequena na tela que não se nota
  const ate=k=>/^seixo|^folhico/.test(k)?135:/^(relva|frade|macambira|galhoc|fita)/.test(k)?300:/^(tufo|capim)/.test(k)?340:FIM;
  const veste=m=>{if(m.hz_)return;m.hz_=1;const c0=m.onBeforeCompile,k0=m.customProgramCacheKey(),corta=m.alphaTest>0;m.onBeforeCompile=(s,r)=>{c0?.call(m,s,r);
@@ -43,11 +43,11 @@ if(vHz_.x<1.||vHz_.y>0.){float n_=fract(52.9829189*fract(dot(floor(gl_FragCoord.
   for(const e of CENA.children)if(e.isInstancedMesh&&!meus.has(e)&&!e.hz2_){const A=e.geometry.attributes;if(A.osso&&A.an2){// corredor: acha o corpo leve de mesma pessoa
     let k=-1;for(let i=0;i<16;i++){const g=TP['gente'+i]?.i.geometry;if(g&&(g.attributes.position===A.position||g.attributes.position.count==A.position.count&&g.attributes.position.array[1]==A.position.array[1]&&g.attributes.uv.array[0]==A.uv.array[0]&&g.attributes.uv.array[7]==A.uv.array[7]))k=i}
     const L=TP['gente'+k+'_']?.i.geometry;if(!L||!L.attributes.osso)continue;const g=new THREE.BufferGeometry();for(const a in A)if(A[a].isInstancedBufferAttribute){const q=new THREE.InstancedBufferAttribute(new Float32Array(A[a].array.length),A[a].itemSize);q.setUsage(THREE.DynamicDrawUsage);g.setAttribute(a,q)}else if(L.attributes[a])g.setAttribute(a,L.attributes[a]);else{g.vazio=1}
-    if(g.vazio)continue;if(L.index)g.setIndex(L.index);const n=e.instanceMatrix.count,m=new THREE.InstancedMesh(g,e.material,n);m.hz2_=1;m.count=0;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);CENA.add(m);corre.push({e,m,v:-1})}
+    if(g.vazio)continue;if(L.index)g.setIndex(L.index);const n=e.instanceMatrix.count,m=new THREE.InstancedMesh(g,e.material,n);m.hz2_=1;m.count=0;m.frustumCulled=false;m.castShadow=true;if(e.customDepthMaterial)m.customDepthMaterial=e.customDepthMaterial;m.receiveShadow=true;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);CENA.add(m);corre.push({e,m,v:-1})}
    else if(e.count>1&&tris(e.geometry)*e.count>1000)lotes.push(e)}};
  const limpa=cam=>{if(!lotes)separa();for(const k in TP){const T=TP[k];some(T.i,T.i.count>0);if(T.S_)some(T.S_.i,T.S_.n>0)}
   for(const e of lotes){const a=e.instanceMatrix.array;let v=0;for(let i=0,n=e.count*16;i<n;i+=16)if(a[i]||a[i+1]||a[i+2]||a[i+5]){v=1;break}some(e,v)}
-  const cx=cam.position.x,cz=cam.position.z,D=(window.NIVEL&&NIVEL()>1?74:50)**2;
+  const cx=cam.position.x,cz=cam.position.z,D=(window.NIVEL&&NIVEL()>1?74:21)**2;
   for(const c of corre){const{e,m}=c,M=e.instanceMatrix;if(M.version==c.v)continue;const A=[],B=M.array,b=m.instanceMatrix.array;for(const k in e.geometry.attributes){const q=e.geometry.attributes[k];if(q.isInstancedBufferAttribute)A.push([q.array,m.geometry.attributes[k].array,q.itemSize])}
    let u=0,w=0;for(let i=0;i<e.count;i++){const o=i*16,x=B[o+12]-cx,z=B[o+14]-cz;if(x*x+z*z>D){for(let q=0;q<16;q++)b[w*16+q]=B[o+q];for(const[p,r,s]of A)for(let q=0;q<s;q++)r[w*s+q]=p[i*s+q];w++}else{if(u!=i){B.copyWithin(u*16,o,o+16);for(const[p,,s]of A)p.copyWithin(u*s,i*s,i*s+s)}u++}}
    e.count=u;m.count=w;M.needsUpdate=m.instanceMatrix.needsUpdate=true;for(const k in e.geometry.attributes){const q=e.geometry.attributes[k];if(q.isInstancedBufferAttribute)q.needsUpdate=m.geometry.attributes[k].needsUpdate=true}c.v=M.version;m.visible=w>0}};

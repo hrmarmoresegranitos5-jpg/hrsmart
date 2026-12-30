@@ -2,7 +2,7 @@
 // Versão 2: 1) a tela acompanha o celular mesmo com a rotação bloqueada, pelo sensor, para os dois lados; 2) botão de virar na corrida, na abertura e na pausa; 3) também força em pé.
 // Gira a página inteira. Tudo que o jogo pergunta sobre tamanho, toque e posição responde já virado, então nenhum outro arquivo precisa saber disso. Mantém GIRA.muda, GIRA.on e GIRA.quer.
 // Guarda poeira_tela (escolha do botão: 'd' deitado, 'p' em pé, '' nenhuma) e poeira_vira (0 = não seguir o celular).
-(()=>{const W=Object.getOwnPropertyDescriptor(window,'innerWidth').get.bind(window),H=Object.getOwnPropertyDescriptor(window,'innerHeight').get.bind(window),dedo=matchMedia('(pointer:coarse)').matches;
+(()=>{const W0=Object.getOwnPropertyDescriptor(window,'innerWidth').get.bind(window),H0=Object.getOwnPropertyDescriptor(window,'innerHeight').get.bind(window);let w_=0,h_=0,qd=-1e9;const med=()=>{w_=W0();h_=H0();qd=performance.now()},ve=()=>{if(performance.now()-qd>1000)med()},W=()=>(ve(),w_),H=()=>(ve(),h_),solta_=()=>{qd=-1e9};for(const e of['resize','orientationchange','fullscreenchange'])addEventListener(e,solta_,true);window.visualViewport?.addEventListener('resize',solta_);screen.orientation?.addEventListener?.('change',solta_);const dedo=matchMedia('(pointer:coarse)').matches;
 const le=k=>{try{return localStorage.getItem('poeira_'+k)}catch(e){return null}},gr_=(k,v)=>{try{localStorage.setItem('poeira_'+k,v)}catch(e){}};
 let esc=le('tela2')||'d',segue=le('vira')!='0',on=0; // on: 0, 90 ou -90 graus
 let lado=null,base=null,sente=0; // lado do celular pelo sensor: 0 em pé, 90 e -90 deitado (null = ainda não sabe)

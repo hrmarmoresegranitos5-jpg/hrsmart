@@ -88,12 +88,12 @@ function montarPista(ll){const REAL=ll===ROTA;MAC=null;DUNAS=[];grossa.length=0;
  for(const D of DUNAS){const a=max(4,(D.s-D.a-30)/PS|0),b=min(NP-5,(D.s+D.b+30)/PS|0);for(let i=a;i<=b;i++){const s=i*PS,q=(cru[i-1]+cru[i]*2+cru[i+1])/4;P.y[i]=mix(P.y[i],q,sm(a*PS,a*PS+24,s)*(1-sm(b*PS-24,b*PS,s)))}}
  for(let r=0;r<60;r++){let m=0;for(let i=1;i<NP;i++){const g=P.y[i]-P.y[i-1],e=g>1.62?g-1.62:g<-2.15?g+2.15:0;if(e){P.y[i]-=e*.5;P.y[i-1]+=e*.5;m=1}}if(!m)break}
  FIM.y=P.y[NP-1];{const R=rng(77);for(const l of AGUAS)l.y=P.y[l.s/PS|0]+(l.lama?.17:.34+R()*.24)}
- grade=new Map();for(let i=0;i<NP;i++){const k=floor(P.x[i]/40)+','+floor(P.z[i]/40);let g=grade.get(k);if(!g)grade.set(k,g=[]);g.push(i)}
+ grade=new Map();for(let i=0;i<NP;i++){const k=floor(P.x[i]/40)*65536+floor(P.z[i]/40);let g=grade.get(k);if(!g)grade.set(k,g=[]);g.push(i)}
 }
 const N={d:0,u:0,s:0,y:0,w:0};
 function perto(x,z){ // ponto mais próximo da pista (até ~40 m)
  let b=1e9,k=-1;const a=floor(x/40),c=floor(z/40);
- for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const g=grade.get((a+i)+','+(c+j));if(g)for(const q of g){const d=(P.x[q]-x)**2+(P.z[q]-z)**2;if(d<b){b=d;k=q}}}
+ for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const g=grade.get((a+i)*65536+c+j);if(g)for(const q of g){const d=(P.x[q]-x)**2+(P.z[q]-z)**2;if(d<b){b=d;k=q}}}
  if(k<0||b>1600){N.d=99;N.s=k<0?sLonge(x,z):k*PS;return N}
  const dx=x-P.x[k],dz=z-P.z[k],A=P.a[k],f=dx*sin(A)+dz*cos(A);
  N.u=-dx*cos(A)+dz*sin(A);N.d=abs(N.u);const t=clamp(k+f/PS,0,NP-1.001),i=t|0,r=t-i;
