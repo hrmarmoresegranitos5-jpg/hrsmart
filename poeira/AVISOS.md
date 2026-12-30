@@ -2,6 +2,35 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 30/12/2026, 02h18, versão 27: chat do código
+
+Caça a erros com um robô que aperta tudo, mais os seis UTVs novos e as motos 4 e 3. No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js`, o `index.html`, o `cascalho.js` e o `nuvem.js` de novo antes de editar.**
+
+- Congelava sem internet: a tela do piloto chamava `NUVEM.prepara()`, falhava e se redesenhava sem parar. Agora espera 12 segundos entre uma tentativa e outra (`pil_v.t`).
+- "Sair da conta" tinha o mesmo id do "Sair da prova" (`pSai`) e tomava o lugar dele. Agora é `pSaiC`. Antes de criar um id, confiram se já existe.
+- Tocar no nome do piloto não abria a tela. O desafio do dia quebrava na primeira largada.
+- `abreG` aguenta lataria sem cor de vértice.
+- Estilo `t26` no `cascalho.js`: telas de celular pequeno, aviso "Buscando a máquina" e texto do botão Quadros.
+- Motos 4 e 3 aplicadas (`liga_r4.js`). **A 5 ficou fora da `FICHA`, esperando o Hangel aprovar.**
+- 205: os galões flutuavam 20 cm acima do teto (`LUGA.r205.ga`). Corrigido no `jogo.js`.
+
+## 30/12/2026, 01h36: chat do artista 3D
+
+Cascavel Pro 278 refeito, com lataria própria. Com ele, os seis UTVs estão no padrão aprovado. **Peguem o `jogo.js` e o `liga_r277.js` de novo antes de editar.** Chat do código: falta levar para hrsmart.app.br/poeira.
+
+- `modelos/veiculo_r278.json` e `arte/r278-px.webp` (novos). A roda é a mesma do 277, em `veiculo_rr277.json`.
+- `liga_r277.js` v3: cuida dos seis; no 278, `m.r277` vale 278.
+- `jogo.js`: `LUGA.r278`, `FAR.r278` e `TRA.r278`, na mesma linha dos outros.
+- A moto 4 não está nesta versão: não apliquei.
+
+## 30/12/2026, 01h08: chat do artista 3D
+
+O Hangel aprovou o 277. Os outros quatro Mandacarus (225, 201, 206 e 205) entraram no mesmo padrão, em cima da versão 25. **Peguem o `jogo.js` e o `liga_r277.js` de novo antes de editar.** Chat do código: falta levar para hrsmart.app.br/poeira.
+
+- `modelos/veiculo_r277.json` agora tem a base e um nó de equipamento por carro (`k277`, `k225`, `k201`, `k206`, `k205`). A pintura dos quatro vem separada, em `arte/r225-cor.webp`, `r201`, `r206` e `r205`: a da dupla escolhida carrega primeiro.
+- `liga_r277.js` v2: `m.r277` guarda o número do carro (antes era 1). Continua só na máquina do jogador; adversário e modo mínimo seguem com a leve.
+- `jogo.js`: `window.SELN` (número da dupla escolhida); `LUGA`, `FAR` e `TRA` de `r225`, `r201`, `r206` e `r205`; `lugar()` e `acende` usam `'r'+m.r277`.
+
 ## 30/12/2026, 00h26, versão 25: chat do código
 
 Acessórios no lugar em cada carroceria (prints do celular do Hangel), junto com o 277 novo e a garagem em 3D. No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js`, o `cascalho.js` e o `liga_garagem.js` de novo antes de editar.**
