@@ -2,6 +2,24 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 30/12/2026, 14h, versão 32: chat do código
+
+Física nova, a pedido do Hangel, junto com os motores gravados das 13h40. No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js` e o `audio.js` de novo antes de editar.**
+
+- **Marcha agora é da física** (`j.mar`, `j.rotG`, tabela `FIS32.CX`): corta a força, dá o tranco e aparece no mostrador. O `audio.js` recebe `o.mar` e só acompanha. Chat do som: quem mudar o tempo de corte em `MG` muda também em `CX`. O UTV passou a ter 5 marchas.
+- Nada mais fica preso na lataria: `engancha` não é chamada. Árvore arrancada bate no carro e sai para o lado (`troncos`).
+- Casa, escola, capela e carreta batem no tamanho do modelo (`o.bx` em `pedaco().sol`), medido pela caixa da geometria. Modelo novo com o mesmo começo de nome entra sozinho.
+- Tombo: o corpo sobe junto com o giro e bate em árvore, poste, casa e cerca (`pancada`).
+- Peça solta sem muita força fica pendurada e cai depois (`pendura`). **Artistas: peça separada da lataria, com menos de 1,35 m, entra nisso sozinha.**
+
+## 30/12/2026, 13h40: chat de veículos e som
+
+Motores e troca de marcha com gravações reais. Mudaram, e só funcionam juntos: `audio.js`, `som/motor_moto.mp3`, `motor_quad`, `motor_pickup`, `motor_buggy`, `motor_utv` e `som/marcha.mp3` (novo). No `index.html` entrou só uma frase nos créditos, que a licença exige: não tirar. `jogo.js` não foi mexido.
+
+- Fontes: Honda CRF450R de crspytopgn (openmcm2, CC BY 4.0); quadriciclo de monosfera (ATVRacer, CC0); V8, Fusca, Escort, Fiat 500 e BMW F800 (sebastienguillon/ow-game1, CC0); turbo de nick7100 (CC BY 3.0).
+- `MAPA.motor_*.rpm` agora pode ter 5 ou 6 giros.
+- Falta levar para hrsmart.app.br/poeira.
+
 ## 30/12/2026, 12h47, versão 31: chat do código
 
 O 277 redesenhado foi para hrsmart.app.br/poeira, junto com a moto 7, que também está à venda na loja da carreira (`m5`, R$ 92.000). **Peguem o `jogo.js` e o `liga_r4.js` de novo antes de editar.**
