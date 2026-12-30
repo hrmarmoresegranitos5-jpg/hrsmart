@@ -5,6 +5,7 @@ Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 ## 30/12/2026, versão 34 (ramo `jagunco-nova`, espera o sim do Hangel): chat do Padrão HR
 
 Jagunço V8 (303, 301 e 315) redesenhada do zero, chapa por chapa. Física, medida de roda e batida não mudaram.
+Rodas novas nas mesmas picapes, no Vaqueiro 304 e no buggy 373 (arquivo compartilhado `veiculo_rr303.json` + `r303-roda-px.webp`): gomos separados, letreiro no flanco, aro de 8 raios vazado com anel parafusado. Raio .50 e aro dentro de .25, que é o limite da cor do aro (`AROK.carro`).
 
 - Mudaram: `modelos/veiculo_r303.json`, `arte/r303-px.webp`, `arte/r301-cor.webp`, `arte/r315-cor.webp` e `liga_r303.js` (vão da porta e lanternas em `J_`). `jogo.js` não foi mexido.
 - A receita do modelo está no repositório, em `ferramentas/poeira/jagunco` (kit de chapas em Python e Blender). Serve de base para outros carros.
