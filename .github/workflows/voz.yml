@@ -10,8 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install edge-tts==7.*
-      - run: python midia/gerar_voz.py
+      - run: python midia/gerar_voz.py midia/roteiro-belosite.json
       - run: |
-          mkdir -p /tmp/v && cp -r voz /tmp/v/
+          mkdir -p /tmp/v && cp -r midia/voz /tmp/v/
           git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
           git checkout --orphan voz-belosite-pronta && git rm -rqf . && rm -rf voz && cp -r /tmp/v/voz . && git add voz && git commit -qm "Vozes da demonstração" && git push -f origin voz-belosite-pronta
