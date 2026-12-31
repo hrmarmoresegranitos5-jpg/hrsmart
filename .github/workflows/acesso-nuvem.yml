@@ -22,4 +22,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: 41a5fbfd2f683328199958e5745033b7
         run: npx --yes wrangler@4 deploy
       - name: Confere no ar
-        run: sleep 15; [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://hrsmart.app.br' -d '{"sistema":"barbearia"}' https://hrsmart-acesso.giliardhangel18.workers.dev/entra)" = 401 ]
+        run: |
+          sleep 15
+          c=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://hrsmart.app.br' -d '{"sistema":"barbearia"}' https://hrsmart-acesso.giliardhangel18.workers.dev/entra)
+          echo "sem login: $c"; [ "$c" = 401 ]
