@@ -1,0 +1,17 @@
+name: Voz da demonstração
+on:
+  push:
+    branches: [voz-belosite-pedido]
+permissions:
+  contents: write
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install edge-tts==7.*
+      - run: python midia/gerar_voz.py
+      - run: |
+          mkdir -p /tmp/v && cp -r voz /tmp/v/
+          git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
+          git checkout --orphan voz-belosite-pronta && git rm -rqf . && rm -rf voz && cp -r /tmp/v/voz . && git add voz && git commit -qm "Vozes da demonstração" && git push -f origin voz-belosite-pronta

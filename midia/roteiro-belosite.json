@@ -1,0 +1,20 @@
+{
+ "voz": "pt-BR-FranciscaNeural",
+ "taxa": "+15%",
+ "tom": "+7Hz",
+ "falas": [
+  ["abre", "A Belo Cavalheiro agora está na palma da sua mão!"],
+  ["link", "Tocou no link do perfil? Já abre tudo aqui! Ver coleção!"],
+  ["loja", "É a loja inteira no seu celular, com foto e preço de cada peça!"],
+  ["note", "E no computador também! As novidades aparecem logo de cara!"],
+  ["categ", "Quer camisa social? Toca na categoria, e pronto! Só aparece camisa social!"],
+  ["peca", "Gostou de uma? Toca nela, e vê bem de perto!"],
+  ["cor", "Escolheu a cor? A foto muda na hora!"],
+  ["tam", "E o site só libera o tamanho que tem na loja!"],
+  ["preco", "No Pix, sai mais barato! No cartão, até seis vezes sem juros!"],
+  ["sacola", "Coloca na sacola, escreve seu nome, e diz se quer entrega ou retirar na loja!"],
+  ["zap", "O pedido já vai pronto pro nosso WhatsApp! E a gente confirma tudo com você!"],
+  ["avalia", "E quem comprou, aprovou! Nota cinco!"],
+  ["fim", "Belo Cavalheiro! Vestindo o homem moderno com estilo! Toca no link, e escolhe a sua!"]
+ ]
+}
