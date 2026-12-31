@@ -24,6 +24,7 @@ jobs:
       - id: robo
         env:
           MUDANCAS_API: https://hrsmart-mudancas.giliardhangel18.workers.dev
+          AVISOS_API: https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev
         run: |
           git fetch -q origin main && git show origin/main:ferramentas/mudancas/robo.mjs > "$RUNNER_TEMP/robo.mjs"
           node "$RUNNER_TEMP/robo.mjs"

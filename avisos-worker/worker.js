@@ -334,6 +334,19 @@ async function pcVigia(env, agora = Date.now(), espera) {
 }
 let pcChamou = 0;
 
+// ---------- mudanças pedidas pelo Sexta-feira ----------
+const MU_SIS = { padaria: 'Sistema da padaria', mercadinho: 'Sistema do mercadinho', barbearia: 'Sistema da barbearia', unhas: 'Sistema do estúdio de unhas', olhar: 'Sistema de sobrancelhas e cílios', celulares: 'Sistema da loja de celulares', marmoraria: 'Sistema da marmoraria', atelie: 'Sistema do ateliê', fotos: 'Fotos na nuvem' };
+const MU_EST = { pronto: ['Ficou pronta', 'A mudança está pronta. Toque para ver as fotos.'], falhou: ['Não deu', 'A mudança não deu certo. Toque para ver o motivo.'], publicado: ['Publicado', 'A mudança já vale no sistema.'] };
+let ghChaves = null, ghEm = 0;
+async function muGitHub(prova, id) {   // só o fluxo sexta-mudanca.yml, rodando no ramo da própria mudança
+  try {
+    const [h, p, a] = String(prova || '').split('.'); if (!a || prova.length > 6000) return false; const le = s => JSON.parse(new TextDecoder().decode(b64u.dec(s))), cab = le(h), c = le(p), t = Date.now() / 1000, repo = 'hrmarmoresegranitos5-jpg/hrsmart';
+    if (cab.alg !== 'RS256' || c.iss !== 'https://token.actions.githubusercontent.com' || c.aud !== 'hrsmart-avisos' || !(c.exp > t) || (c.nbf || 0) > t + 60 || c.repository !== repo || c.event_name !== 'push' || c.ref !== `refs/heads/pedido/${id}` || !String(c.workflow_ref).startsWith(repo + '/.github/workflows/sexta-mudanca.yml@')) return false;
+    const acha = () => ghChaves?.find(k => k.kid === cab.kid); if (!acha() && Date.now() - ghEm > 6e4 || Date.now() - ghEm > 216e5) { ghChaves = (await (await fetch('https://token.actions.githubusercontent.com/.well-known/jwks')).json()).keys; ghEm = Date.now(); }
+    const j = acha(); if (!j) return false; const k = await crypto.subtle.importKey('jwk', { kty: j.kty, n: j.n, e: j.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']); return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', k, b64u.dec(a), txt(h + '.' + p));
+  } catch (e) { console.log('mudança: prova', e?.message || e); return false; }
+}
+
 export default {
   async scheduled(ev, env, ctx) { if (ev.cron !== USO_CRON) { ctx.waitUntil(erManha(env).catch(e => console.log('erros', e))); return ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); } ctx.waitUntil(pcVigia(env).catch(e => console.log('vigia', e))); ctx.waitUntil(usoVigia(env).catch(e => console.log('uso', Array.isArray(e) ? e[1] : e))); },
   async fetch(req, env, ctx) {
@@ -365,6 +378,13 @@ export default {
         if (n) await env.AVISOS.put('hp:' + id, '1', { expirationTtl: 7 * 86400 });   // só marca como avisado se saiu mesmo: senão o sistema tenta de novo
         console.log(`pedido: ${ap.length} aparelho(s), ${n} aviso(s)`);
         return res({ ok: true, enviados: n });
+      }
+      // Mudança pedida pelo Sexta-feira: quem avisa é o fluxo do GitHub, provado pelo OIDC (sem senha guardada). O texto é montado aqui.
+      if (rota === '/hr/mudanca') {
+        const id = String(b.id || ''), est = String(b.est || ''), rod = Number(b.rodada); if (!/^m[a-z0-9]{10,20}$/.test(id) || !Object.hasOwn(MU_EST, est) || !Object.hasOwn(MU_SIS, b.sis) || !Number.isInteger(rod) || rod < 1 || rod > 99) return res({ erro: 'pedido' }, 400);
+        if (!await muGitHub(b.prova, id)) return res({ erro: 'prova' }, 403); const k = `mu:${id}:${rod}:${est}`; if (await env.AVISOS.get(k)) return res({ ok: true, repetido: true });
+        const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'aviso', titulo: MU_EST[est][0], texto: `${MU_SIS[b.sis]}\n${MU_EST[est][1]}`, ttl: 86400, tag: 'mud-' + id, url: './#mudanca' });
+        if (n) await env.AVISOS.put(k, '1', { expirationTtl: 7 * 86400 }); return res({ ok: true, enviados: n });
       }
       // Teste do provedor começou: quem confirma é o servidor dele, com o login da própria pessoa; nada do que chega aqui é usado direto
       if (rota === '/hr/provedor') {

@@ -7,7 +7,7 @@ import { vender } from './vender.js?v=6';
 import { erros } from './erros.js?v=2';
 import { conversas } from './conversas.js?v=9';
 import { cerebro } from './cerebro.js?v=6';
-import { sextaNoPainel } from './sexta.js?v=3';
+import { sextaNoPainel } from './sexta.js?v=4';
 import { regras, FORMAS, mesNome, mesAdd, SISTEMAS, SUG, deGraca } from './regras.js?v=1';
 // Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
 const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s), horaDe = s => String(s || '').length > 10 ? `${pad(new Date(s).getHours())}:${pad(new Date(s).getMinutes())}` : '';
@@ -130,7 +130,7 @@ function iniciar() {
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
   DB.listen('/licencas', arr => { S.lics = arr; render(); S.licsOk = 1; if (S._nuvem) setTimeout(checaTestes, 1500); });
   DB.listen('/barbearias', arr => { S.bars = arr; render(); });
-  setTimeout(() => { if (['#conversas', '#cerebro', '#erros'].includes(location.hash)) abreHash(); else CV.carrega(); if (location.hash !== '#erros') ER.carrega(); renovaPush(); }, 1200);
+  setTimeout(() => { if (['#conversas', '#cerebro', '#erros', '#mudanca'].includes(location.hash)) abreHash(); else CV.carrega(); if (location.hash !== '#erros') ER.carrega(); renovaPush(); }, 1200);
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
   DB.listen('/estudios', arr => { S.ests = arr; render(); });
@@ -366,7 +366,7 @@ function abrirCob(id) {
 
 // ======================================================= AÇÕES
 const ACT = {}, IN = {};
-ACT.apEntra = async () => { try { const o = await import('../../sexta/js/obra.js?v=1'); o.comecaApresentacao(); await Promise.race([o.abreSessao(DB), new Promise(r => setTimeout(r, 4000))]); } catch (e) { console.warn('mudanças', e.message); } try { localStorage.setItem('hr_apresenta', '1'); } catch { } if (localStorage.getItem('hr_apresenta') !== '1') return toast('Este navegador não deixou ligar', 'erro'); location.replace(location.pathname + '?demo'); };
+ACT.apEntra = async () => { try { const o = await import('../../sexta/js/obra.js?v=2'); o.comecaApresentacao(); await Promise.race([o.abreSessao(DB), new Promise(r => setTimeout(r, 4000))]); } catch (e) { console.warn('mudanças', e.message); } try { localStorage.setItem('hr_apresenta', '1'); } catch { } if (localStorage.getItem('hr_apresenta') !== '1') return toast('Este navegador não deixou ligar', 'erro'); location.replace(location.pathname + '?demo'); };
 ACT.apSair = () => sheet(`${shTop('Sair da apresentação?', 'Os dados dos seus clientes voltam para a tela')}<div class="sh-foot col"><button class="btn pri" data-act="fechar">Continuar apresentando</button><button class="btn" data-act="apSaiJa">Sair e abrir o painel real</button></div>`);
 ACT.apSaiJa = () => { localStorage.removeItem('hr_apresenta'); location.replace(location.pathname); };
 ACT.entrar = async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
@@ -1413,7 +1413,7 @@ ACT.vNovo = () => formP(null);
 ACT.vEdit = el => formP(achaP(el.dataset.id));
 const CV = conversas({ S, $, esc, I, DB, ACT, sheet, shTop, fechar, toast, render, linhaTopo: topo, telZap, waLink, brl, hoje, addDays, novoId, slugB, SUG, SISTEMAS, formCli, gerar: gerarCobrancas, mesAdd, lojaDe, licDe, API: AVISOS_HR });
 const ER = erros({ S, esc, I, DB, ACT, sheet, shTop, toast, render, fechada: () => !sheetAberto(), API: AVISOS_HR });
-const abreHash = () => { if (location.hash === '#erros') { history.replaceState(null, '', location.pathname + location.search); ER.carrega().then(() => ACT.erVer()); } if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } if (location.hash === '#cerebro') { history.replaceState(null, '', location.pathname + location.search); S.view = 'cerebro'; fechar(); render(); scrollTo(0, 0); } };
+const abreHash = () => { if (location.hash === '#mudanca') { history.replaceState(null, '', location.pathname + location.search); S.sexta?.mudanca(); } if (location.hash === '#erros') { history.replaceState(null, '', location.pathname + location.search); ER.carrega().then(() => ACT.erVer()); } if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } if (location.hash === '#cerebro') { history.replaceState(null, '', location.pathname + location.search); S.view = 'cerebro'; fechar(); render(); scrollTo(0, 0); } };
 addEventListener('hashchange', abreHash);
 const CB = cerebro({ S, $, esc, DB, I, ACT, IN, sheet, shTop, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks, AVISOS: AVISOS_HR, temAviso: pushLigado, fechar, telZap, waLink, dataCurta, API_LOJA: 'https://hrsmart.app.br/admin/painel' });
 const VD = vender({ S, $, esc, brl, I, DB, ACT, IN, sheet, shTop, fechar, toast, render, topo, hoje, addDays, dataCurta, novoId, mesAdd, mesNome, slugB, SEG: SEGMENTOS, ETAPAS, etapaNome, SUG, SISTEMAS, prospects, salva: salvaProspects, urlDe: urlProspect, telZap, waLink, gerar: gerarCobrancas, abrirCli, telLimpo, avulsas });

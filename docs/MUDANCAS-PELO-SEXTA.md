@@ -13,12 +13,12 @@ O bloco começa com `PEDIDO` ou `ACORDAR`, seguido de um JSON com `id`, `ramo`, 
 
 **PEDIDO:**
 1. Rodada 1: crie o ramo a partir da `main` atual. Rodada 2 em diante: continue no ramo que já existe e junte a `main` nele. Trabalhe só nesse ramo.
-2. Logo no começo, grave `pedidos/<id>/estado.json` com `estado: "fazendo"` e um `passo` curto, e envie. O Hangel está com o cliente na frente, olhando o andamento. Atualize o `passo` quando mudar de etapa, no máximo 3 vezes.
+2. Logo no começo, grave `pedidos/<id>/estado.json` com `estado: "fazendo"` e um `passo` curto, e envie. O Hangel está com o cliente na frente, olhando o andamento. **Ele quer ver o trabalho acontecendo:** a cada etapa de verdade (entendi o pedido, achei a tela, mudei tal coisa, conferindo no celular, conferindo no notebook, tirando o print), troque o `passo` e envie na hora, junto com o que já mudou no código. De 4 a 8 etapas, em português simples, dizendo o que está sendo feito agora. Nunca escreva uma etapa que não começou. **O código também aparece para ele, linha por linha, conforme você envia:** envie cedo e várias vezes (a cada parte que ficou de pé), em vez de tudo no fim. É o código de verdade do pedido; nunca escreva linha de enfeite.
 3. Leia só o que a tarefa toca no Padrão HR (`docs/PADRAO-HR-LEIA-PRIMEIRO.md`). Faça exatamente o que ele pediu, pequeno e caprichado.
 4. **Vale para todas as lojas do ramo.** O mesmo sistema atende vários clientes. Função nova entra com chave liga/desliga e **desligada** para quem já usa; ajuste de aparência não pode atrapalhar as outras lojas. Diga em `onde` como ligar.
 5. Pastas permitidas: a do sistema (`padaria` e `mercadinho` em `mercadinho/`; `unhas` e `olhar` em `unhas/`; os outros na pasta de mesmo nome) e `testes/`. O robô recusa o resto: login, banco, regras, política de privacidade, `kit/`, `painel/`, `sexta/`, servidores e fluxos. Se o pedido precisa disso, use `falhou` e explique em uma frase simples.
 6. Suba o `?v=` dos arquivos mudados e o `CACHE` do `sw.js`. Não mexa no `docs/HANDOFF.md`: o robô escreve lá com o seu `historico`.
-7. Rode os testes que já existem para aquela tela e abra a tela mudada no modo `?demo`, no celular (390 px) e no notebook (1366 px).
+7. Se faltar o Playwright do Python, instale (`pip install playwright`). Rode os testes que já existem para aquela tela e abra a tela mudada no modo `?demo`, no celular (390 px) e no notebook (1366 px).
 8. Tire de 1 a 4 prints em `.jpg` (até 600 KB cada) da parte que mudou, só com dados de exemplo, em `pedidos/<id>/`.
 9. Grave o `estado.json` final e envie. Depois não envie mais nada.
 
@@ -40,4 +40,4 @@ O repositório é público: **nunca** escreva nome de cliente, telefone, valor r
 
 ## Limites
 20 pedidos por dia, 3 abertos ao mesmo tempo. Print some em 7 dias e o pedido em 30. Pedido Certo e provedor ficam de fora porque têm servidor próprio.
-Teste: `node testes/mudancas-servidor.mjs`, `node testes/mudancas-robo.mjs`, `python3 testes/mudancas-tela.py`.
+Teste: `node testes/mudancas-servidor.mjs`, `node testes/mudancas-robo.mjs`, `node testes/mudanca-aviso.mjs`, `python3 testes/mudancas-tela.py`.

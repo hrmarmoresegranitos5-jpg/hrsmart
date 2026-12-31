@@ -13,7 +13,7 @@ import { criarSigilo, AVISO_SIGILO } from './sigilo.js?v=1';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=4';
 import { criarOuvido } from './ouvido.js?v=1';
-import { obras } from './obra.js?v=1';
+import { obras } from './obra.js?v=2';
 import { visitas } from './visita.js?v=3';
 import { trechosDoManual, ASSUNTOS } from './manual.js?v=1';
 
@@ -361,7 +361,7 @@ const FERR = {
 const cobrarNoZap = async (c, cli) => { const jeito = await abrirZap(cli.whatsapp, msgCobranca(c), `Cobrar ${cli.empresa} no WhatsApp`); await BD.set('/hrsm_cobrancas', c.id, { enviadoEm: new Date().toISOString(), envios: (c.envios || 0) + 1 }).catch(e => console.warn(e)); return jeito; };
 const AC = acoes({ cobrar: cobrarNoZap, S, R, BD, buscar, pedir: (...a) => pedir(...a), addMsg: m => addMsg(m), abrirZap, render: () => { if (S.view === 'resumo') render(); else atualizarPlacas(); }, demo: DEMO, token: () => DB.token(), doServidor }); Object.assign(FERR, AC.F);
 const VIS = visitas({ S, DB, demo: DEMO, sem, quemE, addMsg: m => addMsg(m), toast, render: () => render(), I }); Object.assign(FERR, VIS.FERR);
-const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I }); Object.assign(FERR, OB.FERR);
+const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t) }); Object.assign(FERR, OB.FERR);
 const GRAVES = { fechar_janela: 'Fechar a janela aberta no notebook', suspender: 'Suspender o notebook', reiniciar: 'Reiniciar o notebook', desligar: 'Desligar o notebook' };
 const NOVAS = /^(proxima|anterior|brilho_|mostrar_|trocar_|tela_cheia|proximo_slide|slide_anterior|rolar_|estado|cancelar_)/;
 const ehSim = v => v === true || /^(sim|true|com)/i.test(String(v));
@@ -688,7 +688,7 @@ function addMsg(m) {
   S.msgs.push({ id: novoId(), ...m }); if (S.msgs.length > 60) S.msgs.shift();
   const box = $('#log'); if (!box) return;
   box.insertAdjacentHTML('beforeend', bolha(S.msgs[S.msgs.length - 1])); box.lastElementChild?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'end' });
-  const v = $('#vazio'); if (v) v.remove(); $('.palco')?.classList.add('conversando');
+  const v = $('#vazio'); if (v) v.remove(); $('.palco')?.classList.add('conversando'); $('#view').classList.add('papo');
 }
 const bolha = m => `<div class="msg ${m.quem}${m.conf ? ' cx' : ''}">${m.quem === 'sx' ? '<i class="mini-orb"></i>' : ''}<div class="b">${m.html}</div></div>`;
 function cartaoDevendo(l) {
@@ -707,7 +707,7 @@ function render() {
   moverMarcador();
   v.innerHTML = S.view === 'resumo' ? telaResumo() : S.view === 'ajustes' ? telaAjustes() : S.view === 'visita' ? VIS.tela() : telaSexta();
   if (S.view === 'sexta') { if (!SERVICO) nucleo.montar($('#orb'), $('#onda')); estado(S.estado); const b = $('#log'); if (b) b.scrollTop = b.scrollHeight; }
-  if (S.view === 'ajustes') listarVozes(); OB.pinta();
+  v.classList.toggle('papo', S.view === 'sexta' && !!S.msgs.length); if (S.view === 'ajustes') listarVozes(); OB.pinta();
 }
 function moverMarcador() { requestAnimationFrame(() => { const n = $('#nav'), s = n?.querySelector('button.sel'), m = n?.querySelector('.marc'); if (s && m) { m.style.width = s.offsetWidth + 'px'; m.style.transform = `translateX(${s.offsetLeft}px)`; } }); }
 function chips() {
@@ -845,7 +845,7 @@ const ACT = {
   sair: () => DB.logout(),
 };
 Object.assign(ACT, VIS.ACT, OB.ACT);
-if (NO_PAINEL) addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.painel?.visita !== undefined) VIS.abrir(e.data.painel.visita); });
+if (NO_PAINEL) addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const p = e.data?.painel; if (p?.visita !== undefined) VIS.abrir(p.visita); if (p?.mudanca) OB.abreUltima(); });
 if (/#visita/.test(location.hash)) S.view = 'visita';
 const IN = { soMinha: el => { NATIVO.soMinhaVoz(el.checked); toast(el.checked ? 'Só a sua voz' : 'Qualquer voz', 'ok'); }, ouvir: el => el.checked ? ouvirLigar() : ouvirDesligar(), voz: el => { ls.set(K.voz, el.value); ls.set(K.vozIA, 'aparelho'); render(); falar('Assim fica a voz do aparelho.'); }, central: el => { ls.set(K.central, el.checked ? '1' : '0'); falar('Às ordens, chefe. É assim que eu vou falar com você.'); }, vozIA: el => { ls.set(K.vozIA, el.value); falar('Às ordens, chefe. É assim que eu vou falar com você.'); } };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'FORM') return; if (el.tagName === 'A') return; e.preventDefault(); const a = ACT[el.dataset.act]; if (!a || el.disabled) return; const r = a(el, e); window.HRBotao?.espera(el, r); });
