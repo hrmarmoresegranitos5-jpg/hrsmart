@@ -4,11 +4,11 @@ import { esc } from '../../barbearia/js/core.js?v=72';
 const M = '../mercadinho/index.html?demo', U = '../unhas/index.html?demo';
 // ramo: [nome, endereço, como a pessoa fala]
 export const RAMOS = { padaria: ['Padaria', M + '&tipo=padaria', /padari|panific|confeit/], mercadinho: ['Mercadinho', M, /mercad|mercear/], barbearia: ['Barbearia', '../barbearia/index.html?demo', /barbe|salao/], olhar: ['Sobrancelhas e cílios', U + '&ramo=olhar', /sobrancelh|cilio/], unhas: ['Estúdio de unhas', U, /unha|nail|manicure|estudio/], celulares: ['Loja de celulares', '../celulares/index.html?demo', /celular|iphone/], marmoraria: ['Marmoraria', '../marmoraria/index.html?demo', /marmor|granito/], atelie: ['Ateliê', '../atelie/index.html?demo', /ateli|costur/], fotos: ['Fotos na nuvem', '../fotos/index.html?demo', /foto/] };
-const KV = 'hr_cara', KR = 'hr_cara_rasc', le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const KV = 'hr_cara', le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, poe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 let cores = null; const pegaCores = () => cores ||= new Promise((ok, ruim) => { if (window.HRCores) return ok(HRCores); const s = document.createElement('script'); s.src = '../kit/cores/cores.js'; s.onload = () => ok(window.HRCores); s.onerror = () => { cores = null; ruim(Error('cores')); }; document.head.append(s); });
 
-export function cara({ S, sem, toast, render, I, aoPainel, marcaHR = 'https://hrsmart.app.br/' }) {
-  const V = { nome: '', ramo: '', logo: '', pal: [], cor: '#3a4a63', amb: '#3a4a63', ...le(KR) }; let foto = null, z = 1, px = 0, py = 0, vez = 0;
+export function cara({ S, demo, sem, toast, render, I, aoPainel, marcaHR = 'https://hrsmart.app.br/' }) {
+  const KR = demo() ? 'hr_cara_rasc_ex' : 'hr_cara_rasc', V = { nome: '', ramo: '', logo: '', pal: [], cor: '#3a4a63', amb: '#3a4a63', ...le(KR) }; let foto = null, z = 1, px = 0, py = 0, vez = 0;
   const guarda = () => poe(KR, V), pronto = () => V.nome.trim().length > 1 && RAMOS[V.ramo] && V.logo;
   const url = comLogo => `${RAMOS[V.ramo][1]}&loja=${encodeURIComponent(V.nome.trim())}&cor=${V.cor.slice(1)}${comLogo ? '&cara=1' : ''}`;
   const acha = t => { const n = sem(t || ''); return Object.keys(RAMOS).find(k => k === n) || Object.keys(RAMOS).find(k => RAMOS[k][2].test(n)) || ''; };
@@ -34,7 +34,7 @@ export function cara({ S, sem, toast, render, I, aoPainel, marcaHR = 'https://hr
         ${V.pal.length > 1 ? `<h2 class="cr-h">Cores tiradas da logo</h2><div class="cr-pal" role="radiogroup" aria-label="Cores">${V.pal.map((p, i) => `<button role="radio" aria-checked="${p.cor === V.cor && p.amb === V.amb}" data-act="crCor" data-i="${i}"><i style="background:${p.amb}"><u style="background:${p.cor}"></u></i><span>${esc(p.nome)}</span></button>`).join('')}</div>` : ''}</section>
       <section class="card"><h2>Loja</h2><label class="fld"><span>Nome da loja</span><input id="crN" maxlength="40" autocomplete="off" placeholder="Como está na placa" value="${esc(V.nome)}"></label>
         <h2 class="cr-h">Ramo</h2><div class="cr-ramos" role="radiogroup" aria-label="Ramo da loja">${Object.entries(RAMOS).map(([k, r]) => `<button role="radio" aria-checked="${V.ramo === k}" data-act="crRamo" data-k="${k}">${r[0]}</button>`).join('')}</div></section></div>
-      <div class="cr-vai"><button class="btn pri" data-act="crAbre">Abrir o sistema dele</button><button class="btn" data-act="crLink">${I.send}Mandar o link</button><small class="mut" id="crF">${falta() || 'No link vão o nome e as cores. A logo aparece só neste aparelho.'}</small></div></div>`;
+      <div class="cr-vai"><button class="btn pri" data-act="crAbre">Abrir o sistema dele</button><button class="btn" data-act="crLink">${I.send}Mandar o link</button><button class="btn cr-pp" data-act="ppAbre">Fazer a proposta</button><small class="mut" id="crF">${falta() || 'No link vão o nome e as cores. A logo aparece só neste aparelho.'}</small></div></div>`;
   }
   // ---- abre por cima, sem sair do Sexta-feira ----
   let pal = null; function fecha() { if (!pal) return; pal.remove(); pal = null; document.documentElement.classList.remove('na-sala'); const a = document.getElementById('app'); if (a) a.inert = false; aoPainel({ normal: 1 }); document.querySelector('[data-act=crAbre]')?.focus({ preventScroll: true }); }
@@ -54,5 +54,5 @@ export function cara({ S, sem, toast, render, I, aoPainel, marcaHR = 'https://hr
   };
   const FERR = { demonstracao_com_a_marca: { d: 'Abre a demonstração de um sistema com a logo, o nome e as cores da loja do cliente. Use quando ele quiser mostrar o sistema com a cara do cliente, com a logo dele, ou personalizar a demonstração.', p: { loja: 'nome da loja', ramo: Object.keys(RAMOS).join(', ') }, req: [], f({ loja = '', ramo = '' }) { const n = String(loja).trim().slice(0, 40), k = acha(ramo || loja); if (n && sem(n) !== sem(V.nome)) Object.assign(V, { nome: n, logo: '', pal: [], ramo: k || '' }); else if (k) V.ramo = k; guarda(); S.view = 'cara'; render(); return { fala: V.logo ? 'Está pronto. É só tocar em abrir.' : 'Tire a foto da logo, que eu monto com as cores dela.' }; } } };
   const frase = t => { const n = sem(t); return /\b(logo|marca|cara) d(ele|ela|o cliente|a loja|a cliente)\b|demonstracao (do|da|para o|para a|pro|pra) (cliente|loja)|com a (logo|marca|cara) d/.test(n) && /\b(mostra|mostrar|abre|abrir|monta|montar|faz|fazer|demonstra\w*|sistema)\b/.test(n) ? FERR.demonstracao_com_a_marca.f({ ramo: acha(t) }) : null; };
-  return { tela, ACT, FERR, frase };
+  return { tela, ACT, FERR, frase, marca: () => ({ nome: V.nome.trim(), ramo: V.ramo, logo: V.logo, cor: V.cor, amb: V.amb }) };
 }
