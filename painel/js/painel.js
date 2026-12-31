@@ -5,6 +5,7 @@ import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=6';
 import { erros } from './erros.js?v=2';
+import { acessos } from './acessos.js?v=1';
 import { conversas } from './conversas.js?v=9';
 import { cerebro } from './cerebro.js?v=6';
 import { sextaNoPainel } from './sexta.js?v=6';
@@ -301,7 +302,7 @@ function abrirCli(id) {
     </div>
     ${/Pedido Certo/i.test(cli.sistema || '') ? `<button class="btn full ghost" data-act="chavePC" data-id="${cli.id}">${I.bell}Código HR Smart da loja</button>` : ''}
     ${cli.email ? `<p class="mut">Gmail do dono: ${esc(cli.email)}</p>` : ''}${cli.status === 'teste' ? `<p>${CV.chipT(cli)}</p>` : ''}${prontaDe(cli) ? blocoPronta(prontaDe(cli), 1) : CV.blocoLoja(cli)}${cli.respostas ? `<button class="btn full ghost" data-act="cvResp" data-id="${cli.id}">O que ele respondeu na conversa</button>` : ''}
-    ${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
+    ${AC.botao(cli)}${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
     ${(cli.links || []).length ? `<h4>Sites e apps</h4><div class="lk-l">${cli.links.map(l => linkBtn(l)).join('')}</div>` : ''}
     <h4>Cobranças</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${c.avulsa ? esc(nomeCob(c)) : mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${credito(c) ? ` · usou ${brl(usado(c))} de ${brl(credito(c))}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>
     <div class="sh-foot"><button class="btn" data-act="editCli" data-id="${id}">${I.edit}Editar</button><button class="btn" data-act="novaCob" data-cli="${id}">${I.plus}Cobrança avulsa</button>${cs.find(aberta) ? `<button class="btn pri" data-act="abrirCob" data-id="${cs.filter(aberta).sort((a, b) => a.venc.localeCompare(b.venc))[0].id}">${I.pix}Cobrar</button>` : ''}</div>`, 'larga');
@@ -1417,6 +1418,7 @@ ACT.vNovo = () => formP(null);
 ACT.vEdit = el => formP(achaP(el.dataset.id));
 const CV = conversas({ S, $, esc, I, DB, ACT, sheet, shTop, fechar, toast, render, linhaTopo: topo, telZap, waLink, brl, hoje, addDays, novoId, slugB, SUG, SISTEMAS, formCli, gerar: gerarCobrancas, mesAdd, lojaDe, licDe, API: AVISOS_HR });
 const ER = erros({ S, esc, I, DB, ACT, sheet, shTop, toast, render, fechada: () => !sheetAberto(), API: AVISOS_HR });
+const AC = acessos({ S, $, esc, I, DB, ACT, sheet, shTop, toast });
 const abreHash = () => { if (location.hash === '#mudanca') { history.replaceState(null, '', location.pathname + location.search); S.sexta?.mudanca(); } if (location.hash === '#erros') { history.replaceState(null, '', location.pathname + location.search); ER.carrega().then(() => ACT.erVer()); } if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } if (location.hash === '#cerebro') { history.replaceState(null, '', location.pathname + location.search); S.view = 'cerebro'; fechar(); render(); scrollTo(0, 0); } };
 addEventListener('hashchange', abreHash);
 const CB = cerebro({ S, $, esc, DB, I, ACT, IN, sheet, shTop, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks, AVISOS: AVISOS_HR, temAviso: pushLigado, fechar, telZap, waLink, dataCurta, API_LOJA: 'https://hrsmart.app.br/admin/painel' });
