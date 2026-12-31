@@ -10,7 +10,7 @@ export const RESUMO = loja => [
   ['Dados dos clientes', 'Cadastre só o que precisa, com autorização quando a lei pedir, e cuide de quem usa os seus aparelhos.'],
 ];
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-';
-const nuvem = async () => { const [a, f] = await Promise.all([import(FB + 'app.js'), import(FB + 'firestore.js')]); return { f, fs: f.getFirestore(a.getApp()) }; }; // o mesmo endereço do sistema: usa a conexão que já está aberta
+const nuvem = async () => { const [a, f] = await Promise.all([import(FB + 'app.js'), import(FB + 'firestore.js')]); return { f, fs: f.getFirestore(a.getApps?.()[0] || a.getApp()) }; }; // o mesmo endereço do sistema: usa a conexão que já está aberta (unhas, marmoraria e ateliê têm a deles com outro nome)
 const chave = loja => `hr_termos_${loja}_${VERSAO}`;
 const local = { get: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
 const lugar = ({ colecao, loja }) => colecao ? [colecao, loja, 'termos', VERSAO] : ['aceites', `${loja}_${VERSAO}`];

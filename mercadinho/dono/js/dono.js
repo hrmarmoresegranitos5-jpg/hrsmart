@@ -1,6 +1,7 @@
 // HR Smart · Mercadinho — App do dono (celular): vendas, lucro, gastos, estoque e fiado, de qualquer lugar.
 // Mesmo Firebase e mesmos dados do sistema do caixa (/mercadinhos/{bid}). Só entra quem é dono.
 import { DB, LS } from '../../js/db.js?v=7';
+import { ligarTermos } from '../../../kit/termos/pede.js?v=1';
 // v2: demonstração abre direto no celular
 
 const DEMO = DB.modo === 'demo';
@@ -116,6 +117,8 @@ function exemploTrocou() {
   const tipo = q.get('tipo') || (q.get('app') === 'padaria' ? 'padaria' : '');
   return tipo !== (LS.getItem('mc_demo_tipo') || '') || (q.get('loja') || '').trim() !== (LS.getItem('mc_demo_loja') || '');
 }
+let jTm = null;
+const TM = ligarTermos({ demo: DEMO, dados: () => ({ loja: DB.bid, sistema: S.merc?.config?.segmento === 'padaria' ? 'padaria' : 'mercadinho', user: DB.user }), dono: () => S.acesso?.papel === 'dono' && !!$('.dono'), deQuem: () => S.merc?.config?.segmento === 'padaria' ? 'da sua padaria' : 'do seu mercadinho', folha: (t, c, r) => { jTm = janela(t, c, r); }, fecha: () => jTm?.fechar(), toast, ocupado: () => !!$('.fundo'), bt: ['bt pri', 'bt'], onde: 'Os termos ficam no fim da tela' });
 async function boot() {
   if (exemploTrocou()) LS.removeItem('mc_root_acessos');
   try { await DB.init(); } catch { return tela('<h2>Ops</h2><p class="suave">Não foi possível abrir. Confira a internet.</p><button class="bt pri bloco" onclick="location.reload()">Tentar de novo</button>'); }
@@ -149,7 +152,7 @@ async function boot() {
     DB.listen('caixas', a => { S.caixas = a; if (S.aba === 'resumo') carregar(); }, { campo: 'status', eq: 'aberto' });
     DB.listen('despesas', a => { S.contas = a.filter(x => !x.apagado).sort((x, y) => x.venc.localeCompare(y.venc)); if (['gastos', 'resumo'].includes(S.aba) && $('#dMain')) pintar(); }, { campo: 'aberta', eq: true });
     DB.listenMerc(m => { if (m) { S.merc = m; aplicarCor(m.config?.cor); aplicarVidro(m); } });
-    carregar();
+    carregar(); setTimeout(() => TM.pede(), 10000);
     setInterval(() => { if (document.visibilityState === 'visible' && !$('.fundo')) carregar(); }, 5 * 60e3);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - (S._em || 0) > 60e3) carregar(); });
   });
@@ -180,9 +183,10 @@ function montar() {
     <header class="d-topo"><div class="d-logo">${m.logo ? `<img src="${esc(m.logo)}" alt="">` : esc(iniciais(m.nome))}</div>
       <div class="d-tit"><b>${esc(m.nome)}</b><small>Olá, ${esc(prim(DB.user.nome))}${DEMO ? ' · demonstração' : ''}</small></div>
       <button class="bt-ic" id="dSair" title="Sair">${ICO.sair}</button></header>
-    <main id="dMain"></main><div class="d-selo">${window.HRLoja?.selo?.() || ''}</div>
+    <main id="dMain"></main><div class="d-selo">${window.HRLoja?.selo?.() || ''}<button class="d-tm" id="dTermos">Termos de uso</button></div>
     <nav class="d-nav">${ABAS.map(([k, t]) => `<a data-aba="${k}"${k === 'gastos' || k === 'estoque' ? ' data-segura' : ''}>${nic(k)}<span>${t}</span></a>`).join('')}</nav></div>`;
   $$('[data-aba]').forEach(a => a.onclick = () => { S.aba = a.dataset.aba; window.scrollTo(0, 0); pintar(); GS?.toca(a); });
+  $('#dTermos').onclick = () => TM.abre();
   $('#dSair').onclick = () => { if (confirm('Sair do app neste celular?')) DB.logout(); };
   pintar();
 }
