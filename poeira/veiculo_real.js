@@ -1,7 +1,7 @@
 // Veículo com cara de jogo de verdade: reflexo do céu do próprio jogo, cada material com o seu brilho, vidro, pneu com escrita,
 // roda que borra ao girar, antena e para-barro que balançam, motor que treme e fogo no escapamento.
 // Carregar por último, depois de jogo.js. Precisa de veiculo_forma.js (que cria window.VEIC).
-(()=>{const V3_=THREE.Vector3,C_=THREE.Color,ENV={value:null},U={forte:{value:1}},mats=new Set();let alvo=null,chave='',tEnv=-99,ceuM=null,serras=[],cEnv=null,uCor=null;
+(()=>{const V3_=THREE.Vector3,C_=THREE.Color,ENV={value:null},U={forte:{value:1}},mats=typeof WeakRef=='undefined'?new Set():{L:new Set(),add(m){this.L.add(new WeakRef(m))},*[Symbol.iterator](){for(const r of this.L){const m=r.deref();if(m)yield m;else this.L.delete(r)}}};let alvo=null,chave='',tEnv=-99,ceuM=null,serras=[],cEnv=null,uCor=null;
 // ---------- 1. Reflexo: fotografa o céu, as serras, a mata e o chão que estão na tela ----------
 const arbusto=(()=>{const c=document.createElement('canvas');c.width=1024;c.height=96;const x=c.getContext('2d'),R=rng(77);for(let k=0;k<3;k++)for(let i=0;i<150;i++){const a=R()*1024,h=14+R()*R()*(52-k*12),w=16+R()*36,v=.5+k*.24;x.fillStyle=`rgb(${(58+R()*34)*v|0},${(66+R()*26)*v|0},${(34+R()*16)*v|0})`;for(const d of[-1024,0,1024]){x.beginPath();x.ellipse(a+d,96-h*.45,w*.5,h*.55,0,0,7);x.fill()}}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.repeat.x=3;return t})();
 function achaCeu(){for(const o of CENA.children)if(o.isMesh){if(o.renderOrder==-5&&o.material.uniforms?.topo)ceuM=o;else if(o.renderOrder==-4&&o.material.map)serras.push(o)}

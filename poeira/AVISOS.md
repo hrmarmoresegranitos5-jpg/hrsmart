@@ -2,7 +2,34 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 30/12/2026, 19h, versão 38 (ramo `vaqueiro-novo`, espera o sim do Hangel): chat do Padrão HR
+## 31/12/2026, versão 40 (ramo `vaqueiro-novo`, espera o sim para publicar): chat do Padrão HR
+
+Nomes reais nas máquinas, a pedido do Hangel, avisado do risco de marca registrada. São as máquinas que correram com esses números na 5ª etapa do Sertões 2021. Pilotos e navegadores continuam inventados. **Peguem `dados.js`, `jogo.js`, `audio.js` e `index.html` de novo antes de editar.**
+
+- Motos 3, 6 e 7: Honda CRF 450RX; 4 e 5: Yamaha WR450F. Quadriciclos: Yamaha Raptor 700. UTVs 201, 205, 206, 225 e 277: Can-Am Maverick X3; 278: Polaris RZR Pro XP. 301, 303 e 315: Toyota Hilux V8; 304: Ford Ranger V8; 373: Buggy Century CR6. Trocado em `veic` (`dados.js`) e na loja (`LOJA_`).
+- Só o nome escrito nas telas. **Não desenhar logotipo nem letreiro de marca na lataria.** O 301, o 303 e o 315 agora têm SERTÃO no lugar de JAGUNÇO.
+- `audio.js` + `som/locutor.mp3` (copiar juntos): a chamada do piloto para no nome dele, sem a máquina antiga.
+- `index.html`: aviso de que as marcas pertencem às fabricantes, sem ligação com o jogo.
+- **Chat dos gráficos:** falta tirar o nome antigo da pintura das motos (ASA BRANCA e GAVIÃO), dos UTVs 225, 201, 206 e 205 e do buggy 373.
+
+## 31/12/2026, versão 39: chat do código
+
+Caça a erros. No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js`, o `veiculo_real.js`, o `liga_solda.js`, o `liga_r4.js` e o `index.html` de novo antes de editar.**
+
+- **Memória:** `veiculo_real.js` guardava todo material para sempre (`mats`), e cada largada deixava 25 MB presos. Agora usa `WeakRef`. **Lista global nunca pode guardar material, malha ou carro.**
+- Conserto da versão leve das motos (aviso das 14h15) aplicado, com o `liga_r4.js` versão 7.
+- `index.html`: `poeira_mod` estragado quebrava a abertura.
+- A chave dos avisos foi para Ajustes; textos da garagem em celular pequeno.
+- Os nomes reais entraram na versão 40, com o pedido do Hangel.
+
+## 30/12/2026, 23h50, versão 38: chat do código
+
+Tela travada na horizontal pelo sistema do celular e menos avisos na corrida. No jogo e em hrsmart.app.br/poeira, que já tinham os mesmos arquivos na versão 37. **Peguem o `jogo.js` e o `gira.js` de novo antes de editar.**
+
+- `gira.js`: `screen.orientation.lock` no primeiro toque (com tela cheia) ou ao abrir, no aplicativo instalado. Girar a página inteira fica só para quem não tem essa trava, como o iPhone. O sensor não põe mais o jogo em pé; só o botão.
+- `jogo.js`, bloco "Avisos na corrida": na corrida só aparece aviso que pede ação (lista `PEDE`). **Aviso novo importante precisa entrar em `PEDE`.** Na horizontal ele fica pequeno, embaixo do relógio. Ajuste novo na pausa: "Mostrar todos os avisos na corrida".
+
+## 30/12/2026, 19h, Vaqueiro 304 novo (vai junto na versão 40): chat do Padrão HR
 
 Vaqueiro V8 (304) redesenhado do zero no nível da Jagunço nova, com cara própria: caixa de roda redonda, frente em pé com faróis duplos, quebra-mato, tomada de ar no capô e colunas do teto até a caçamba. O nome pintado agora é SERTÃO. Física, medida de roda e batida não mudaram.
 

@@ -2895,23 +2895,23 @@ const abaCt=abas('ctls',['Direção','Carro','Câmera','Botões']);for(const i o
 const R$=v=>'R$ '+Math.round(v).toLocaleString('pt-BR'),sv=(d,c='')=>`<svg class="${c}" viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
 // ---------- Máquinas à venda: s é a pintura (índice em PILOTOS); f é a força sobre a máquina de fábrica ----------
 const LOJA_={
- m1:{s:3,n:'Asa Branca 450',a:'2014, usada',p:42000,f:[.93,.86,.95,.9],t:'Rodada, mas honesta. Boa para começar.'},
- m2:{s:1,n:'Asa Branca 450',a:'zero',p:72000,f:[.98,.95,1,1],t:'Leve e fácil de levar na areia.'},
- m5:{s:2,n:'Asa Branca 450',a:'preparada',p:92000,f:[1.02,1,.99,.97],t:'Corre muito na piçarra. No buraco, pede cuidado.'},
- m3:{s:4,n:'Gavião 450',a:'preparada',p:108000,f:[1,1,1.02,1.05],t:'Suspensão longa, aguenta duna.'},
- m4:{s:0,n:'Gavião 450 Fábrica',a:'de equipe',p:185000,f:[1.05,1.08,1.05,1.15],t:'A moto que ganha rali.'},
- q1:{s:7,n:'Teiú 700',a:'2013, usado',p:49000,f:[.94,.87,.96,.95],t:'Quatro rodas pelo preço de uma moto.'},
- q2:{s:6,n:'Teiú 700',a:'zero',p:86000,f:[1,.98,1,1.05],t:'Firme na areia fofa.'},
- q3:{s:5,n:'Teiú 700 Raid',a:'de equipe',p:168000,f:[1.06,1.08,1.05,1.2],t:'Motor aberto e balança larga.'},
- u1:{s:11,n:'Mandacaru 900',a:'2015, usado',p:89000,f:[.92,.85,.96,.92],t:'UTV de sítio que virou de corrida.'},
- u2:{s:13,n:'Cascavel Pro',a:'seminovo',p:172000,f:[.97,.95,1,1],t:'Equilibrado, conserta barato.'},
- u3:{s:9,n:'Mandacaru Turbo',a:'zero',p:268000,f:[1.01,1.02,1.01,1.08],t:'Turbo cheio e quatro por quatro.'},
- u4:{s:12,n:'Mandacaru Turbo RR',a:'de equipe',p:420000,f:[1.05,1.09,1.05,1.2],t:'O UTV que lidera o geral.'},
- c1:{s:17,n:'Vaqueiro V6',a:'2009, usado',p:112000,f:[.88,.84,.95,.95],t:'Picape velha de guerra. Pesada e forte.'},
- c2:{s:15,n:'Buggy Calango',a:'seminovo',p:298000,f:[.95,.94,1,.95],t:'Curso longo, voa na areia.'},
- c3:{s:18,n:'Jagunço V8',a:'seminovo',p:460000,f:[.98,.98,1,1.05],t:'V8 aspirado e muita resistência.'},
- c4:{s:16,n:'Jagunço V8 Raid',a:'zero',p:780000,f:[1.02,1.04,1.03,1.12],t:'Carro de ponta de campeonato nacional.'},
- c5:{s:14,n:'Jagunço V8 Fábrica',a:'de equipe',p:1290000,f:[1.06,1.1,1.06,1.25],t:'O carro a ser batido.'}};
+ m1:{s:3,n:'Honda CRF 450X',a:'2014, usada',p:42000,f:[.93,.86,.95,.9],t:'Rodada, mas honesta. Boa para começar.'},
+ m2:{s:1,n:'Honda CRF 450RX',a:'zero',p:72000,f:[.98,.95,1,1],t:'Leve e fácil de levar na areia.'},
+ m5:{s:2,n:'Honda CRF 450RX',a:'preparada',p:92000,f:[1.02,1,.99,.97],t:'Corre muito na piçarra. No buraco, pede cuidado.'},
+ m3:{s:4,n:'Yamaha WR450F',a:'preparada',p:108000,f:[1,1,1.02,1.05],t:'Suspensão longa, aguenta duna.'},
+ m4:{s:0,n:'Yamaha WR450F Rally',a:'de equipe',p:185000,f:[1.05,1.08,1.05,1.15],t:'A moto que ganha rali.'},
+ q1:{s:7,n:'Yamaha Raptor 700',a:'2013, usado',p:49000,f:[.94,.87,.96,.95],t:'Quatro rodas pelo preço de uma moto.'},
+ q2:{s:6,n:'Yamaha Raptor 700',a:'zero',p:86000,f:[1,.98,1,1.05],t:'Firme na areia fofa.'},
+ q3:{s:5,n:'Yamaha Raptor 700 Raid',a:'de equipe',p:168000,f:[1.06,1.08,1.05,1.2],t:'Motor aberto e balança larga.'},
+ u1:{s:11,n:'Can-Am Maverick 1000',a:'2015, usado',p:89000,f:[.92,.85,.96,.92],t:'UTV de sítio que virou de corrida.'},
+ u2:{s:13,n:'Polaris RZR Pro XP',a:'seminovo',p:172000,f:[.97,.95,1,1],t:'Equilibrado, conserta barato.'},
+ u3:{s:9,n:'Can-Am Maverick X3',a:'zero',p:268000,f:[1.01,1.02,1.01,1.08],t:'Turbo cheio e quatro por quatro.'},
+ u4:{s:12,n:'Can-Am Maverick X3 RR',a:'de equipe',p:420000,f:[1.05,1.09,1.05,1.2],t:'O UTV que lidera o geral.'},
+ c1:{s:17,n:'Ford Ranger V6',a:'2009, usado',p:112000,f:[.88,.84,.95,.95],t:'Picape velha de guerra. Pesada e forte.'},
+ c2:{s:15,n:'Buggy Century CR6',a:'seminovo',p:298000,f:[.95,.94,1,.95],t:'Curso longo, voa na areia.'},
+ c3:{s:18,n:'Toyota Hilux V8',a:'seminovo',p:460000,f:[.98,.98,1,1.05],t:'V8 aspirado e muita resistência.'},
+ c4:{s:16,n:'Toyota Hilux V8 Raid',a:'zero',p:780000,f:[1.02,1.04,1.03,1.12],t:'Carro de ponta de campeonato nacional.'},
+ c5:{s:14,n:'Toyota Hilux V8 Fábrica',a:'de equipe',p:1290000,f:[1.06,1.1,1.06,1.25],t:'O carro a ser batido.'}};
 // ---------- Peças: cada máquina tem as suas ----------
 const PEC=[['motor','Motor','mais força e final','<path d="M6 13h4l2-4h8l2 4h4v11H6zM13 5h6M16 5v4M3 15v7M29 15v7"/>',.07],['cambio','Câmbio','retoma mais rápido','<circle cx="7" cy="7" r="3"/><circle cx="16" cy="7" r="3"/><circle cx="25" cy="7" r="3"/><path d="M7 10v12M16 10v12M25 10v6H7"/><circle cx="7" cy="25" r="3"/><circle cx="16" cy="25" r="3"/>',.045],['susp','Suspensão','aguenta salto e buraco','<path d="M16 3v4M9 9l14 3-14 4 14 3-14 4 14 2M16 26v3M8 7h16"/>',.055],['pneu','Pneus','agarra na curva e na areia','<circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="5"/><path d="M16 4v4M16 24v4M4 16h4M24 16h4"/>',.035],['tanque','Tanque','gasta menos no caminho','<path d="M7 28V6h12v22zM5 28h16M10 10h6v5h-6zM19 13h4v9a2 2 0 0 0 4 0v-9l-4-4"/>',.03],['casco','Proteção','bate e estraga menos','<path d="M16 3 5 7v9c0 7 5 11 11 13 6-2 11-6 11-13V7z"/>',.045]];
 const CLA=[{n:'Regional',v:1.22,i:900,p:15000,pt:1500},{n:'Estadual',v:1.1,i:3200,p:44000,pt:3500},{n:'Nacional',v:1.01,i:11000,p:125000,pt:9000},{n:'Maratona',v:.94,i:27000,p:310000,pt:20000}],PRE=[1,.6,.4,.24,.14],CATM={moto:.75,quad:.8,utv:1,carro:1.15},PTC=[25,18,15,12,10,8,6,4,2,1],XP=[0,1500,4000,9000,18000];
@@ -3446,6 +3446,11 @@ const hudM=hud;hud=dt=>{hudM(dt);if(!ab||!J||AC||est!='corrida')return;tq-=dt;if
    pancada(S,K,qx,clamp(chao(o.x,o.z)+.9-S.p.y,-.5,.6),qz,nx,nz,min(pen,1.6),0)}
   return p};
  window.FIS32={PE,duros,sai_,troncos,CX,teto,get pedaco(){return pedaco},mede(){return{mar:J.mar,rot:J.rotG,cor:J.cor}}}}
+// ---------- Avisos na corrida, versão 38: só o que pede ação, pequeno, embaixo do relógio e fora da estrada ----------
+{const PEDE=/^(Quebrou|Furou|A roda foi|Entortou|Motor ferv|Tanque na|Faltou|Perdeu|Radar|Atolou|Sem o sensor|Controle)/,le_=()=>{try{return localStorage.getItem('poeira_avisos')=='todos'}catch(e){return false}};let todos=le_();const av0=aviso;
+ aviso=(t,d=2)=>{if(est=='corrida'&&!AC&&!todos&&!PEDE.test(t)){if(bot!=2)reage(t);return}av0(t,min(d,2.2))};window.AVISO=(t,d)=>aviso(t,d);
+ document.head.insertAdjacentHTML('beforeend','<style>@media(orientation:landscape){body #garagem #gQ strong{overflow-wrap:anywhere}}@media(orientation:landscape) and (max-width:700px){body #garagem #cats button{font-size:12px!important;padding-left:1px!important;padding-right:1px!important;letter-spacing:-.02em}body #garagem #gQ strong{font-size:16px!important;line-height:1!important;white-space:normal!important;overflow:visible!important}body #garagem #gQ span{font-size:12.5px!important;line-height:1.1!important;white-space:normal!important;overflow:visible!important;letter-spacing:-.02em}body #garagem #gQ{gap:6px!important}body #garagem #gQ b{min-width:0!important;width:34px!important;padding:0 2px!important;font-size:18px!important;text-align:center!important}}@media(orientation:landscape){body #hud #aviso{top:calc(max(12px,env(safe-area-inset-top)) + 74px)!important;left:max(12px,env(safe-area-inset-left))!important;right:auto!important;transform:none!important;max-width:min(230px,27vw)!important;font:700 16px/1.15 var(--tc)!important;padding:5px 10px!important;text-align:left!important;pointer-events:none}#hud:has(#mpP:not([hidden])) #aviso{left:calc(max(12px,env(safe-area-inset-left)) + 114px)!important}}</style>');
+ ($('pDois')?.querySelector('.lig')||$('pausa')).insertAdjacentHTML('beforeend','<label for="o-avisos">Todos os avisos na corrida<input type="checkbox" id="o-avisos"></label>');const o=$('o-avisos');if(o){o.checked=todos;o.onchange=()=>{todos=o.checked;try{localStorage.setItem('poeira_avisos',todos?'todos':'')}catch(e){}}}}
 const ini=async()=>{const barra=(k,m)=>{window.AB?.pct(k);$('cgB').style.transform=`scaleX(${k})`;$('cgN').textContent=Math.round(k*100)+'%';if(m&&!filaP)$('cgM').textContent=m};
  serraTexG(serraTex);fazTraco();inicio();$('carrega').classList.add('mini');
  await carregaArte(TP);await respira();noiteDepois();ligaSoltos();aplicaQual(graf=='leve'?0:graf=='auto'?lido('qual',2):2);await respira();fazPista();await respira();fixos();await respira();

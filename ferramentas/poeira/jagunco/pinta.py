@@ -91,7 +91,7 @@ def arte(num,c1,c2,esc,nome,nav,fundo_escuro):
   im=tela(2.4,1.6);X=lambda a:1.2+a;Y=lambda yy:1.95-yy
   logo(im,X(0),Y(.985),.40,'rally');A=olha(im,1.2+x,1.95-y);m=((nz>.55)&(z>1.9)&(y<1.02)).astype(float);C=C*(1-A[:,3:]*m[:,None])+A[:,:3]*m[:,None]
   im=tela(2.4,1.6);X=lambda a:1.2-a
-  texto(im,X(.33),Y(1.010),'JAGUNÇO',.082,claro if num!=301 else esco,'x',.12,.42);placa(im,X(-.40),Y(.990),.215,num);l=.20
+  texto(im,X(.33),Y(1.010),'SERTÃO',.082,claro if num!=301 else esco,'x',.12,.42);placa(im,X(-.40),Y(.990),.215,num);l=.20
   ret(im,X(.435)-l/2-.006,Y(.925)-.031,X(.435)+l/2+.006,Y(.925)+.031,(16,24,22),.005);logo(im,X(.435),Y(.925),l,'hr');ret(im,X(.205)-l/2-.006,Y(.925)-.031,X(.205)+l/2+.006,Y(.925)+.031,(18,20,44),.005);logo(im,X(.205),Y(.925),l,'smart')
   A=olha(im,1.2-x,1.95-y);m=((nz<-.55)&(z<-1.9)).astype(float);C=C*(1-A[:,3:]*m[:,None])+A[:,:3]*m[:,None]
   # cima: número no teto (atrás da tomada não cabe: dos dois lados) e nome da prova no capô

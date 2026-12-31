@@ -161,7 +161,7 @@ def monta():
       c=(x0+i*hx+(j%2)*hx/2,y0+j*hx*.87);furos.append(Polygon([(c[0]+hx*.50*np.cos(a),c[1]+hx*.50*np.sin(a)) for a in np.radians([30,90,150,210,270,330])]))
   mf=mg.buffer(-.010);mal=mf.difference(unary_union([f for f in furos if mf.contains(f)]+[f.intersection(mf) for f in furos if f.intersects(mf) and not mf.contains(f) and f.intersection(mf).area>1e-4]))
   painel('colmeia',fundo(.014),mal,'plastico',.2,folga=0,r=.0014,aba=.012,dens=.35)
-  letras('JAGUNÇO',.40,.062,.872,fundo(.004))
+  letras('SERTÃO',.36,.062,.872,fundo(.004))
   # faróis: caixa, dois canhões, filete de LED e lente
   for s_,P in((1,far),(-1,fae)):
     painel('cxfarol',fundo(.045),P.buffer(-.002),'preto',.08,folga=0,r=.001,aba=.002,dens=.5)
