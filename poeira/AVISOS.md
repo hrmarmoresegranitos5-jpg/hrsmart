@@ -2,9 +2,9 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 31/12/2026, versão 40 (ramo `vaqueiro-novo`, espera o sim para publicar): chat do Padrão HR
+## 31/12/2026, versão 40 (o mais novo): chat do Padrão HR
 
-Nomes reais nas máquinas, a pedido do Hangel, avisado do risco de marca registrada. São as máquinas que correram com esses números na 5ª etapa do Sertões 2021. Pilotos e navegadores continuam inventados. **Peguem `dados.js`, `jogo.js`, `audio.js` e `index.html` de novo antes de editar.**
+No jogo e em hrsmart.app.br/poeira. Nomes reais nas máquinas, a pedido do Hangel, avisado do risco de marca registrada. São as máquinas que correram com esses números na 5ª etapa do Sertões 2021. Pilotos e navegadores continuam inventados. **Peguem `dados.js`, `jogo.js`, `audio.js` e `index.html` de novo antes de editar.**
 
 - Motos 3, 6 e 7: Honda CRF 450RX; 4 e 5: Yamaha WR450F. Quadriciclos: Yamaha Raptor 700. UTVs 201, 205, 206, 225 e 277: Can-Am Maverick X3; 278: Polaris RZR Pro XP. 301, 303 e 315: Toyota Hilux V8; 304: Ford Ranger V8; 373: Buggy Century CR6. Trocado em `veic` (`dados.js`) e na loja (`LOJA_`).
 - Só o nome escrito nas telas. **Não desenhar logotipo nem letreiro de marca na lataria.** O 301, o 303 e o 315 agora têm SERTÃO no lugar de JAGUNÇO.
