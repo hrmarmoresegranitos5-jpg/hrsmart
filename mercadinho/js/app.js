@@ -3,6 +3,7 @@
 // Dados de cada mercadinho em /mercadinhos/{bid}/...
 import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=7';
 import { qrSvg } from './qr.js?v=2';
+import * as TERMOS from '../../kit/termos/termos.js?v=2';
 const DEMO = DB.modo === 'demo';
 // Demonstração com o nome do mercadinho do cliente: index.html?demo&loja=Mercadinho%20Doce%20Lar (fica guardado neste aparelho)
 // Tipo da demonstração: ?demo&tipo=padaria (troca os produtos de exemplo e liga as encomendas)
@@ -948,6 +949,35 @@ const PAGINAS = [
   { id: 'relatorios', nome: 'Relatórios', titulo: 'Relatórios', dono: true },
   { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes da loja', dono: true, oculto: true },
 ];
+// ===== Termos de uso (Padrão HR, 31/12/2026): só o dono, nunca na tela do caixa nem no meio de uma venda. "Agora não" pergunta de novo no outro dia.
+const termosDe = () => ({ loja: S.loja.id || DB.bid, demo: DEMO, sistema: ehPadaria() ? 'padaria' : 'mercadinho', user: DB.user });
+const termosQuando = t => new Date(t.em).toLocaleDateString('pt-BR', { timeZone: 'America/Bahia' });
+async function pedeTermos(teste) {
+  if (!S.loja || !ehDono() || (DEMO && teste !== 'teste') || S.termos?.em || S._termosVendo) return; S._termosVendo = true;
+  try {
+    S.termos = await TERMOS.le(termosDe());
+    if (S.termos !== null || LS.getItem('hr_termos_depois') === ymd(new Date())) return;
+    const ocupado = () => pilha.length || S.carrinho?.length || S.tour != null || document.hidden || document.activeElement?.value; // o campo de busca vazio não conta: ele fica sempre selecionado
+    for (let n = 0; n < 60 && ocupado(); n++) await new Promise(k => setTimeout(k, 5000));
+    if (ehDono() && !S.termos?.em && !ocupado()) telaTermos();
+  } finally { S._termosVendo = false; }
+}
+function telaTermos() {
+  const t = S.termos?.em ? S.termos : null, pode = S.termos === null, m = abrirModal({ titulo: 'Termos de uso', corpo: `
+    <p class="suave" style="margin:0 0 14px">O combinado entre ${ehPadaria() ? 'a padaria' : 'o mercadinho'} e a HR Smart.</p>
+    <ul class="tm-l">${TERMOS.RESUMO(ehPadaria() ? 'da sua padaria' : 'do seu mercadinho').map(([a, b]) => `<li>${ic('ok')}<span><b>${a}</b>${b}</span></li>`).join('')}</ul>
+    <p class="tm-k">Isto é um resumo. Vale o texto completo: <a href="${TERMOS.LINK}" target="_blank" rel="noopener">termos de uso</a> e <a href="${TERMOS.PRIV}" target="_blank" rel="noopener">política de privacidade</a>.</p>
+    ${t ? `<p class="tm-ok"><b>Aceitos em ${termosQuando(t)}</b> por ${esc(t.nome || t.email)}. Versão de ${TERMOS.VERSAO.split('-').reverse().join('/')}.</p>` : pode ? '<p class="tm-k">Ao aceitar, guardamos o seu nome, o seu e-mail, a data e a versão dos termos.</p>' : ''}`,
+    rodape: pode ? `<button class="bt" id="tmDepois">Agora não</button><button class="bt pri" id="tmAceita">Li e aceito</button>` : '' });
+  if (!pode) return;
+  $('#tmDepois', m.el).onclick = () => { LS.setItem('hr_termos_depois', ymd(new Date())); m.fechar(); toast('Tudo bem. Está em Ajustes, em Termos de uso'); };
+  $('#tmAceita', m.el).onclick = async e => {
+    const bt = e.currentTarget; if (bt.disabled) return; bt.disabled = true; bt.textContent = 'Salvando…';
+    try { S.termos = await TERMOS.aceita(termosDe()); m.fechar(); const l = $('#aTermos'); if (l) l.textContent = `Termos aceitos em ${termosQuando(S.termos)}`; toast('Termos aceitos. Obrigado!', 'ok'); }
+    catch (er) { console.error(er); bt.disabled = false; bt.textContent = 'Li e aceito'; toast(['sem-internet', 'demorou', 'unavailable'].includes(er.code) ? 'Sem internet agora. Tente de novo quando voltar' : 'Não deu para salvar. Tente de novo mais tarde', 'erro'); }
+  };
+}
+if (DEMO) window.__pedeTermos = () => pedeTermos('teste'); // só para o testes/termos.py
 async function entrarAdmin() {
   if (!S.loja.pinDono) {
     toast('Crie a senha do administrador deste computador', 'aviso');
@@ -961,7 +991,7 @@ async function entrarAdmin() {
     if (!await conferePin(r.pin)) return;
     sessionStorage.setItem('mc_admin', '1');
   }
-  usoAdm = Date.now(); montarShell(); toast('Modo administrador · volta pro caixa ao fechar ou 10 min parado');
+  usoAdm = Date.now(); montarShell(); toast('Modo administrador · volta pro caixa ao fechar ou 10 min parado'); setTimeout(pedeTermos, 2500);
 }
 function sairAdmin(auto) {
   AJ.d = {}; sessionStorage.removeItem('mc_admin'); fecharTudo(); montarShell();
@@ -3380,7 +3410,7 @@ PG.ajustes = () => {
 
     <div class="card"><h3>Cópia de segurança e dados dos clientes</h3>
       <p class="suave" style="margin-top:0">Baixe tudo o que o sistema guarda da loja (produtos, clientes, vendas, fiado, caixa) para guardar no computador ou no pen drive. Faça uma vez por mês. A caderneta do fiado também sai em planilha.</p>
-      <div class="barra-ferr" style="margin:0"><button class="bt" id="aBackup">${ic('baixar')} Baixar cópia de tudo</button><button class="bt" id="aExpCli">Clientes do fiado (planilha)</button><a class="bt" href="privacidade.html?loja=${encodeURIComponent(S.loja.nome || '')}" target="_blank" rel="noopener">Privacidade e termos</a></div></div>
+      <div class="barra-ferr" style="margin:0"><button class="bt" id="aBackup">${ic('baixar')} Baixar cópia de tudo</button><button class="bt" id="aExpCli">Clientes do fiado (planilha)</button><a class="bt" href="privacidade.html?loja=${encodeURIComponent(S.loja.nome || '')}" target="_blank" rel="noopener">Privacidade e termos</a><button class="bt" id="aTermos">${S.termos?.em ? `Termos aceitos em ${termosQuando(S.termos)}` : 'Termos de uso da HR Smart'}</button></div></div>
 
     <div class="card"><h3>Sistema</h3><div style="margin:0 0 8px -8px">${window.HRLoja?.selo?.() || ''}</div><p class="suave" style="margin-top:0">Atualiza sozinho quando ninguém está usando. Para conferir agora, toque na versão. · ${DEMO ? 'modo demonstração (dados só neste aparelho)' : 'conectado à nuvem HR Smart (Firebase)'} · plano: ${esc(S.loja.plano || '—')}${S.loja.vence_em ? ` até ${new Date(S.loja.vence_em + 'T12:00').toLocaleDateString('pt-BR')}` : ''}</p>
       <div class="barra-ferr" style="margin:0">${DEMO ? '<button class="bt perigo" id="aReset">Apagar e recriar a demonstração</button><a class="bt" href="demo/padaria/creditos.html">Créditos das fotos</a>' : `<button class="bt perigo" id="aSair">${ic('sair')} Sair da conta da loja</button>`}</div></div>
@@ -3465,6 +3495,7 @@ PG.ajustes = () => {
   $('#aPin').onclick = trocarSenhaDono;
   $('#aImp').onchange = e => importarProdutos(e.target.files[0]);
   $('#aBackup').onclick = baixarBackup;
+  $('#aTermos').onclick = async () => { if (!S.termos?.em) S.termos = await TERMOS.le(termosDe()); telaTermos(); };
   $('#aExpCli').onclick = () => baixarCSV('clientes_fiado.csv', [['nome', 'telefone', 'endereco', 'limite', 'saldo', 'autorizou_dados_em', 'cadastrado_em'], ...S.clientes.map(c => [c.nome, c.telefone || '', c.endereco || '', fmtN(+c.limite || 0), fmtN(+c.saldo || 0), c.consentimento_em || '', c.criado_em || ''])]);
   $('#aRapido').onclick = caixaRapido; $('#aPlaca')?.addEventListener('click', placaPix); $('#aJeito').onclick = escolherJeitoPix;
   $('#aExp').onclick = () => baixarCSV('produtos.csv', [['codigo', 'nome', 'preco_venda', 'preco_custo', 'estoque', 'unidade', 'categoria', 'estoque_min', 'validade', 'codigo_balanca'],
@@ -4132,7 +4163,7 @@ async function boot() {
     S.destaque = S.carrinho.at(-1)?.k || null;
     await carregarLicenca(); if (S.lic?.bloqueado) return;
     ouvirDados(); if (!DEMO) window.HRLoja?.lendo(() => S._montado);
-    setInterval(carregarLicenca, 30 * 60e3);
+    setInterval(carregarLicenca, 30 * 60e3); setTimeout(pedeTermos, 8000);
   });
 }
 if (DEMO) window.__S = S; // só na demonstração, pra testes

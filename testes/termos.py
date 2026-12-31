@@ -30,11 +30,31 @@ with sync_playwright() as p:
         act('ir', 'mais'); g.wait_for_timeout(700); g.locator('[data-act=verTermos]').click(); g.wait_for_timeout(500); g.locator('[data-act=termosAceita]').click(); g.wait_for_timeout(900)
         l = g.locator('[data-act=verTermos]'); ok(nome + ': Ajustes mostra a data', 'Aceitos em' in l.inner_text(), l.inner_text()); l.scroll_into_view_if_needed(); g.wait_for_timeout(1800); g.screenshot(path=f'{P}/termos-ajustes-{nome}.png')
         l.click(); g.wait_for_timeout(500); ok(nome + ': aberto de novo, só mostra', not g.locator('[data-act=termosAceita]').count() and g.locator('.tm-l').count() == 1); g.screenshot(path=f'{P}/termos-aceito-{nome}.png'); ok(nome + ': sem erro', not er, er); c.close()
+    # mercadinho e padaria
+    for nome, tipo, w, h, tema in (('padaria-cel', 'padaria', 390, 844, 'dark'), ('mercadinho-note', '', 1366, 768, 'light')):
+        c = b.new_context(viewport={'width': w, 'height': h}, has_touch=w < 500, is_mobile=w < 500, color_scheme=tema, locale='pt-BR', timezone_id='America/Bahia', service_workers='block', reduced_motion='reduce', device_scale_factor=2 if w < 500 else 1)
+        g = c.new_page(); er = []; g.on('pageerror', lambda e: er.append(str(e)[:200])); g.goto(f'http://localhost:8765/mercadinho/index.html?demo&tipo={tipo}'); g.get_by_text('Entrar e testar o sistema').click(timeout=20000); g.wait_for_timeout(10000)
+        ok(nome + ': demonstração não pergunta sozinha', not g.locator('.tm-l').count())
+        g.evaluate("[...document.querySelectorAll('button')].find(x=>/^(Explorar|Agora não|Pular)/.test(x.textContent.trim()))?.click()"); g.wait_for_timeout(600)
+        if w > 500:
+            g.evaluate('window.__pedeTermos()'); g.wait_for_timeout(700); ok(nome + ': tela do caixa não pergunta', not g.locator('.tm-l').count())
+            g.evaluate("sessionStorage.setItem('mc_admin','1');sessionStorage.setItem('mc_pdv_pausa','1')")
+        g.evaluate("__S.tour=null;window.__carr=__S.carrinho;__S.carrinho=[{k:1}];void window.__pedeTermos()"); g.wait_for_timeout(900); ok(nome + ': espera a venda acabar', not g.locator('.tm-l').count())
+        g.evaluate("__S.carrinho=[]")
+        for _ in range(24):
+            if g.locator(".tm-l").count(): break
+            g.wait_for_timeout(500)
+        ok(nome + ': pergunta ao dono', g.locator('.tm-l').count() == 1, g.evaluate("[document.activeElement?.value,__S.tour,__S.carrinho,__S._termosVendo,sessionStorage.mc_admin,document.hidden,document.querySelector('#modais').innerText.slice(0,90)]"))
+        ok(nome + ': nada sai da janela', g.evaluate("(()=>{const s=document.querySelector('.modal:has(.tm-l)');return s.scrollWidth-s.clientWidth})()") <= 0); hs = g.evaluate("['tmDepois','tmAceita'].map(i=>document.getElementById(i).getBoundingClientRect().height)"); ok(nome + ': botões de pelo menos 44 px', min(hs) >= 44, hs)
+        g.screenshot(path=f'{P}/termos-{nome}.png'); g.locator('#tmDepois').click(); g.wait_for_timeout(300); g.evaluate('window.__pedeTermos()'); g.wait_for_timeout(600); ok(nome + ': "Agora não" espera o outro dia', not g.locator('.tm-l').count())
+        g.evaluate("localStorage.removeItem('hr_termos_depois')"); g.evaluate('void window.__pedeTermos()'); g.wait_for_timeout(800); g.locator('#tmAceita').click(); g.wait_for_timeout(700)
+        ok(nome + ': aceite guardado', g.evaluate("!!__S.termos?.em && !document.querySelector('.tm-l')")); g.evaluate('window.__pedeTermos()'); g.wait_for_timeout(500); ok(nome + ': não pergunta de novo', not g.locator('.tm-l').count()); ok(nome + ': sem erro', not er, er); c.close()
     # nuvem de mentira: o que a peça faz em cada resposta do banco
     c = b.new_context(service_workers='block'); c.route('**/firebasejs/**', lambda r: r.fulfill(content_type='text/javascript', body=FALSO, headers={'Access-Control-Allow-Origin': '*'}))
     g = c.new_page(); g.goto('http://localhost:8765/site/termos.html')
-    f = lambda pre, nome: g.evaluate("async([pre,n])=>{window.__fs=window.__fs||{n:0};Object.assign(window.__fs,{doc:null,erro:null,grava:null,mandou:null},pre);localStorage.clear();const m=await import('/kit/termos/termos.js?v=1');try{return {r:await m[n]({colecao:'barbearias',loja:'l1',sistema:'barbearia',user:{email:'a@x.com',nome:'Ana'}}),fs:{p:__fs.p,mandou:__fs.mandou}}}catch(e){return {erro:e.code}}}", [pre, nome])
+    f = lambda pre, nome: g.evaluate("async([pre,n])=>{window.__fs=window.__fs||{n:0};Object.assign(window.__fs,{doc:null,erro:null,grava:null,mandou:null},pre);localStorage.clear();const m=await import('/kit/termos/termos.js?v=2');try{return {r:await m[n]({colecao:'barbearias',loja:'l1',sistema:'barbearia',user:{email:'a@x.com',nome:'Ana'}}),fs:{p:__fs.p,mandou:__fs.mandou}}}catch(e){return {erro:e.code}}}", [pre, nome])
     x = f({}, 'le'); ok('nunca aceitou: null, no lugar certo', x['r'] is None and x['fs']['p'] == 'barbearias/l1/termos/' + V, x)
+    x = g.evaluate("async()=>{Object.assign(__fs,{doc:null,erro:null,grava:null});localStorage.clear();const m=await import('/kit/termos/termos.js?v=2');await m.aceita({loja:'l2',sistema:'padaria',user:{email:'b@x.com',nome:'Bia'}});return {p:__fs.p,m:__fs.mandou}}"); ok('outros sistemas: vai para aceites, com a loja', x['p'] == 'aceites/l2_' + V and x['m']['bid'] == 'l2', x)
     ok('regra ainda não publicada: não pergunta', f({'erro': 'permission-denied'}, 'le')['r'] == 'sem-regra'); ok('sem internet: não pergunta', f({'erro': 'unavailable'}, 'le')['r'] == 'sem-leitura')
     x = f({}, 'aceita'); ok('grava nome, e-mail, versão e hora do servidor', x['r']['em'] == 1798757000000 and x['fs']['mandou'] == {'versao': V, 'sistema': 'barbearia', 'email': 'a@x.com', 'nome': 'Ana', 'em': {'t': 1}}, x)
     ok('gravação recusada: não diz que aceitou', f({'grava': 'permission-denied'}, 'aceita').get('erro') == 'permission-denied'); ok('internet caiu: não diz que aceitou', f({'grava': 'unavailable'}, 'aceita').get('erro') == 'unavailable'); b.close()

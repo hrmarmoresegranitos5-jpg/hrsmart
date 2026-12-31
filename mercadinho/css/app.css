@@ -706,3 +706,7 @@ body.modo-pdv .conteudo{gap:10px}body.modo-pdv .pdv-esq{gap:10px}
 /* chave ligada é verde com bolinha branca (Padrão HR 58): no tema escuro ficava branca e parecia desligada */
 .sw-in:checked+.sw{background:#18c90f}
 @media (max-width:899px){.link{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}}
+/* Termos de uso (31/12/2026) */
+.tm-l{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:14px}.tm-l li{display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:1.45}.tm-l svg{width:20px;height:20px;flex:none;margin-top:2px;color:var(--verde-tx,#2fa36b)}.tm-l b{display:block}
+#tmDepois,#tmAceita{min-height:48px}
+.tm-k{margin:0 0 10px;font-size:15px;line-height:1.5}.tm-k a{color:inherit;font-weight:700;text-underline-offset:3px}.tm-ok{margin:0;padding:12px 14px;border-radius:12px;border:1px solid var(--borda)}
