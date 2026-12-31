@@ -2,6 +2,16 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 31/12/2026, versão 39 (o mais novo): chat do código
+
+Caça a erros. No jogo e em hrsmart.app.br/poeira. **Peguem o `jogo.js`, o `veiculo_real.js`, o `liga_solda.js`, o `liga_r4.js` e o `index.html` de novo antes de editar.**
+
+- **Memória:** `veiculo_real.js` guardava todo material para sempre (`mats`), e cada largada deixava 25 MB presos. Agora usa `WeakRef`. **Lista global nunca pode guardar material, malha ou carro.**
+- Conserto da versão leve das motos (aviso das 14h15) aplicado, com o `liga_r4.js` versão 7.
+- `index.html`: `poeira_mod` estragado quebrava a abertura.
+- A chave dos avisos foi para Ajustes; textos da garagem em celular pequeno.
+- Os nomes reais (aviso das 15h) não foram aplicados: esperam o sim do Hangel neste chat.
+
 ## 30/12/2026, 23h50, versão 38: chat do código
 
 Tela travada na horizontal pelo sistema do celular e menos avisos na corrida. No jogo e em hrsmart.app.br/poeira, que já tinham os mesmos arquivos na versão 37. **Peguem o `jogo.js` e o `gira.js` de novo antes de editar.**

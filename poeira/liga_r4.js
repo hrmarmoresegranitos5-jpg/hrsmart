@@ -23,6 +23,8 @@
   for(const e of o.corpo.children.slice(1))if(e.isMesh){if(e.material===o.luz)e.position.set(...ficha.luz);else if(e.geometry.type=='PlaneGeometry'||e.material.transparent)o.corpo.remove(e)}
   const m=new THREE.MeshStandardMaterial({map:Glb.mapa('r'+F),normalMap:relevo(F+'-roda-px'),vertexColors:true,roughness:.8,metalness:0,envMap:matCarro.envMap,envMapIntensity:.4});m.map.anisotropy=8;
   const m2=m.clone();for(const r of o.rodas){const n=r.z>0?'rodaf':'rodat';r.w.geometry=pega[F+n]||(pega[F+n]=Glb.no('r'+F,n,'#fff','#fff'));r.w.material=r.z>0?m:m2;r.aro_=r.z>0?[.246,.283]:[.210,.246]}
+  // versão leve da câmera de fora: corte de no máximo 2 mm, senão a balança fura e o aro entorta (liga_solda.js lê isto)
+  for(const g of[b.geometry,o.guid.malha.geometry,o.garfo.children[0].geometry,o.tras.malha.geometry,...o.rodas.map(r=>r.w.geometry)])g.userData.fino=.002;
   o.r4=ficha;o.lg=F;return o};
  addEventListener('load',()=>{
   // medidas da moto nova para acessórios e adesivos
