@@ -361,7 +361,7 @@ const FERR = {
 const cobrarNoZap = async (c, cli) => { const jeito = await abrirZap(cli.whatsapp, msgCobranca(c), `Cobrar ${cli.empresa} no WhatsApp`); await BD.set('/hrsm_cobrancas', c.id, { enviadoEm: new Date().toISOString(), envios: (c.envios || 0) + 1 }).catch(e => console.warn(e)); return jeito; };
 const AC = acoes({ cobrar: cobrarNoZap, S, R, BD, buscar, pedir: (...a) => pedir(...a), addMsg: m => addMsg(m), abrirZap, render: () => { if (S.view === 'resumo') render(); else atualizarPlacas(); }, demo: DEMO, token: () => DB.token(), doServidor }); Object.assign(FERR, AC.F);
 const VIS = visitas({ S, DB, demo: DEMO, sem, quemE, addMsg: m => addMsg(m), toast, render: () => render(), I }); Object.assign(FERR, VIS.FERR);
-const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t) }); Object.assign(FERR, OB.FERR);
+const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t) }); Object.assign(FERR, OB.FERR); OB.sala.aoMudar(x => aoPainel(x ? { cheia: 1 } : { normal: 1 }));
 const GRAVES = { fechar_janela: 'Fechar a janela aberta no notebook', suspender: 'Suspender o notebook', reiniciar: 'Reiniciar o notebook', desligar: 'Desligar o notebook' };
 const NOVAS = /^(proxima|anterior|brilho_|mostrar_|trocar_|tela_cheia|proximo_slide|slide_anterior|rolar_|estado|cancelar_)/;
 const ehSim = v => v === true || /^(sim|true|com)/i.test(String(v));
@@ -713,7 +713,7 @@ function menu(x) { S.menu = x; const m = $('#nav .nv-m'), l = $('#nvL'); if (!m)
 document.addEventListener('pointerdown', e => { if (S.menu && !e.target.closest('#nav')) menu(false); }); document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.menu) { e.stopPropagation(); menu(false); $('#nav .nv-m')?.focus(); } });
 function chips() {
   const ia = !!ls.get(K.chave), pc = S.aj?.ok;
-  return `<div class="chips"><span class="chip ${ia ? 'ok' : ''}" title="Inteligência">✦ ${ia ? 'IA ligada' : 'IA desligada'}</span><span class="chip ${quer || TOQUE() ? 'ok' : ''}">${TOQUE() && !quer ? I.mic + 'Toque e fale' : quer ? I.mic + 'Ouvindo' : I.micOff + 'Mic desligado'}</span><span class="chip ${pc ? 'ok' : ''}">${I.pc}${pc ? esc(S.aj.pc) : 'PC desligado'}</span></div>`;
+  return `<div class="chips"><span class="chip ${ia ? 'ok' : ''}" title="Inteligência">${ia ? 'IA ligada' : 'IA desligada'}</span><span class="chip ${quer || TOQUE() ? 'ok' : ''}">${TOQUE() && !quer ? I.mic + 'Toque e fale' : quer ? I.mic + 'Ouvindo' : I.micOff + 'Mic desligado'}</span><span class="chip ${pc ? 'ok' : ''}">${I.pc}${pc ? esc(S.aj.pc) : 'PC desligado'}</span></div>`;
 }
 function ajudaCard(id, titulo, linhas) {
   if (ls.get(K.ajuda + id)) return '';

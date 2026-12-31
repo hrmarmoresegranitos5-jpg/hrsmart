@@ -174,7 +174,7 @@ button.placa { transition: transform .15s, border-color .15s; } button.placa:hov
 .no-painel .orb { width: min(62vw, 250px); } .no-painel .conversando .orb { width: 150px; }
 
 /* avisos */
-#toasts { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 50; width: max-content; max-width: calc(100vw - 32px); }
+#toasts { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 80; width: max-content; max-width: calc(100vw - 32px); }
 .toast { background: var(--card2); border: 1px solid var(--line2); padding: 11px 16px; border-radius: var(--r1); font-size: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); transition: .3s; animation: entra .3s; }
 .toast.ok { border-color: color-mix(in srgb, var(--green) 55%, transparent); } .toast.erro { border-color: color-mix(in srgb, var(--red) 60%, transparent); } .toast.sai { opacity: 0; transform: translateY(-8px); }
 
