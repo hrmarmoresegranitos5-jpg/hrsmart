@@ -1,6 +1,6 @@
 // Pedir mudança à HR Smart (fotos com legenda, acompanhamento e aviso de "atendemos") e teste grátis.
 // Fotos: /envios (com `pedido` e `ordem`) + /partes; pedido: /hrsm_pedidos. Só a dona e a HR Smart leem (regras do banco). O painel apaga as fotos quando resolve.
-import { DB } from './db.js?v=72';
+import { DB } from './db.js?v=73';
 import { $, esc, I, brl, dias, soma, hoje, diaDe, dBr, toast, plural, novoId, reduzFoto, wa, telOk } from './core.js?v=73';
 import { RM } from './ramos.js?v=73';
 I.suporte = I.hoje.replace(/>.*</s, '><path d="M4 6.500A1.500 1.500 0 0 1 5.500 5h13A1.500 1.500 0 0 1 20 6.500v8a1.500 1.500 0 0 1-1.500 1.500H12l-4.500 3.500V16h-2A1.500 1.500 0 0 1 4 14.500z"/><path d="M12 8v5M9.500 10.500h5"/><');

@@ -1,10 +1,10 @@
 // Sistema de ateliê · HR Smart. V = telas, A = toques (data-a), F = formulários (data-f). Dados em /atelies/{bid}
-import { DB } from './db.js?v=19';
+import { DB } from './db.js?v=20';
 import * as U from './util.js?v=19';
-import * as N from './nuvem.js?v=19';
-import { ligar as ligaG } from './guarda-fotos.js?v=3';
+import * as N from './nuvem.js?v=20';
+import { ligar as ligaG } from './guarda-fotos.js?v=4';
 import { arte, comprovante } from './arte.js?v=18';
-import { MEDIDAS, ETAPAS, PECAS, FORMAS, METROS, TAMS, LOJA_BASE, semear, semearFotos } from './dados.js?v=20';
+import { MEDIDAS, ETAPAS, PECAS, FORMAS, METROS, TAMS, LOJA_BASE, semear, semearFotos } from './dados.js?v=21';
 const { $, $$, esc, brl, brl0, num, dec, hoje, soma, dias, dBr, dCurta, uid, pri, tel, telBr, zap, acha, pl, toast, foto } = U, r2 = v => Math.round((+v || 0) * 100 + 1e-7) / 100;
 const S = { v: 'hoje', loja: null, enc: [], clientes: [], tecidos: [], roupas: [], fotos: [], caixa: [], lic: null, q: '', fE: 'abertas', fF: '', desde: 120, mes: hoje().slice(0, 7) }, V = {}, A = {}, F = {}; let UI = {};
 const ic = (p, w = 22) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`, G = k => window.HRGestos?.icones[k];
@@ -326,7 +326,7 @@ A.criar = async b => { if (!$('#aceTermos').checked) return toast('Marque que le
   let m = null; try { m = JSON.parse(localStorage.getItem('atl_marca')); } catch { } visual(DB.demo ? { cor: '#a4703a', amb: '#1a1512' } : m || {});
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) { DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: '' }; if (DB.vazio()) await (window.HR_FOTOS ? semearFotos : semear)(DB, window.ATL_MARCA || {}); return ligar(); }
-  const { ligarEntrada } = await import('./entrada.js?v=20'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  const { ligarEntrada } = await import('./entrada.js?v=21'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio(); try { const conv = new URLSearchParams(location.search).get('convite'), ac = await DB.le('/acessos', u.email); if (!u.confirmado && !(ac && ac.uid === u.uid)) { let c = null; if (conv && !ac) try { c = await DB.get('/convites', conv); } catch { } if (!c || c.usado) return EN.confirma(u); }
       if (ac) { DB.bid = ac.bid; if (await DB.le('/atelies', ac.bid)) { if (new URLSearchParams(location.search).has('plano')) setTimeout(() => A.espaco(), 1800); history.replaceState(null, '', location.pathname); return ligar(); } return telaMsg('Este e-mail é de outro sistema', `${esc(u.email)} já entra em outro sistema da HR Smart. Use outro e-mail aqui.`, '<button class="b" data-a="sair">Trocar de conta</button>'); }

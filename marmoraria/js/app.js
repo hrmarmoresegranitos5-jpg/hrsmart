@@ -1,10 +1,10 @@
 // Sistema de marmoraria · HR Smart. V = telas, A = toques (data-a), F = formulários (data-f). Dados em /marmorarias/{bid}
-import { DB } from './db.js?v=14';
+import { DB } from './db.js?v=15';
 import * as U from './util.js?v=15';
 import { calcular, parcelas, cartao, congela, cortes, ACAB, TIPOS, GRUPO, SV_PECA, FIXA, MProj, r2 } from './calc.js?v=14';
 import { LADOS, BT, SUB, ALT, COR, novaS, nomePc, medPc, descPc, compr, bordaTx, bordasDe, qtdP, plantaS, cubaD, paraDesenho, polTx, tumTx, sincRet, pontos } from './simples.js?v=14';
 import { fotoDe, quadro, pintaPedras, DES_CUBA, DES_AC } from './pedra.js?v=14';
-import { CAT_PEDRA, CAT_CUBA, LOJA_BASE, iniciais, semear } from './dados.js?v=15';
+import { CAT_PEDRA, CAT_CUBA, LOJA_BASE, iniciais, semear } from './dados.js?v=16';
 const { $, $$, esc, brl, brl0, num, dec, m2, hoje, soma, dias, dBr, dCurta, uid, pri, tel, telBr, zap, acha, pl, toast, foto } = U;
 const S = { v: 'inicio', loja: null, itens: [], orcs: [], clientes: [], fO: 'todos', q: '', tab: 'pedra', cat: '', lic: null }, V = {}, A = {}, F = {}; let E = null, UI = {}, veLucro = false;
 const ic = (p, w = 22) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`, G = k => window.HRGestos?.icones[k];
@@ -438,7 +438,7 @@ A.criar = async b => { if (!$('#aceTermos').checked) return toast('Marque que le
   let m = null; try { m = JSON.parse(localStorage.getItem('marm_marca')); } catch { } visual(DB.demo ? { cor: '#2f6b5e' } : m || {});
   try { await DB.init(); } catch (e) { console.error(e); return telaMsg('Sem conexão', 'Confira a internet e abra de novo.', '<button class="b pri" data-a="recarrega">Tentar de novo</button>'); }
   if (DB.demo) { DB.bid = 'demo'; DB.user = { email: 'demonstracao', nome: '' }; if (DB.vazio()) await semear(DB); return ligar(); }
-  if (window.HRVoz) HRVoz.padrao = false; const { ligarEntrada } = await import('./entrada.js?v=15'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
+  if (window.HRVoz) HRVoz.padrao = false; const { ligarEntrada } = await import('./entrada.js?v=16'), EN = ligarEntrada({ cartao: cartaoEntrada, seguir });
   async function seguir(u) {
     if (!u) return EN.inicio(); try { const conv = new URLSearchParams(location.search).get('convite'), ac = await DB.le('/acessos', u.email); if (!u.confirmado && !(ac && ac.uid === u.uid)) { let c = null; if (conv && !ac) try { c = await DB.get('/convites', conv); } catch { } if (!c || c.usado) return EN.confirma(u); }
       if (ac) { DB.bid = ac.bid; if (await DB.le('/marmorarias', ac.bid)) { history.replaceState(null, '', location.pathname); return ligar(); } return telaMsg('Este e-mail é de outro sistema', `${esc(u.email)} já entra em outro sistema da HR Smart. Use outro e-mail para a marmoraria.`, '<button class="b" data-a="sair">Trocar de conta</button>'); }

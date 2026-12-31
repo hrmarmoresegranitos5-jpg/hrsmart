@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR" data-gestos="act">
 <head>
-<meta charset="utf-8"><script src="../kit/erros/erros.js?v=1" data-app="mercadinho"></script>
+<meta charset="utf-8"><script src="../kit/erros/erros.js?v=1" data-app="mercadinho"></script><script src="../kit/cores/cara.js?v=1"></script>
 <meta property="og:type" content="website"><meta property="og:site_name" content="HR Smart"><meta property="og:title" content="Sistema do mercadinho · HR Smart"><meta property="og:description" content="Caixa com leitor, estoque, fiado e fechamento."><meta property="og:image" content="https://hrsmart.app.br/kit/previas/mercadinho.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="pt_BR"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
@@ -39,6 +39,7 @@
 // Abertura com a logo, o nome e a cor do mercadinho (guardados do último acesso)
 (function () { var m = null, q = new URLSearchParams(location.search); try { m = JSON.parse(localStorage.getItem('mc_marca') || 'null'); } catch (e) {}
   if (q.has('demo')) m = { nome: q.get('loja') || (q.get('tipo') === 'padaria' ? 'Padaria' : 'Mercadinho') }; // demonstração: nunca a marca de outra loja
+  if (window.HRCara) m = { nome: HRCara.nome, logo: HRCara.logo, cor: HRCara.cor, corFundo: HRCara.amb };
   var lg = document.getElementById('spLogo'), im = new Image(); im.alt = ''; im.src = (m && m.logo) || document.querySelector('link[rel=icon]').getAttribute('href'); lg.appendChild(im);
   if (window.HRVidroJateado) HRVidroJateado.aplicar({ cor: (m && m.corFundo) || '#7d8796', transp: m && m.transp, modo: m && m.fundo, logo: m && m.logo });
   var pad = /[?&](tipo|app)=padaria\b/.test(location.search); try { pad = pad || (!q.has('demo') && localStorage.getItem('mc_segmento') === 'padaria'); } catch (e) {}
@@ -68,6 +69,6 @@
 <link rel="stylesheet" href="../kit/apresentacao/apresentacao.css?v=2">
 <script src="../kit/apresentacao/apresentacao.js?v=2"></script>
 <link rel="stylesheet" href="../kit/loja/loja.css?v=7"><script src="../kit/loja/loja.js?v=7"></script><link rel="stylesheet" href="../kit/aviso/aviso.css?v=26"><link rel="stylesheet" href="../kit/pedido/pedido.css?v=25"><script src="../kit/aviso/aviso.js?v=72"></script><script src="../kit/pedido/pedido.js?v=26"></script>
-<link rel="stylesheet" href="../kit/chave/chave.css?v=1"><script src="../kit/natal/natal.js?v=4"></script><script src="../kit/natal/natal-chave.js?v=4"></script><link rel="stylesheet" href="../kit/botoes/botoes.css?v=1"><script src="../kit/botoes/botoes.js?v=1"></script><script type="module" src="js/app.js?v=97"></script>
+<link rel="stylesheet" href="../kit/chave/chave.css?v=1"><script src="../kit/natal/natal.js?v=4"></script><script src="../kit/natal/natal-chave.js?v=4"></script><link rel="stylesheet" href="../kit/botoes/botoes.css?v=1"><script src="../kit/botoes/botoes.js?v=1"></script><script type="module" src="js/app.js?v=98"></script>
 </body>
 </html>

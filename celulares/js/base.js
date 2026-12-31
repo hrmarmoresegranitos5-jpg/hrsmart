@@ -33,13 +33,13 @@ if (SP.get('loja')) LS.setItem('cel_loja', SP.get('loja'));
 if (SP.get('cor')) LS.setItem('cel_cor', '#' + SP.get('cor').replace('#', ''));
 const NOME_URL = LS.getItem('cel_loja') || 'Maya Cell';
 export const MARCA = { nome: NOME_URL, cor: '#0a84ff', dono: 'Dono da loja', zap: '5574999990000', insta: '', cidade: 'Pilão Arcado - BA', slogan: 'Celulares e acessórios · parcelamos em até 18x', verso: '', ...((MARCAS.find(([re]) => re.test(NOME_URL)) || [])[1] || {}) };
-if (LS.getItem('cel_cor')) MARCA.cor = LS.getItem('cel_cor');
+if (window.HRCara) MARCA.cor = HRCara.cor; else if (LS.getItem('cel_cor')) MARCA.cor = LS.getItem('cel_cor');
 export function aplicarCor(cor = MARCA.cor) {
   const r = document.documentElement.style;
   r.setProperty('--verde', cor); r.setProperty('--verde2', cor); r.setProperty('--verde-cl', cor + '22'); r.setProperty('--sobre-verde', '#fff');
   const [R, G, B] = [1, 3, 5].map(i => parseInt(cor.slice(i, i + 2), 16)); r.setProperty('--verde-tx', `rgb(${Math.min(255, R + 70)},${Math.min(255, G + 70)},${Math.min(255, B + 70)})`);
 }
-export const logoSvg = (cor = MARCA.cor) => `<svg viewBox="0 0 48 48" class="logo-svg"><rect width="48" height="48" rx="12" fill="${cor}"/><rect x="15" y="8" width="18" height="32" rx="4" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M21 35.5h6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M19.5 16.5l4.5 6 4.5-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const logoSvg = (cor = MARCA.cor) => window.HRCara ? `<img class="logo-svg" src="${HRCara.logo}" alt="" style="border-radius:12px;object-fit:cover">` : `<svg viewBox="0 0 48 48" class="logo-svg"><rect width="48" height="48" rx="12" fill="${cor}"/><rect x="15" y="8" width="18" height="32" rx="4" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M21 35.5h6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M19.5 16.5l4.5 6 4.5-6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 // ---------- aparelhos: figura, nomes ----------
 export const CORES_AP = { 'Preto': '#1c1c1e', 'Branco': '#f2f2f2', 'Azul': '#3d6ea8', 'Azul-céu': '#a9c7e8', 'Titânio natural': '#b9b2a6', 'Titânio preto': '#3a3a3c', 'Titânio deserto': '#c8a98a', 'Laranja cósmico': '#e8742f', 'Rosa': '#f4c6d0', 'Verde': '#8fae9a', 'Verde-alpino': '#576d5e', 'Roxo': '#b7a6d8', 'Vermelho': '#c8102e', 'Dourado': '#e6cfa0', 'Grafite': '#4a4a4c', 'Prata': '#d9d9db', 'Lavanda': '#c9b8e6', 'Amarelo': '#f2c230' };
@@ -123,7 +123,7 @@ const fotosDemo = (m, c) => (FOTOS_DEMO[`${m}|${c}`] || []).map(WM);
 
 // ---------- dados ----------
 export const CH = 'cel_demo_v3';
-export function carregar() { let D = null; try { D = JSON.parse(LS.getItem(CH) || 'null'); } catch { } if (!D || !D.cfg || D.cfg.loja !== MARCA.nome) { D = semear(); salvarD(D); } D.fotosModelo = D.fotosModelo || {}; if (D.demoFotos !== 1) { for (const k of Object.keys(FOTOS_DEMO)) { const [m, c] = k.split('|'); D.fotosModelo[chaveFoto({ modelo: m, cor: c })] = fotosDemo(m, c)[0]; } D.demoFotos = 1; salvarD(D); } FM = D.fotosModelo; return D; }
+export function carregar() { let D = null; try { D = JSON.parse(LS.getItem(CH) || 'null'); } catch { } if (!D || !D.cfg || D.cfg.loja !== MARCA.nome || window.HRCara && D.cfg.cor !== HRCara.cor) { D = semear(); salvarD(D); } D.fotosModelo = D.fotosModelo || {}; if (D.demoFotos !== 1) { for (const k of Object.keys(FOTOS_DEMO)) { const [m, c] = k.split('|'); D.fotosModelo[chaveFoto({ modelo: m, cor: c })] = fotosDemo(m, c)[0]; } D.demoFotos = 1; salvarD(D); } FM = D.fotosModelo; return D; }
 export function salvarD(D) { try { LS.setItem(CH, JSON.stringify(D)); return true; } catch { return false; } }
 
 function semear() {

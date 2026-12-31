@@ -1,16 +1,16 @@
 // Demonstração do ramo sobrancelhas e cílios (?demo&ramo=olhar&loja=Nome&cor=a0655a). Tudo inventado; as fotos são desenhos.
-import { DB } from './db.js?v=72';
+import { DB } from './db.js?v=73';
 import { hoje, soma, slotsDe, calcula, deYmd, cartao, paletasDaLogo, reduzFoto } from './core.js?v=73';
 import { publica } from './loja.js?v=73';
 import { fotoIdeia, IDEIAS } from './ideias.js?v=72';
 import { usaRamo, ramoDemo } from './ramos.js?v=73';
-import { LOJA_BASE, servico, foto } from './exemplo.js?v=75';
+import { LOJA_BASE, servico, foto } from './exemplo.js?v=76';
 
 export async function semear() {
   const T = ramoDemo() === 'completo', R = usaRamo(T ? 'completo' : 'olhar'), q = new URLSearchParams(location.search), h = hoje(), S = R.servicos.map((s, i) => servico(s, i, true)), base = new URL('../exemplo-olhar/', import.meta.url).href;
   const M = window.marcaDemo?.(), raiz = new URL('../', import.meta.url).href, logo = M ? await fetch(raiz + M.logo).then(r => r.blob()).then(b => reduzFoto(b, 320, .9, true, true)) : '';
   const fotos = await Promise.all(M ? M.fotos.map(n => foto(`${raiz}${M.pasta}${n}.jpg`)) : [1, 2, 3, 4].map(n => foto(`${base}foto${n}.jpg`))), cor = /^[0-9a-f]{6}$/i.test(q.get('cor') || '') ? '#' + q.get('cor') : R.cor;
-  const loja = { ...LOJA_BASE, ramo: R.k, capaOlho: !T, nome: (q.get('loja') || (T ? 'Estúdio Modelo' : 'Estúdio Olhar')).slice(0, 40), sub: R.sub, cor, cores: [cor], logo, instagram: '', whatsapp: '74900000000', endereco: 'Rua do Exemplo, 10', cidade: 'Pilão Arcado', ...(M ? { nome: M.nome, sub: M.sub, frase: M.frase, cidade: M.cidade, endereco: M.endereco, cor: M.cor, amb: M.amb, letra: M.letra, paletas: await paletasDaLogo(logo).then(p => p.map((x, i) => i ? x : { ...x, cor: M.cor, amb: M.amb })) } : {}),
+  const loja = { ...LOJA_BASE, ramo: R.k, capaOlho: !T, nome: (q.get('loja') || (T ? 'Estúdio Modelo' : 'Estúdio Olhar')).slice(0, 40), sub: R.sub, cor, cores: [cor], logo, instagram: '', whatsapp: '74900000000', endereco: 'Rua do Exemplo, 10', cidade: 'Pilão Arcado', ...(M ? { nome: M.nome, sub: M.sub, frase: M.frase, cidade: M.cidade, endereco: M.endereco, cor: M.cor, amb: M.amb, letra: M.letra, paletas: await paletasDaLogo(logo).then(p => p.map((x, i) => i ? x : { ...x, cor: M.cor, amb: M.amb })) } : {}), ...window.HRCara?.loja,
     online: { ...LOJA_BASE.online, ativo: true, pixChave: 'exemplo@demonstracao.com', pixTipo: 'email', pixNome: 'Demonstracao' }, atendente: { antes: 2, retorno: true, lembrete: true, cuidados: true, sumida: true, jeito: '' },
     cartao: { ate: 3, semJuros: 1, margem: 0, taxas: { debito: 1.99, 1: 4.2, 2: 6.1, 3: 7 } }, fidelidade: { meta: 10, premio: R.dica.premio },
     ...(T ? { arte: { preco: 5, min: 5 } } : {}), modulos: { sinal: false, arte: T, ficha: true, fotos: true, retorno: true, atendente: true, fidelidade: true, parcelado: true, fiado: true, materiais: true, tecnica: true, rotina: true, encaixe: true, termo: true, metas: true }, meta: 3000, custos: { design: 3, henna: 6, brow: 22, fio: 18, brasil: 20, russo: 24, manutc: 12, lash: 20, buco: 2, ...(T ? { along: 28, banho: 12, esgel: 9, manut: 15 } : {}) }, rotinaFeita: { d: h, a: R.rotina.a.slice(0, 2), f: [] } };

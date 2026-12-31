@@ -1,6 +1,6 @@
 // Atendente: escreve as mensagens. Quem envia é a dona, com um toque, pelo WhatsApp dela (número pessoal não pode ter robô).
 // A IA (Gemini, chave só neste aparelho) nunca recebe nome, telefone nem ficha de saúde: o texto volta com {nome} e {link} e é preenchido aqui.
-import { DB } from './db.js?v=72';
+import { DB } from './db.js?v=73';
 import { brl } from './core.js?v=73';
 import { RM, doLado } from './ramos.js?v=73';
 const IA = c => doLado('ia', c?.lados); // estúdio completo: o texto fala do que ela fez

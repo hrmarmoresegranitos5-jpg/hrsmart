@@ -1,5 +1,5 @@
 // Montar meu estúdio: do convite até a agenda no ar em 5 passos, numa janela só. Cada passo salva na hora; dá para parar e continuar depois.
-import { DB } from './db.js?v=72';
+import { DB } from './db.js?v=73';
 import { $, $$, esc, I, brl, num, cent, dur, min, hm, telOk, telBr, telLimpo, HORARIO_PADRAO, DL, toast } from './core.js?v=73';
 const NOMES = ['Seu contato', 'Seus horários', 'Seus preços', 'Sinal no Pix', 'Colocar no ar'];
 const TP = { celular: 'Celular', cpf: 'CPF', cnpj: 'CNPJ', email: 'E-mail', aleatoria: 'Aleatória' };
