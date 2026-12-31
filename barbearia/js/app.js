@@ -8,6 +8,7 @@ import { qrSvg } from './qr.js?v=115';
 import { lerFolga, frasesAviso, diaTxt, parteTxt } from './folga.js?v=1';
 import { figurinha } from './figurinhas.js?v=1';
 import { confere, suspeitas, semNome, MOTIVO } from './revisao.js?v=1';
+import * as TERMOS from '../../kit/termos/termos.js?v=1';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -350,7 +351,7 @@ async function mudaComis() {
   if (S.bar.donoEmail || S.bar.donoUid) ops.push({ op: 'set', col: '/barbearias', id: DB.bid, data: {}, merge: true, apaga: ['donoEmail', 'donoUid'] });
   if (ops.length) try { await DB.batch(ops); } catch (e) { console.warn('comissões', e); }
 }
-function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) { render(); iniciarZap(); checaImplantacao(); setTimeout(mudaComis, 4000); } }
+function pronto(k) { S.prontos.add(k); if (NECESSARIOS.every(x => S.prontos.has(x))) { render(); iniciarZap(); checaImplantacao(); setTimeout(mudaComis, 4000); setTimeout(pedeTermos, 6000); } }
 function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
 
 // Janela enxuta pra gastar poucas leituras no Firebase: do começo do mês (ou 1 semana antes) até 5 semanas pra frente.
@@ -2216,10 +2217,42 @@ function vMais() {
     ${it('cfgAvisos', ICO.bell, 'Avisos no celular', 'Cliente novo pra você apita no celular, mesmo com o app fechado')}
     ${ehCelular() ? '' : it('cfgBalcao', ICO.lock, 'Notebook do balcão e senha', ehBalcao() ? 'Ligado: este aparelho abre na tela do atendente' : 'Desligado neste aparelho')}
     ${!modOn('online') ? '' : it('cfgOnline', ICO.link, 'Agendamento online', S.bar.online?.ativo ? (S.bar.online.autoConfirmar ? 'Ligado · confirma sozinho' : 'Ligado · você confirma') : 'Desligado')}
+    ${it('verTermos', ICO.check, 'Termos de uso', S.termos?.em ? `Aceitos em ${termosQuando(S.termos)}` : 'O que ficou combinado com a HR Smart')}
   </div>
   ${blocoConta()}
   ${NT?.linha() || ''}`;
 }
+// ======================================================= TERMOS DE USO (Padrão HR, 31/12/2026)
+// Só o dono, nunca na tela do atendente. "Agora não" pergunta de novo no outro dia: ninguém fica sem trabalhar por causa disso.
+const termosDe = () => ({ colecao: 'barbearias', loja: DB.bid, demo: DB.modo === 'demo', sistema: 'barbearia', user: DB.user });
+const termosQuando = t => new Date(t.em).toLocaleDateString('pt-BR', { timeZone: 'America/Bahia' });
+async function pedeTermos(teste) {
+  if (!dono() || (DB.modo === 'demo' && teste !== 'teste') || S.termos?.em || S._termosVendo) return; S._termosVendo = true;
+  try { S.termos = await TERMOS.le(termosDe()); } finally { S._termosVendo = false; }
+  if (S.termos !== null || LS.getItem('hr_termos_depois') === hoje()) return;
+  const digita = () => document.activeElement?.matches?.('input,textarea,select');
+  for (let n = 0; n < 60 && (sheetAberto() || digita() || document.hidden); n++) await new Promise(k => setTimeout(k, 5000)); // espera acabar o que está fazendo
+  if (dono() && !S.termos?.em && !sheetAberto() && !digita() && !document.hidden) telaTermos();
+}
+if (DB.modo === 'demo') window.__pedeTermos = () => pedeTermos('teste'); // só para o testes/termos.py
+function telaTermos() {
+  const t = S.termos?.em ? S.termos : null, pode = t === null && S.termos !== 'sem-regra';
+  sheet(`${sh('Termos de uso', t ? 'O que ficou combinado com a HR Smart' : 'Leva um minuto. É o combinado entre a barbearia e a HR Smart.')}
+    <div class="frm">
+      <ul class="tm-l">${TERMOS.RESUMO('da sua barbearia').map(([a, b]) => `<li>${ICO.check}<span><b>${a}</b>${b}</span></li>`).join('')}</ul>
+      <p class="tm-k">Isto é um resumo. Vale o texto completo: <a href="${TERMOS.LINK}" target="_blank" rel="noopener">termos de uso</a> e <a href="${TERMOS.PRIV}" target="_blank" rel="noopener">política de privacidade</a>.</p>
+      ${t ? `<div class="env-seg">${ICO.check}<span><b>Aceitos em ${termosQuando(t)}</b> por ${esc(t.nome || t.email)}. Versão de ${TERMOS.VERSAO.split('-').reverse().join('/')}.</span></div>` : pode ? '<p class="tm-k">Ao aceitar, guardamos o seu nome, o seu e-mail, a data e a versão dos termos.</p>' : ''}
+    </div>
+    ${pode ? `<div class="sheet-foot"><button class="btn ghost" data-act="termosDepois">Agora não</button><button class="btn primary" data-act="termosAceita">${ICO.check}Li e aceito</button></div>` : ''}`);
+}
+ACT.verTermos = async () => { if (!S.termos?.em) S.termos = await TERMOS.le(termosDe()); telaTermos(); };
+ACT.termosDepois = () => { LS.setItem('hr_termos_depois', hoje()); fecharSheet(); toast('Tudo bem. Está em Ajustes › Termos de uso'); };
+ACT.termosAceita = async el => {
+  if (el.disabled) return; el.disabled = true; el.innerHTML = 'Salvando…';
+  try { S.termos = await TERMOS.aceita(termosDe()); fecharSheet(); if (S.view === 'mais') render(); toast('Termos aceitos. Obrigado!', 'ok'); }
+  catch (e) { console.error(e); el.disabled = false; el.innerHTML = `${ICO.check}Li e aceito`; toast(['sem-internet', 'demorou', 'unavailable'].includes(e.code) ? 'Sem internet agora. Tente de novo quando voltar' : 'Não deu para salvar. Tente de novo mais tarde', 'erro'); }
+};
+
 // ======================================================= ENVIAR ARQUIVOS PRA HR SMART (22/12/2026, Hangel: saiu do menu do cliente)
 // O dono manda planilhas e fotos direto do sistema; chegam no painel da HR Smart. Ficam no Firestore em pedaços (sem servidor de arquivos).
 const PEDACO = 600000, MAX_ARQ = 15 * 1024 * 1024;
@@ -6765,7 +6798,7 @@ ACT.entrarAdmin = async () => {
   for (let i = 0; i < 3; i++) {
     const r = await pedirPin('Entrar como administrador', i ? '<span class="neg">Senha errada.</span> Tente de novo.' : `Configurações, despesas, lucros e relatórios.${DB.modo === 'demo' ? ' <b>Senha do teste: 1234</b>' : ''}`);
     if (!r) return;
-    if (await pinConfere(r.v)) { SS.set('bb_admin', '1'); marcaUso(); if (sheetAberto()) fecharSheet(); render(); toast('Modo administrador · volta pro atendente ao fechar', 'ok'); return; }
+    if (await pinConfere(r.v)) { SS.set('bb_admin', '1'); marcaUso(); if (sheetAberto()) fecharSheet(); render(); toast('Modo administrador · volta pro atendente ao fechar', 'ok'); setTimeout(pedeTermos, 2500); return; }
   }
   toast('Senha errada 3 vezes', 'erro');
 };

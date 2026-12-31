@@ -147,6 +147,15 @@ service cloud.firestore {
       }
       match /folha/{id}     { allow read, write: if dono(bid); } // salários e comissões
       match /conversas/{id} { allow read, write: if membro(bid); } // WhatsApp (o servidor da assistente grava com a conta de serviço)
+      // Aceite dos termos de uso: o dono cria uma vez por versão, com a hora do servidor. Ninguém muda nem apaga (serve de prova).
+      match /termos/{versao} {
+        allow read: if dono(bid);
+        allow create: if dono(bid) && versao.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.keys().hasOnly(['versao', 'sistema', 'email', 'nome', 'em']) && request.resource.data.keys().hasAll(['versao', 'email', 'em'])
+          && request.resource.data.versao == versao && request.resource.data.email == meuEmail() && request.resource.data.em == request.time
+          && request.resource.data.get('sistema', '') is string && request.resource.data.get('sistema', '').size() <= 30
+          && request.resource.data.get('nome', '') is string && request.resource.data.get('nome', '').size() <= 80;
+      }
     }
 
     // ---------- HR Smart: painel de clientes e cobranças (só o Hangel) ----------
