@@ -12,7 +12,7 @@ import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=4
 import { criarSigilo, AVISO_SIGILO } from './sigilo.js?v=1';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=4';
-import { criarOuvido } from './ouvido.js?v=1';
+import { criarOuvido } from './ouvido.js?v=2';
 import { obras } from './obra.js?v=2';
 import { cara } from './cara.js?v=1';
 import { visitas } from './visita.js?v=4';
@@ -436,7 +436,7 @@ const descansa = (m, st, msg = '') => { if (st === 429) folga[m] = Date.now() + 
 const sigilo = criarSigilo(() => [...S.clientes.map(c => [c.empresa, c.nome]), ...(S.cfg?.prospects || []).map(p => [p.nome, p.dono]), ...S.peds.map(p => [p.loja, p.nome]), ...Object.values(S.cfg?.visitas || {}).map(v => [v?.cli?.nome, '']), ...VIS.nomes().map(n => [n, ''])]);
 const sistema = () => `Você é o Sexta-feira, assistente de voz do Hangel (dono da HR Smart, empresa de sistemas e automação de Pilão Arcado, BA), inspirada na F.R.I.D.A.Y. do Homem de Ferro: chama ele de "chefe", é confiante, eficiente e tem um humor leve e seco, sem exagero. Fale português do Brasil, curta: no máximo 2 frases, porque tudo é falado em voz alta. Sem markdown, sem listas, sem emoji na fala.
 Se ele der bom dia, boa tarde ou pedir um briefing: chame meu_dia.
-Agora é ${new Date().toLocaleString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.
+Agora é ${new Date().toLocaleString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.
 FAÇA, não ensine: quando ele pedir ou contar algo que uma ferramenta resolve, chame a ferramenta na hora, mesmo faltando detalhe. Nunca explique como falar com você, nunca liste o que você sabe fazer sem ele perguntar e nunca mande ele abrir o painel para algo que você faz. Se faltar um dado que a ferramenta pede, pergunte só esse dado, em uma frase, e continue de onde parou.
 "Já recebi", "fulano pagou", "peguei um perfume em troca da mensalidade": é registrar_pagamento. Um pedido com duas coisas: faça as duas, uma por vez.
 Nunca invente números de clientes ou dinheiro, pegue das ferramentas. Só diga que fez depois que a ferramenta confirmar. Se a ferramenta trouxer "fala", use essa frase (pode ajustar pouco).
@@ -681,7 +681,7 @@ function tratarFala(t) {
 function bip() { try { navigator.vibrate?.(35); } catch { } }
 
 // ======================================================= TELA
-const ESTADOS = { dorme: () => TOQUE() ? quer && ouv.ligado && !ouv.rodando ? 'Toque na tela uma vez para eu ouvir' : quer && ouv.pronto ? 'Diga “Sexta-feira” ou toque e fale' : 'Toque no microfone e fale' : quer ? (NATIVO ? 'Diga “Sexta-feira”, até com a tela apagada' : 'Diga “Sexta-feira”') : 'Toque no microfone pra eu ouvir', ouve: () => 'Pode falar…', pensa: () => 'Pensando…', fala: () => 'Falando…' };
+const ESTADOS = { dorme: () => TOQUE() ? quer && ouv.ligado && !ouv.rodando ? 'Toque na tela uma vez para eu ouvir' : quer && ouv.pronto ? 'Diga “Sexta-feira” ou toque e fale' : 'Toque no microfone e fale' : quer ? (NATIVO ? 'Diga “Sexta-feira”, até com a tela apagada' : 'Diga “Sexta-feira”') : 'Toque no microfone pra eu ouvir', ouve: () => TOQUE() ? 'Pode falar. Toque na esfera para terminar' : 'Pode falar…', pensa: () => 'Pensando…', fala: () => 'Falando…' };
 function estado(e) {
   S.estado = e; nucleo.estado(e, quer); aoPainel({ estado: e, ligada: quer }); const o = $('#orb'); if (!o) return;
   o.className = 'orb ' + e + (quer ? ' on' : ''); const l = $('#orbTx'); if (l) { l.textContent = ESTADOS[e](); $('#orbIc').innerHTML = quer || e !== 'dorme' ? I.mic : I.micOff; }
@@ -850,7 +850,7 @@ const ACT = {
   sair: () => DB.logout(),
 };
 Object.assign(ACT, VIS.ACT, OB.ACT, CARA.ACT);
-if (NO_PAINEL) addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const p = e.data?.painel; if (p?.visita !== undefined) VIS.abrir(p.visita); if (p?.mudanca) OB.abreUltima(); });
+if (NO_PAINEL) addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const p = e.data?.painel; if (p?.visita !== undefined) VIS.abrir(p.visita); if (p?.mudanca) OB.abreUltima(); if (p?.acorda && ouv.ligado && !ouv.rodando) { ouv.acordar(); setTimeout(() => estado(S.estado), 250); } });
 if (/#visita/.test(location.hash)) S.view = 'visita';
 const IN = { soMinha: el => { NATIVO.soMinhaVoz(el.checked); toast(el.checked ? 'Só a sua voz' : 'Qualquer voz', 'ok'); }, ouvir: el => el.checked ? ouvirLigar() : ouvirDesligar(), voz: el => { ls.set(K.voz, el.value); ls.set(K.vozIA, 'aparelho'); render(); falar('Assim fica a voz do aparelho.'); }, central: el => { ls.set(K.central, el.checked ? '1' : '0'); falar('Às ordens, chefe. É assim que eu vou falar com você.'); }, vozIA: el => { ls.set(K.vozIA, el.value); falar('Às ordens, chefe. É assim que eu vou falar com você.'); } };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'FORM') return; if (el.tagName === 'A') return; e.preventDefault(); const a = ACT[el.dataset.act]; if (!a || el.disabled) return; const r = a(el, e); window.HRBotao?.espera(el, r); });

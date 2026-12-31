@@ -10,11 +10,11 @@ const carrega = () => modelo ||= (async () => {
 export const chamou = (l, min = .9) => (l || []).some((w, i) => w.word === 'sexta feira' ? w.conf >= min : w.word === 'feira' && l[i - 1]?.word === 'sexta' && Math.min(w.conf, l[i - 1].conf) >= min);
 
 export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada }) {
-  let ctx = null, mic = null, no = null, rec = null, ligando = null, modo = 'espera', mudo = false, resto = new Float32Array(0), k = 1, chao = .008, anel = [], fala = [], resta = 0, silencio = 0, voz = 0, tempo = 0, conferindo = false, nome = false;
+  let ctx = null, mic = null, no = null, rec = null, ligando = null, modo = 'espera', mudo = false, resto = new Float32Array(0), k = 1, chao = .008, anel = [], fala = [], resta = 0, silencio = 0, voz = 0, tempo = 0, conferindo = 0, nome = false, suave = 0, baixos = [], pico = 0;
   const zera = () => { fala = []; voz = 0; silencio = 0; tempo = 0; };
-  const muda = m => { modo = m; zera(); resta = 0; anel = []; };
+  const muda = m => { modo = m; zera(); resta = 0; anel = []; pico = 0; };
   // disse o nome: o que vier na mesma frase já é o pedido
-  function achou() { modo = 'pedido'; voz = 0; silencio = 0; tempo = 0; nome = true; aoChamar?.(); }
+  function achou() { modo = 'pedido'; conferindo = 0; voz = 0; silencio = 0; tempo = 0; nome = true; aoChamar?.(); }
   function entrega() {
     const p = fala, ok = voz >= 4; if (ok) { nome = false; muda('espera'); return aoPedido(p, HZ); }
     if (nome) { nome = false; zera(); return; }   // disse só o nome: segue ouvindo o pedido
@@ -22,16 +22,20 @@ export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada }) {
   }
   function quadro(f) { // 512 amostras, 32 ms
     let s = 0; for (const x of f) s += x * x;
-    const r = Math.sqrt(s / f.length), temVoz = r > Math.max(.0045, chao * 2.2); chao = r < chao ? chao * .9 + r * .1 : chao * .998 + Math.min(r, .1) * .002;
+    const r = Math.sqrt(s / f.length);
+    // barulho do lugar: o ponto mais baixo do último 1,6 s (entre uma palavra e outra a voz cai até ele). Assim ele se acostuma logo com festa, rua e ventilador
+    suave = suave * .6 + r * .4; baixos.push(suave); if (baixos.length > 50) baixos.shift(); const baixo = Math.min(...baixos); chao = r < chao ? chao * .9 + r * .1 : chao * .998 + Math.min(r, .1) * .002;
+    if (modo === 'pedido') pico = Math.max(pico * .9985, suave);
+    const temVoz = modo === 'pedido' ? suave > Math.max(.0045, Math.min(chao * 2.2, .02), baixo * 1.9, pico * .3) : r > Math.max(.0045, chao * 2.2);
     if (modo === 'pedido') {
       aoNivel?.(Math.min(1, r * 9)); fala.push(f); tempo++; if (temVoz) { voz++; silencio = 0; } else silencio++;
-      if ((voz >= 4 && silencio > 28) || (nome && voz < 4 && silencio > 20) || tempo > 780) entrega(); else if (voz < 4 && tempo > 250) { muda('espera'); aoNada?.(); }
+      if ((voz >= 4 && silencio > 32) || (nome && voz < 4 && silencio > 20) || tempo > 625) entrega(); else if (voz < 4 && tempo > 250) { muda('espera'); aoNada?.(); }
       return;
     }
     if (temVoz) { if (!resta) { fala = anel.slice(); if (rec) fala.forEach(a => rec.acceptWaveformFloat(a.slice(), HZ)); } resta = 28; }
     anel.push(f); if (anel.length > 16) anel.shift(); if (!resta) return;
-    fala.push(f); if (fala.length > 400) fala.shift(); resta--; if (!rec) return;
-    rec.acceptWaveformFloat(f.slice(), HZ); if (!resta) rec.retrieveFinalResult();
+    fala.push(f); if (fala.length > 400) fala.shift(); resta--; if (!rec) return; if (conferindo > 0 && --conferindo === 0) { conferindo = -1; rec.acceptWaveformFloat(f.slice(), HZ); rec.retrieveFinalResult(); return; }
+    rec.acceptWaveformFloat(f.slice(), HZ); if (!resta) { conferindo = -1; rec.retrieveFinalResult(); }
   }
   function som(d) { // qualquer taxa → 16 mil, em quadros de 512
     if (mudo) return; const t = new Float32Array(resto.length + d.length); t.set(resto); t.set(d, resto.length); const n = Math.floor(t.length / k / 512) * 512; if (!n) { resto = t; return; }
@@ -45,8 +49,8 @@ export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada }) {
   }
   async function reconhecedor() {
     if (rec) return; const m = await carrega(); if (rec) return; rec = new m.KaldiRecognizer(HZ, FRASES); rec.setWords(true);
-    rec.on('result', e => { conferindo = false; if (modo === 'espera' && !mudo && chamou(e.result?.result)) achou(); });
-    rec.on('partialresult', e => { if (modo === 'espera' && !conferindo && /sexta feira/.test(e.result?.partial || '')) { conferindo = true; rec.retrieveFinalResult(); } });
+    rec.on('result', e => { conferindo = 0; if (modo === 'espera' && !mudo && chamou(e.result?.result)) achou(); });
+    rec.on('partialresult', e => { if (modo === 'espera' && !conferindo && /sexta feira/.test(e.result?.partial || '')) conferindo = 6; });   // espera a palavra acabar (0,2 s) antes de conferir
   }
   return {
     // sempre: fica esperando o nome; sem isso só grava o pedido de agora

@@ -30,6 +30,9 @@ export function sextaNoPainel({ demo, ir, telas }) {
     if (d.cheia) { abrir(false); cx.classList.add('cheia'); } if (d.normal) cx.classList.remove('cheia');   // apresentação: tela toda
     if (d.ir && telas.includes(d.ir)) { ir(d.ir); if (innerWidth < 900) fechar(); }
   });
+  // celular: quem ouve é o ouvido próprio (sx_nome). Só liga sozinho com a chave posta, o ouvido já baixado e o microfone já liberado, sem perguntar nada
+  try { const L = localStorage; if (L.getItem('sx_nome') !== '0' && L.getItem('sx_ia_chave') && L.getItem('sx_ouvido_ok') && /Android|iPhone|iPad/i.test(navigator.userAgent)) navigator.permissions?.query({ name: 'microphone' }).then(p => { if (p.state === 'granted') setTimeout(carregar, 2500); }).catch(() => { }); } catch { }
+  addEventListener('pointerdown', () => { if (quadro && !aberta) quadro.contentWindow?.postMessage({ painel: { acorda: 1 } }, location.origin); }, { passive: true });   // o som só anda depois de um toque; o toque no painel também vale
   try { if (localStorage.getItem('sx_ouvir') === '1') setTimeout(carregar, 2500); } catch { }   // já deixou o microfone ligado: ela volta a ouvir sozinha
   // visita ao cliente: abre a Sexta-feira já nas anotações dele
   const visita = id => leva({ visita: id }), mudanca = () => leva({ mudanca: 1 });
