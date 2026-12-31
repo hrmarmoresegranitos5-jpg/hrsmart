@@ -32,6 +32,7 @@ export function sextaNoPainel({ demo, ir, telas }) {
   });
   try { if (localStorage.getItem('sx_ouvir') === '1') setTimeout(carregar, 2500); } catch { }   // já deixou o microfone ligado: ela volta a ouvir sozinha
   // visita ao cliente: abre a Sexta-feira já nas anotações dele
-  function visita(id) { const manda = () => quadro.contentWindow.postMessage({ painel: { visita: id } }, location.origin), nova = !quadro; abrir(); if (!nova) return manda(); let n = 0; const t = setInterval(() => { if (quadro.contentDocument?.querySelector('#view > *') || ++n > 60) { clearInterval(t); manda(); } }, 200); }
-  return { abrir, fechar, visita };
+  const visita = id => leva({ visita: id }), mudanca = () => leva({ mudanca: 1 });
+  function leva(d) { const manda = () => quadro.contentWindow.postMessage({ painel: d }, location.origin), nova = !quadro; abrir(); if (!nova) return manda(); let n = 0; const t = setInterval(() => { if (quadro.contentDocument?.querySelector('#view > *') || ++n > 60) { clearInterval(t); manda(); } }, 200); }
+  return { abrir, fechar, visita, mudanca };
 }

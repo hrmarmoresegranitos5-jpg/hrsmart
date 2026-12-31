@@ -2,7 +2,7 @@
 // e, quando ele pede o relatório, monta texto numerado + imagens com legenda e abre o "Compartilhar" para mandar ao Claude.
 // Guarda primeiro neste aparelho (IndexedDB hrsm-visita, funciona sem internet). O texto vai também para /hrsm/config.visitas; as fotos ficam só no aparelho em que foram tiradas.
 import { esc, novoId } from '../../barbearia/js/core.js?v=72';
-import { lojaHR } from './loja-hr.js?v=1';
+import { lojaHR } from './loja-hr.js?v=2';
 const DIA = 864e5, MAX = 9;   // o Android aceita até 10 arquivos por vez no Compartilhar
 const PROIBIDO = /\b(senha|pin|cvv|cpf|token)\b.{0,30}?\b(?=[^\s]*\d)[^\s]{4,}|\bchave\b.{0,12}\bpix\b.{0,30}?[^\s]*\d[^\s]{5,}|\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{1,7}\b/i;
 // clientes com material pronto: o que abrir na frente dele e o que perguntar
@@ -56,8 +56,8 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
   const nomeK = s => sem(s).replace(/[^a-z0-9]+/g, ''), mesmo = (a, b) => a.id === b.id || !!a.bid && a.bid === b.bid || nomeK(a.nome) === nomeK(b.nome);
   const doCli = (v, env) => notas.filter(n => mesmo(n.cli, v) && !!n.env === !!env), abertos = () => { const m = []; notas.filter(n => !n.env).forEach(n => { let x = m.find(y => mesmo(y, n.cli)); if (!x) m.push(x = { ...n.cli, n: 0, f: 0 }); x.n++; x.f += n.fotos.length; }); return m; };
   function comeca(c) { const v = { id: c.id, nome: c.empresa || c.nome, bid: c.bid || '', sis: c.sistema || c.sis || '', desde: now() }; const k = kit(v); if (k && !v.bid) v.bid = k.bid; poe(P, v); return v; }
-  const comKits = l => [...KITS.filter(k => l.length && !l.some(c => c.bid === k.bid || k.re.test(c.nome))).map(k => ({ id: 'x-' + k.bid, nome: k.nome, bid: k.bid, sis: k.sis })), ...l], clientes = () => comKits(lista());
-  const lista = () => { const l = S.clientes.filter(c => c.status !== 'cancelado' && c.status !== 'inativo').map(c => ({ id: c.id, nome: c.empresa, bid: c.bid || '', sis: c.sistema || '' })); if (l.length) { if (!demo()) poe('hr_visita_cli', l); return l; } return le('hr_visita_cli') || []; };
+  const comKits = l => [...KITS.filter(k => !demo() && l.length && !l.some(c => c.bid === k.bid || k.re.test(c.nome))).map(k => ({ id: 'x-' + k.bid, nome: k.nome, bid: k.bid, sis: k.sis })), ...l], clientes = () => comKits(lista());
+  const lista = () => { const l = S.clientes.filter(c => c.status !== 'cancelado' && c.status !== 'inativo').map(c => ({ id: c.id, nome: c.empresa, bid: c.bid || '', sis: c.sistema || '' })); if (l.length) { if (!demo()) poe('hr_visita_cli', l); return l; } return !demo() && le('hr_visita_cli') || []; };
   /* ---- relatório ---- */
   function texto(v) {
     const l = doCli(v), k = kit(v), m = l.filter(n => !n.q), r = l.filter(n => n.q), pasta = k?.pasta || PASTA.find(([re]) => re.test(v.sis || ''))?.[1]; let f = 0; const num = n => { const a = n.fotos.map(() => ++f); return a.length ? ` [${a.length > 1 ? 'fotos' : 'foto'} ${a.join(', ')}]` : ''; }, dt = new Date().toLocaleDateString('pt-BR');

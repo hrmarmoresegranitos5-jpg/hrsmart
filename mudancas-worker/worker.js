@@ -77,20 +77,20 @@ export class Obra {
       const ja = b.id && await this.b.get('m:' + b.id); if (ja) return this.fora(ja);   // o mesmo toque mandado de novo não abre outra
       const tx = limpo(b.texto, LIM.texto); if (!b.id) ruim(400, 'id'); if (!Object.hasOwn(SISTEMAS, b.sis)) ruim(400, 'Esse sistema ainda não muda por aqui'); if (tx.length < 8) ruim(400, 'Explique um pouco mais'); if (PROIBIDO.test(tx)) ruim(400, 'Senha, documento e cartão não vão no pedido');
       const ab = (await this.todos()).filter(m => ABERTO.includes(m.est)); if (ab.length >= LIM.abertos) ruim(409, `Já tem ${LIM.abertos} mudanças abertas. Publique ou desista de uma`);
-      const mais = await this.conta(), m = { id: b.id, sis: b.sis, est: 'enviado', passo: '', em: Date.now(), rod: 1, falas: [tx], prints: [], resumo: '', arvore: '' }; m.tarefa = await this.chama('PEDIDO\n' + this.recado(m, tx)); await this.salva(m); await mais(); return this.fora(m);
+      const mais = await this.conta(), m = { id: b.id, sis: b.sis, est: 'enviado', passo: '', em: Date.now(), pedido: Date.now(), rod: 1, falas: [tx], prints: [], resumo: '', arvore: '' }; m.tarefa = await this.chama('PEDIDO\n' + this.recado(m, tx)); await this.salva(m); await mais(); return this.fora(m);
     }
     const m = await pega();
     if (r === '/print') { const p = Number.isInteger(b.i) && await this.b.get(`p:${m.id}:${b.i}`); return p ? { d: p } : ruim(404, 'sem print'); }
     if (r === '/ajustar') {
       if (b.rod !== m.rod) return this.fora(m); if (!['pronto', 'falhou'].includes(m.est) && !this.fora(m).atrasou) ruim(409, 'Espere ficar pronto para ajustar'); const tx = limpo(b.texto, LIM.texto); if (tx.length < 4) ruim(400, 'Diga o que ajustar'); if (PROIBIDO.test(tx)) ruim(400, 'Senha, documento e cartão não vão no pedido');
-      const mais = await this.conta(), n = { ...m, rod: m.rod + 1, falas: [...m.falas, tx].slice(-8) }; n.tarefa = await this.chama('PEDIDO\n' + this.recado(n, tx)); Object.assign(m, n, { est: 'enviado', passo: '', arvore: '', erro: '' }); await this.salva(m); await mais(); return this.fora(m);
+      const mais = await this.conta(), n = { ...m, rod: m.rod + 1, falas: [...m.falas, tx].slice(-8) }; n.tarefa = await this.chama('PEDIDO\n' + this.recado(n, tx)); Object.assign(m, n, { est: 'enviado', pedido: Date.now(), passos: [], arquivos: [], codigo: [], conta: [0, 0], porArq: [], passo: '', arvore: '', erro: '' }); await this.salva(m); await mais(); return this.fora(m);
     }
     if (r === '/publicar') {
       if (m.est === 'publicado' || m.est === 'publicando' && !this.presa(m)) return this.fora(m); if (m.est !== 'pronto' && !this.presa(m)) ruim(409, 'Ainda não está pronta'); if (!m.arvore || b.arvore !== m.arvore) ruim(409, 'A mudança foi atualizada. Veja o print de novo');
       if (Date.now() - (m.espera || 0) > 6e4) await this.chama('ACORDAR\n' + JSON.stringify({ id: m.id, ramo: 'pedido/' + m.id }));   // o robô já parou de esperar: um envio vazio chama ele de volta
       m.est = 'publicando'; m.passo = ''; await this.salva(m); return this.fora(m);
     }
-    if (r === '/desistir') { if (['publicando', 'publicado'].includes(m.est)) ruim(409, 'Essa já foi para publicar'); m.est = 'desistiu'; await this.tiraPrints(m); await this.salva(m); return this.fora(m); }
+    if (r === '/desistir') { if (['publicando', 'publicado'].includes(m.est)) ruim(409, 'Essa já foi para publicar'); m.est = 'desistiu'; m.codigo = []; await this.tiraPrints(m); await this.salva(m); return this.fora(m); }
     ruim(404, 'rota');
   }
   // ---- robô do GitHub ----
@@ -100,12 +100,12 @@ export class Obra {
       if (['desistiu', 'publicado'].includes(m.est)) return { est: m.est }; if (Number(b.rodada) !== m.rod) return { est: 'velha' };   // envio de uma rodada que ele já mandou refazer
       if (m.est === 'publicando' && arv === m.arvore) { m.espera = Date.now(); await this.b.put('m:' + m.id, m); return { est: m.est }; }   // voltou só para publicar o que ele já aprovou
       const est = ['fazendo', 'pronto', 'falhou'].includes(b.estado) ? b.estado : ruim(400, 'estado'); if (est === 'pronto' && !arv) ruim(400, 'arvore');
-      Object.assign(m, { est, passo: limpo(b.passo, 120), resumo: limpo(b.resumo, 500), onde: limpo(b.onde, 200), conferido: limpo(b.conferido, 300), falta: limpo(b.falta, 300), arquivos: (Array.isArray(b.arquivos) ? b.arquivos : []).slice(0, 40).map(a => limpo(a, 120)), erro: est === 'falhou' ? limpo(b.erro, 300) || 'Não deu certo' : '', arvore: est === 'pronto' ? arv : '' });
+      Object.assign(m, { est, codigo: (Array.isArray(b.codigo) ? b.codigo : []).slice(0, 90).filter(l => Array.isArray(l) && (l[2] === '+' || l[2] === '-')).map(l => [limpo(l[0], 80), Number(l[1]) || 0, l[2], String(l[3] ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, 160)]), conta: [0, 1].map(i => Math.max(0, Math.min(99999, Math.trunc(Number(b.conta?.[i])) || 0))), porArq: (Array.isArray(b.porArq) ? b.porArq : []).slice(0, 12).filter(Array.isArray).map(l => [limpo(l[0], 80), ...[1, 2].map(i => Math.max(0, Math.min(99999, Math.trunc(Number(l[i])) || 0)))]), passos: (Array.isArray(b.passos) ? b.passos : []).slice(-12).map(p => ({ t: limpo(p?.t, 120), em: Math.min(Number(p?.em) || Date.now(), Date.now()) })).filter(p => p.t), sinal: Date.now(), passo: limpo(b.passo, 120), resumo: limpo(b.resumo, 500), onde: limpo(b.onde, 200), conferido: limpo(b.conferido, 300), falta: limpo(b.falta, 300), arquivos: (Array.isArray(b.arquivos) ? b.arquivos : []).slice(0, 40).map(a => limpo(a, 120)), erro: est === 'falhou' ? limpo(b.erro, 300) || 'Não deu certo' : '', arvore: est === 'pronto' ? arv : '' });
       if (est === 'pronto') { await this.tiraPrints(m); const l = (Array.isArray(b.prints) ? b.prints : []).filter(p => typeof p?.d === 'string' && /^[A-Za-z0-9+/]+=*$/.test(p.d) && p.d.length <= LIM.print * 4 / 3).slice(0, LIM.prints); for (const [i, p] of l.entries()) await this.b.put(`p:${m.id}:${i}`, p.d); m.prints = l.map(p => limpo(p.leg, 80)); if (!l.length) Object.assign(m, { est: 'falhou', erro: 'Veio sem o print da tela', arvore: '' }); m.espera = Date.now(); }
       await this.salva(m); return { est: m.est };
     }
     if (r === 'espera') { m.espera = Date.now(); await this.b.put('m:' + m.id, m); return { est: m.est === 'publicando' && arv && arv !== m.arvore ? 'velha' : m.est }; }
-    if (r === 'publicado') { if (m.est !== 'publicando' || arv !== m.arvore) ruim(409, 'não estava aprovada'); Object.assign(m, { est: 'publicado', passo: '', pub: Date.now(), versao: limpo(b.versao, 40) }); await this.salva(m); return { ok: 1 }; }
+    if (r === 'publicado') { if (m.est !== 'publicando' || arv !== m.arvore) ruim(409, 'não estava aprovada'); Object.assign(m, { est: 'publicado', passo: '', codigo: [], pub: Date.now(), versao: limpo(b.versao, 40) }); await this.salva(m); return { ok: 1 }; }
     if (r === 'naodeu') { if (m.est !== 'publicando') ruim(409, 'não estava publicando'); Object.assign(m, { est: 'falhou', arvore: '', erro: limpo(b.erro, 300) || 'Não consegui publicar' }); await this.salva(m); return { ok: 1 }; }
     ruim(404, 'rota');
   }
