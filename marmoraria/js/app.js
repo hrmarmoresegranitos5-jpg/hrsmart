@@ -1,5 +1,6 @@
 // Sistema de marmoraria · HR Smart. V = telas, A = toques (data-a), F = formulários (data-f). Dados em /marmorarias/{bid}
 import { DB } from './db.js?v=15';
+import { registraAcesso } from '../../kit/acesso/acesso.js?v=1';
 import { ligarTermos, LINK as TM_LINK } from '../../kit/termos/pede.js?v=1';
 import * as U from './util.js?v=15';
 import { calcular, parcelas, cartao, congela, cortes, ACAB, TIPOS, GRUPO, SV_PECA, FIXA, MProj, r2 } from './calc.js?v=14';
@@ -427,7 +428,7 @@ function ligar() {
   const ch = (c, k, or) => DB.ouve(c, l => { S[k] = l.sort(or); falt.delete(c); pede(); }, null, falha); ch('itens', 'itens', (a, b) => (a.ordem ?? 999) - (b.ordem ?? 999)); ch('clientes', 'clientes', () => 0); ch('orcamentos', 'orcs', (a, b) => (b.n || 0) - (a.n || 0));
   if (!DB.demo) { window.HRLoja?.lendo(() => !falt.size); DB.ouveDoc('/licencas', DB.bid, l => { const era = parou(); S.lic = l; if (S.loja && parou()) susp(); else if (era) location.reload(); else pede(); }); }
   if (DB.demo) import('./apresentacao-demo.js?v=14').then(m => { AJ = m.ligar({ ir, S, abre: (a, d = {}) => A[a]({ dataset: d }) }); pinta(); });
-  setTimeout(() => TM.pede(), 12000);
+  setTimeout(() => TM.pede(), 12000); if (!DB.demo) registraAcesso({ sistema: 'marmoraria', token: () => DB.token() }); // Marco Civil, art. 15
   window.HRIrPara?.liga(() => [...MENU().map(([v, t]) => ({ t, ic: I[v], g: 'Telas', f: () => ir(v) })), { t: 'Novo orçamento', ic: I.novo, g: 'Fazer', f: () => A.novo({ dataset: {} }) }, ...S.orcs.slice(0, 200).map(o => ({ t: `${o.cliente.nome}, nº ${o.n}`, p: resumo(o), ic: I.orcs, g: 'Orçamentos', f: () => ir('orc', o.id) }))], { pode: () => $('#folha').hidden && !$('#app').hidden });
 }
 const fimTeste = l => { if (l?.plano !== 'teste') return false; const de = U.diaDe(l.testeDe || S.loja?.criadoEm); return !!de && (+l.testeDias || 7) - dias(de, hoje()) <= 0; }, parou = () => S.lic?.bloqueado || fimTeste(S.lic);

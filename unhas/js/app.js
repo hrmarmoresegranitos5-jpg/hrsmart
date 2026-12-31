@@ -1,6 +1,7 @@
 // Painel do estúdio de unhas (HR Smart). Telas em V.*, toques em A.* (data-a), formulários em F.* (data-f), "segurar" em H.* (data-h)
 import * as ID from './ideias.js?v=72';
 import { DB } from './db.js?v=73';
+import { registraAcesso } from '../../kit/acesso/acesso.js?v=1';
 import { ligarTermos, LINK as TM_LINK } from '../../kit/termos/pede.js?v=1';
 import * as C from './core.js?v=73';
 import { publica, semPrecos } from './loja.js?v=73';
@@ -106,7 +107,7 @@ function ligar() {
   let nPend = -1; DB.ouve('agendamentos', l => { const n = l.filter(a => a.status === 'pendente').length; if (nPend >= 0 && n > nPend) { const p = l.filter(a => a.status === 'pendente').sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''))[0]; SU.aviso({ id: 'ag' + p.id, tipo: 'info', marca: 'Agenda online', titulo: 'Pedido de horário novo', texto: `${p.clienteNome}, ${dCurta(p.data)} às ${p.hora}`, tempo: 12000, acoes: [{ t: 'Ver pedido', pri: 1, faz: () => { ir('hoje'); setTimeout(() => A.ag({ dataset: { id: p.id } }), 60); } }] }); navigator.vibrate?.(80); } nPend = n; chegou('ags', 'agendamentos', l); }, ['data', '>=', de], falha);
   DB.ouve('caixa', l => chegou('caixa', 'caixa', l), ['data', '>=', de], falha); DB.ouve('acompanhar', l => chegou('acomp', 'acompanhar', l), ['data', '>=', soma(hoje(), -7)], falha);
   if (!DB.demo) window.HRLoja?.lendo(() => !S.falta.size);
-  setTimeout(() => TM.pede(), 12000);
+  setTimeout(() => TM.pede(), 12000); if (!DB.demo) registraAcesso({ sistema: 'unhas', token: () => DB.token() }); // Marco Civil, art. 15
   if (!DB.demo) DB.ouveDoc('/licencas', DB.bid, l => { S.lic = l; S.susp = l?.bloqueado; pede(); if (S.loja.nome) SU.lembra(); });
   if (location.hash === '#atendente') { S.v = 'atendente'; history.replaceState(null, '', location.pathname + location.search); }
   if (DB.demo) import('./apresentacao-demo.js?v=73').then(m => { m.ligar({ ir, S }); pede(); });

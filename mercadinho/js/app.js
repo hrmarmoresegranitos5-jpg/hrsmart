@@ -4,6 +4,7 @@
 import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=7';
 import { NOVAS } from './novas.js?v=1';
 import { qrSvg } from './qr.js?v=2';
+import { registraAcesso } from '../../kit/acesso/acesso.js?v=1';
 import * as TERMOS from '../../kit/termos/termos.js?v=2';
 const DEMO = DB.modo === 'demo';
 // Demonstração com o nome do mercadinho do cliente: index.html?demo&loja=Mercadinho%20Doce%20Lar (fica guardado neste aparelho)
@@ -4178,6 +4179,7 @@ async function boot() {
     try { S.carrinho = JSON.parse(LS.getItem(chave('carrinho')) || '[]'); } catch { S.carrinho = []; }
     try { S.correcoes = JSON.parse(LS.getItem(chave('correcoes')) || '[]'); } catch { S.correcoes = []; }
     S.destaque = S.carrinho.at(-1)?.k || null;
+    if (!DEMO) registraAcesso({ sistema: ehPadaria() ? 'padaria' : 'mercadinho', token: () => DB.token() }); // Marco Civil, art. 15
     await carregarLicenca(); if (S.lic?.bloqueado) return;
     ouvirDados(); if (!DEMO) window.HRLoja?.lendo(() => S._montado);
     setInterval(carregarLicenca, 30 * 60e3); setTimeout(pedeTermos, 8000);

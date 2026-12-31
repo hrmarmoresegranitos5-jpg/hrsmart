@@ -1,5 +1,6 @@
 // Sistema de ateliê · HR Smart. V = telas, A = toques (data-a), F = formulários (data-f). Dados em /atelies/{bid}
 import { DB } from './db.js?v=20';
+import { registraAcesso } from '../../kit/acesso/acesso.js?v=1';
 import { ligarTermos, LINK as TM_LINK } from '../../kit/termos/pede.js?v=1';
 import * as U from './util.js?v=19';
 import * as N from './nuvem.js?v=20';
@@ -315,7 +316,7 @@ function ligar() {
   DB.ouveDoc('/atelies', DB.bid, l => { if (!l) return; S.loja = { ...LOJA_BASE, ...l, cartao: { ...LOJA_BASE.cartao, ...l.cartao }, modulos: { ...LOJA_BASE.modulos, ...l.modulos }, site: { ...LOJA_BASE.site, ...l.site }, ...(DB.demo && demoF ? { soFotos: true } : {}) }; visual(); lembra(); if (!DB.demo) document.title = l.nome; if (parou()) return susp(); $('#loginCard').hidden = true; $('#app').hidden = false; pronto(); if (!abriu) { abriu = true; history.replaceState({ v: S.v, id: S.id }, ''); pinta(); } else pede(); }, falha);
   const ch = (c, k) => DB.ouve(c, l => { S[k] = l; falt.delete(c); pede(); }, null, falha); ch('clientes', 'clientes'); ch('encomendas', 'enc'); ch('tecidos', 'tecidos'); ch('roupas', 'roupas'); ch('caixa', 'caixa'); ouveFotos(); GF.ouve(); N.liga(() => { const e = $('#nv'); if (e) e.outerHTML = nvC(); });
   if (!DB.demo) { window.HRLoja?.lendo(() => !falt.size); DB.ouveDoc('/licencas', DB.bid, l => { const era = parou(); S.lic = l; if (S.loja && parou()) susp(); else if (era) location.reload(); else pede(); }); } else import('./apresentacao-demo.js?v=19').then(m => { AJ = m.ligar({ ir, S, abre: (a, d = {}) => A[a]({ dataset: d }), fecha }); pinta(); });
-  setTimeout(() => TM.pede(), 12000);
+  setTimeout(() => TM.pede(), 12000); if (!DB.demo) registraAcesso({ sistema: window.HR_FOTOS ? 'fotos' : 'atelie', token: () => DB.token() }); // Marco Civil, art. 15
   window.HRIrPara?.liga(() => [...MENU().map(([v, t]) => ({ t, ic: I[v], g: 'Telas', f: () => ir(v) })), ...(soF() ? [] : [{ t: 'Nova encomenda', ic: I.novo, g: 'Fazer', f: () => A.novaEnc() }]), ...(soF() ? [] : S.enc).slice(0, 200).map(o => ({ t: `${o.cliente.nome}, nº ${o.n}`, p: o.peca, ic: I.enc, g: 'Encomendas', f: () => ir('encd', o.id) }))], { pode: () => $('#folha').hidden && !$('#app').hidden });
 }
 const fimTeste = l => { if (l?.plano !== 'teste') return false; const de = U.diaDe(l.testeDe || S.loja?.criadoEm); return !!de && (+l.testeDias || 7) - dias(de, hoje()) <= 0; }, parou = () => S.lic?.bloqueado || fimTeste(S.lic);
