@@ -1419,3 +1419,6 @@ input.hr-chave:checked{background:#18c90f!important}input.hr-chave:not(:checked)
 .fig-ver img { width: 100%; max-width: 190px; padding: 8px; border-radius: 14px; background: #0b141a; }
 .rev-t { display: grid; gap: 6px; } .rev-t p { margin: 0; padding: 8px 12px; border-radius: 12px; font-size: 14px; line-height: 1.4; max-width: 92%; overflow-wrap: anywhere; background: color-mix(in srgb, var(--tx, #fff) 7%, transparent); justify-self: start; }
 .rev-t p.b { justify-self: end; background: color-mix(in srgb, #25d366 16%, transparent); } .rev-t span { display: block; font-size: 12px; opacity: .75; } .rev-n { display: grid; gap: 8px; }
+/* Termos de uso (31/12/2026) */
+.tm-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; } .tm-l li { display: flex; gap: 12px; align-items: flex-start; font-size: 15.5px; line-height: 1.45; } .tm-l svg { width: 20px; height: 20px; flex: none; margin-top: 2px; color: var(--ok, #2fa36b); } .tm-l b { display: block; }
+.tm-k { margin: 0; font-size: 15px; line-height: 1.5; } .tm-k a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
