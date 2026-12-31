@@ -14,7 +14,7 @@ import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=4';
 import { criarOuvido } from './ouvido.js?v=1';
 import { obras } from './obra.js?v=2';
-import { visitas } from './visita.js?v=3';
+import { visitas } from './visita.js?v=4';
 import { trechosDoManual, ASSUNTOS } from './manual.js?v=1';
 
 const nucleo = criarNucleo();
@@ -703,13 +703,14 @@ const NAV = [['sexta', 'Sexta-feira', I.sexta], ['visita', 'Visita', I.visita], 
 function render() {
   const v = $('#view'); if (!v) return; v.dataset.tela = S.view;
   $('#lado').innerHTML = `<div class="lado-top"><i class="orb-logo"></i><div><b>Sexta-feira</b><small>HR Smart</small></div></div>${NAV.map(([k, t, ic]) => `<button class="${S.view === k ? 'sel' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span></button>`).join('')}<div class="lado-pe">${chips()}</div>`;
-  $('#nav').innerHTML = `<i class="marc"></i>${NAV.map(([k, t, ic]) => `<button class="${S.view === k ? 'sel' : ''}" data-act="ir" data-v="${k}" aria-label="${t}">${ic}<span>${t}</span></button>`).join('')}`;
-  moverMarcador();
+  $('#nav').className = 'nv-' + S.view; $('#nav').innerHTML = `${S.view === 'sexta' ? '' : `<button class="nv-v" data-act="ir" data-v="sexta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Conversa</button>`}<button class="nv-m" data-act="menu" aria-label="Menu" aria-expanded="${!!S.menu}" aria-controls="nvL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 8h14M9 16h10"/></svg></button><div class="nv-l" id="nvL"${S.menu ? '' : ' hidden'}>${NAV.map(([k, t, ic]) => `<button class="${S.view === k ? 'sel' : ''}" data-act="ir" data-v="${k}"${S.view === k ? ' aria-current="page"' : ''}>${ic}<span>${k === 'sexta' ? 'Conversa' : t}</span></button>`).join('')}</div>`;
   v.innerHTML = S.view === 'resumo' ? telaResumo() : S.view === 'ajustes' ? telaAjustes() : S.view === 'visita' ? VIS.tela() : telaSexta();
   if (S.view === 'sexta') { if (!SERVICO) nucleo.montar($('#orb'), $('#onda')); estado(S.estado); const b = $('#log'); if (b) b.scrollTop = b.scrollHeight; }
   v.classList.toggle('papo', S.view === 'sexta' && !!S.msgs.length); if (S.view === 'ajustes') listarVozes(); OB.pinta();
 }
-function moverMarcador() { requestAnimationFrame(() => { const n = $('#nav'), s = n?.querySelector('button.sel'), m = n?.querySelector('.marc'); if (s && m) { m.style.width = s.offsetWidth + 'px'; m.style.transform = `translateX(${s.offsetLeft}px)`; } }); }
+// menu do celular: um botão no alto. Fecha ao escolher, tocar fora ou apertar Esc
+function menu(x) { S.menu = x; const m = $('#nav .nv-m'), l = $('#nvL'); if (!m) return; m.setAttribute('aria-expanded', x); l.hidden = !x; if (x) (l.querySelector('.sel') || l.firstElementChild).focus({ preventScroll: true }); }
+document.addEventListener('pointerdown', e => { if (S.menu && !e.target.closest('#nav')) menu(false); }); document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.menu) { e.stopPropagation(); menu(false); $('#nav .nv-m')?.focus(); } });
 function chips() {
   const ia = !!ls.get(K.chave), pc = S.aj?.ok;
   return `<div class="chips"><span class="chip ${ia ? 'ok' : ''}" title="Inteligência">✦ ${ia ? 'IA ligada' : 'IA desligada'}</span><span class="chip ${quer || TOQUE() ? 'ok' : ''}">${TOQUE() && !quer ? I.mic + 'Toque e fale' : quer ? I.mic + 'Ouvindo' : I.micOff + 'Mic desligado'}</span><span class="chip ${pc ? 'ok' : ''}">${I.pc}${pc ? esc(S.aj.pc) : 'PC desligado'}</span></div>`;
@@ -790,7 +791,8 @@ async function colarEm(sel) {
   toast(NATIVO ? 'O celular não deixou colar sozinho: segure no campo e toque em Colar (ou use o Colar do teclado)' : 'Cole com Ctrl+V', 'erro');
 }
 const ACT = {
-  ir: el => { S.view = el.dataset.v; render(); scrollTo(0, 0); },
+  menu: () => menu(!S.menu),
+  ir: el => { S.menu = false; S.view = el.dataset.v; render(); scrollTo(0, 0); },
   mic: () => { if (TOQUE()) return falarAgora(); return quer ? ouvirDesligar() : ouvirLigar(); },
   falarJa: () => { if (NATIVO) return ouvirLigar(); if (TOQUE()) return falarAgora(); if (!quer && !ouvirLigar(false)) return; bip(); modoCmd = Date.now() + 9000; estado('ouve'); },
   prova: el => { // só na demonstração: mostra cada estado da esfera
@@ -851,7 +853,6 @@ const IN = { soMinha: el => { NATIVO.soMinhaVoz(el.checked); toast(el.checked ? 
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'FORM') return; if (el.tagName === 'A') return; e.preventDefault(); const a = ACT[el.dataset.act]; if (!a || el.disabled) return; const r = a(el, e); window.HRBotao?.espera(el, r); });
 document.addEventListener('submit', e => { e.preventDefault(); const i = $('#txt'); const t = i?.value.trim(); if (!t) return; i.value = ''; comando(t); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in]) IN[el.dataset.in](el); });
-let ultY = 0; addEventListener('scroll', () => { const y = scrollY, n = $('#nav'); if (n) { const m = y > 80 && y > ultY; if (n.classList.contains('mini') !== m) { n.classList.toggle('mini', m); setTimeout(moverMarcador, 260); } } ultY = y; }, { passive: true });
 addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { if (!VIS.digitando()) render(); }, 150); });
 if (sintese) sintese.onvoiceschanged = () => { if (S.view === 'ajustes') listarVozes(); };
 setInterval(() => { if (ls.get(K.ajTok)) verAjudante().then(() => { const l = $('#lado .lado-pe'); if (l) l.innerHTML = chips(); }); }, 30000);
@@ -966,6 +967,5 @@ async function boot() {
     ls.set('hr_admin', u.email); S.cfg = cfg; iniciar();
   });
 }
-document.fonts?.ready.then(moverMarcador);
 if ('serviceWorker' in navigator && !NATIVO) navigator.serviceWorker.register('sw.js').catch(() => { });
 boot();

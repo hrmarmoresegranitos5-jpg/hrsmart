@@ -22,8 +22,8 @@
 /* celular, com conversa: a esfera vira uma linha fina no alto e a escrita fica num rodapé fechado, sem nada passando por trás */
 @media(max-width:899px){.papo{padding-bottom:0!important}.papo .topo,.papo .dica,.papo .prova{display:none}.papo .palco{position:sticky;top:0;z-index:6;display:block;margin:0 -16px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}.papo .palco::before,.papo .onda{display:none}
 .papo .centro{display:grid;grid-template-columns:52px 1fr;column-gap:12px;align-items:center}.papo .palco.conversando .orb{width:52px;grid-row:1/3}.papo .orb-tx{margin:0;min-height:0;justify-content:flex-start;text-align:left;font-size:14px;align-self:center;grid-column:2}.papo .parcial{grid-column:2;margin:0;text-align:left;min-height:0}.papo .orb-tx:has(+.parcial:empty){grid-row:1/3}
-.papo .log{padding:14px 0 22px}.papo .msg{scroll-margin-bottom:calc(170px + env(safe-area-inset-bottom))}
-.papo .barra{bottom:0;margin:0 -16px;padding:10px 12px calc(78px + env(safe-area-inset-bottom));border-radius:0;border-width:1px 0 0;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;z-index:7}.papo .barra input{background:var(--card2);border:1px solid var(--line2);border-radius:var(--r1);padding:0 12px;min-height:44px}}
+.papo .log{padding:14px 0 22px}.papo .msg{scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom))}
+.papo .barra{bottom:0;margin:0 -16px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-radius:0;border-width:1px 0 0;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;z-index:7}.papo .barra input{background:var(--card2);border:1px solid var(--line2);border-radius:var(--r1);padding:0 12px;min-height:44px}}
 @media(max-width:899px){#view.papo{min-height:100dvh;display:flex;flex-direction:column;box-sizing:border-box}.papo .log{flex:1 0 auto}.papo .barra{flex:none}}.msg:has(.obra){scroll-margin-top:90px}
 
 @media(prefers-reduced-motion:reduce){.ob-f{transition:none}}

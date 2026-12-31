@@ -11,7 +11,7 @@ export function lojaHR({ DB, demo, toast, I }) {
   const le = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, poe = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } };
   const L = {}, da = l => L[l] || (L[l] = { v: null, est: '', msg: {}, em: 0, t: {} }), KP = l => (demo() ? 'hr_ajx_' : 'hr_aj_') + l, KF = l => (demo() ? 'hr_ajfx_' : 'hr_ajf_') + l, pend = l => le(KP(l)) || {}, feitos = l => le(KF(l)) || {};
   /* modo de exemplo: uma loja de mentira, só na memória */
-  const EX = { aberta: true, gmail: true, nome: 'Barão Chopp Bar', aj: { mesas: 12, garcons: [{ nome: 'Ana', pin: true }, { nome: 'João', pin: true }], taxa: 10, abre: '17:00', fecha: '02:00', cozcaixa: true, qrmesa: true, garrecebe: true, latas: [] }, ult: null, ens: null };
+  const EX = { aberta: true, gmail: true, nome: 'Bar Exemplo', aj: { mesas: 12, garcons: [{ nome: 'Ana', pin: true }, { nome: 'João', pin: true }], taxa: 10, abre: '17:00', fecha: '02:00', cozcaixa: true, qrmesa: true, garrecebe: true, latas: [] }, ult: null, ens: null };
   function finge(d) {
     if (d.acao === 'ajusta') EX.aj[d.k] = d.k === 'garcons' ? d.v.map(n => EX.aj.garcons.find(g => g.nome === n) || { nome: n, pin: false }) : d.v;
     if (d.acao === 'comecar') EX.ens = { em: Date.now(), agora: Date.now(), quem: EX.aj.garcons.map(g => ({ nome: g.nome, on: true })), caixa: true, cozinha: true, l: [], coz: { n: 0, fila: 0, velho: 0, media: 0 } };

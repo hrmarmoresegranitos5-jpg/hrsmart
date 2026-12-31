@@ -35,15 +35,16 @@ small { display: block; font-size: 12.5px; }
 /* layout: notebook = menu na lateral esquerda; celular = pílula flutuante */
 #app { min-height: 100vh; }
 #lado { display: none; }
-#view { padding: 18px 16px calc(110px + env(safe-area-inset-bottom)); max-width: 980px; margin: 0 auto; }
-#nav { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 2px; padding: 5px; border-radius: 999px; z-index: 20;
-  background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); border: 1px solid var(--line); box-shadow: 0 12px 34px rgba(0, 0, 0, .35); transition: padding .25s, transform .25s; }
-#nav button { position: relative; z-index: 1; display: flex; align-items: center; gap: 7px; padding: 10px 16px; min-height: 44px; border-radius: 999px; color: var(--tx2); font-weight: 700; font-size: 13px; transition: color .2s; }
-#nav button span { transition: max-width .25s, opacity .2s; max-width: 90px; overflow: hidden; white-space: nowrap; }
-#nav button.sel { color: #fff; } #nav button.sel svg { animation: pula .4s cubic-bezier(.3, 1.6, .5, 1); }
-#nav .marc { position: absolute; top: 5px; bottom: 5px; left: 0; border-radius: 999px; background: var(--acc); transition: transform .35s cubic-bezier(.3, 1.3, .5, 1), width .35s; }
-#nav.mini { padding: 3px; } #nav.mini button { padding: 8px 12px; } #nav.mini button span { max-width: 0; opacity: 0; } #nav.mini .marc { top: 3px; bottom: 3px; }
-@media (max-width: 350px) { #nav button { padding: 10px 11px; gap: 5px; font-size: 12px; } }
+#view { padding: 18px 16px calc(28px + env(safe-area-inset-bottom)); max-width: 980px; margin: 0 auto; }
+/* celular: menu num botão no alto, no lugar da aba de baixo */
+#nav { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; justify-content: flex-end; box-sizing: border-box; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; pointer-events: none; }
+#nav button { pointer-events: auto; min-height: 48px; display: flex; align-items: center; gap: 10px; color: var(--tx); font-weight: 700; font-size: 15px; } #nav svg { width: 22px; height: 22px; flex: none; }
+#nav .nv-v { margin-right: auto; padding: 0 12px 0 4px; } #nav .nv-m { width: 48px; justify-content: center; border-radius: 14px; } #nav .nv-m[aria-expanded=true] { background: var(--card2); }
+#nav:not(.nv-sexta) { background: var(--bg); border-bottom: 1px solid var(--line); } #view:not([data-tela=sexta]) { padding-top: calc(80px + env(safe-area-inset-top)) !important; }
+.nv-l { position: absolute; right: 12px; top: calc(60px + env(safe-area-inset-top)); width: 210px; box-sizing: border-box; padding: 6px; border-radius: 18px; background: var(--card); border: 1px solid var(--line2); box-shadow: 0 18px 44px rgba(0, 0, 0, .35); pointer-events: auto; transform-origin: top right; animation: nvab .16s ease-out; } .nv-l[hidden] { display: none; }
+.nv-l button { width: 100%; padding: 0 14px; border-radius: 12px; } .nv-l button svg { color: var(--tx2); } .nv-l button.sel { background: var(--card2); } .nv-l button.sel svg { color: var(--ciano); }
+#view[data-tela=sexta] .topo, .papo .centro { padding-right: 56px; } @keyframes nvab { from { opacity: 0; transform: scale(.94); } } @media (prefers-reduced-motion: reduce) { .nv-l { animation: none; } }
+@media (min-width: 900px) { #view[data-tela=sexta] .topo, .papo .centro { padding-right: 0; } #view:not([data-tela=sexta]) { padding-top: 18px !important; } }
 @keyframes pula { 40% { transform: scale(1.25) translateY(-2px); } }
 @media (min-width: 900px) {
   #app { display: grid; grid-template-columns: 236px 1fr; }
@@ -101,7 +102,7 @@ button.placa { transition: transform .15s, border-color .15s; } button.placa:hov
 @media (max-width: 420px) { .li { flex-wrap: wrap; } .li > div { flex-basis: calc(100% - 110px); } .li .btn { margin-left: auto; } }
 .vazio { text-align: center; } .sug { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .chip-s { padding: 9px 14px; min-height: 40px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 13.5px; color: var(--tx); transition: border-color .15s, transform .12s; } .chip-s:hover { border-color: var(--acc); } .chip-s:active { transform: scale(.97); }
-.msg { scroll-margin-bottom: calc(168px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: flex-end; max-width: 100%; animation: entra .3s cubic-bezier(.2, 1, .4, 1); }
+.msg { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: flex-end; max-width: 100%; animation: entra .3s cubic-bezier(.2, 1, .4, 1); }
 .msg .b { padding: 10px 14px; border-radius: var(--r2); max-width: min(560px, 86%); overflow-wrap: anywhere; }
 .msg.eu { justify-content: flex-end; } .msg.eu .b { background: var(--acc); color: #fff; border-bottom-right-radius: 6px; }
 .msg.sx .b { background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
@@ -136,7 +137,7 @@ button.placa { transition: transform .15s, border-color .15s; } button.placa:hov
 .carregando { display: grid; place-items: center; gap: 10px; padding: 60px 0; } .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line2); border-top-color: var(--acc); animation: gira .8s linear infinite; }
 
 /* barra de escrever */
-.barra { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); display: flex; gap: 8px; padding: 8px; border-radius: var(--r3); background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); }
+.barra { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 8px; padding: 8px; border-radius: var(--r3); background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); }
 @media (min-width: 900px) { .barra { bottom: 18px; } }
 .barra input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; padding: 0 10px; font-size: 15px; }
 
