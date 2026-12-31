@@ -9,6 +9,7 @@ import { lerFolga, frasesAviso, diaTxt, parteTxt } from './folga.js?v=1';
 import { figurinha } from './figurinhas.js?v=1';
 import { confere, suspeitas, semNome, MOTIVO } from './revisao.js?v=1';
 import * as TERMOS from '../../kit/termos/termos.js?v=1';
+import { registraAcesso } from '../../kit/acesso/acesso.js?v=1';
 
 // ======================================================= ÍCONES
 const I = (p, f = 0) => `<svg viewBox="0 0 24 24" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${p}</svg>`;
@@ -311,6 +312,7 @@ function iniciarApp() {
   { const ir = new URLSearchParams(location.search).get('ir'); if (['balcao', 'agenda', 'caixa', 'clientes', 'zap', ...(ehBarbeiro() ? ['meu'] : [])].includes(ir)) S.view = ir; }
   unsubs.bar = DB.listenBar(b => { if (!b) return; const nova = !S.bar; S.bar = b; marcaFechados(); pronto('bar'); if (nova) carregarLicenca(); }); // o prazo do teste conta do dia em que a barbearia nasceu: só dá para conferir com ela carregada
   carregarLicenca(); setInterval(carregarLicenca, 30 * 60e3);
+  if (DB.modo === 'firebase') registraAcesso({ sistema: 'barbearia', token: () => DB.token() }); // Marco Civil, art. 15
   if (DB.modo === 'firebase') window.HRLoja?.lendo(() => NECESSARIOS.every(x => S.prontos.has(x)));
   const L = (col, key, f) => { unsubs[key] = DB.listen(col, arr => { S[key] = arr; pronto(key); }, f); };
   unsubs.barbeiros = DB.listen('barbeiros', arr => { S.barbCru = arr; juntaComis(); marcaFechados(); pronto('barbeiros'); });
