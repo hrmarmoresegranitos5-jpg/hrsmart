@@ -36,7 +36,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors }); if (req.method !== 'POST') return res({ erro: 'só POST' }, 405);
     try {
       const rota = new URL(req.url).pathname, robo = rota.startsWith('/robo/'); if (!robo && !ORIGENS.includes(org)) ruim(403, 'origem');
-      if (+req.headers.get('content-length') > (robo ? 6e6 : 2e4)) ruim(413, 'grande demais'); const b = await req.json().catch(() => ruim(400, 'pedido estragado')); if (!b || typeof b !== 'object') ruim(400, 'pedido estragado');
+      if (+req.headers.get('content-length') > (robo ? 11e6 : 2e4)) ruim(413, 'grande demais'); const b = await req.json().catch(() => ruim(400, 'pedido estragado')); if (!b || typeof b !== 'object') ruim(400, 'pedido estragado');
       if (b.id !== undefined && !/^m[a-z0-9]{10,20}$/.test(b.id)) ruim(400, 'id');
       if (robo) await doGitHub(req, b.id); else if (rota === '/entrar') { await adminHR(b.idToken); delete b.idToken; }
       const x = await env.OBRA.get(env.OBRA.idFromName('hr')).fetch('https://obra' + rota, { method: 'POST', body: JSON.stringify(b) }); return res(await x.json(), x.status);
@@ -64,7 +64,7 @@ export class Obra {
     for (const [k, v] of await this.b.list({ prefix: 's:' })) if (v < Date.now()) await this.b.delete(k); for (const k of (await this.b.list({ prefix: 'd:' })).keys()) if (k !== this.hoje()) await this.b.delete(k);
   }
   hoje = () => 'd:' + new Date(Date.now() - 3 * HORA).toISOString().slice(0, 10);
-  async tiraPrints(m) { for (let i = 0; i < (m.prints || []).length; i++) await this.b.delete(`p:${m.id}:${i}`); if (m.prints?.length) { m.prints = []; await this.b.put('m:' + m.id, m); } }
+  async tiraPrints(m) { for (let i = 0; i < (m.prints || []).length; i++) { await this.b.delete(`p:${m.id}:${i}`); await this.b.delete(`a:${m.id}:${i}`); } if (m.prints?.length) { m.prints = []; m.antes = []; await this.b.put('m:' + m.id, m); } }
   async conta() { const k = this.hoje(), n = await this.b.get(k) || 0; if (n >= LIM.dia) ruim(429, `Já foram ${LIM.dia} pedidos hoje. Continue amanhã`); return () => this.b.put(k, n + 1); }
   recado = (m, tx) => JSON.stringify({ id: m.id, ramo: 'pedido/' + m.id, sistema: m.sis, rodada: m.rod, pedido: tx, ...(m.rod > 1 ? { antes: m.falas.slice(0, -1) } : {}) });
 
@@ -80,7 +80,7 @@ export class Obra {
       const mais = await this.conta(), m = { id: b.id, sis: b.sis, est: 'enviado', passo: '', em: Date.now(), pedido: Date.now(), rod: 1, falas: [tx], prints: [], resumo: '', arvore: '' }; m.tarefa = await this.chama('PEDIDO\n' + this.recado(m, tx)); await this.salva(m); await mais(); return this.fora(m);
     }
     const m = await pega();
-    if (r === '/print') { const p = Number.isInteger(b.i) && await this.b.get(`p:${m.id}:${b.i}`); return p ? { d: p } : ruim(404, 'sem print'); }
+    if (r === '/print') { const p = Number.isInteger(b.i) && await this.b.get(`${b.antes ? 'a' : 'p'}:${m.id}:${b.i}`); return p ? { d: p } : ruim(404, 'sem print'); }
     if (r === '/ajustar') {
       if (b.rod !== m.rod) return this.fora(m); if (!['pronto', 'falhou'].includes(m.est) && !this.fora(m).atrasou) ruim(409, 'Espere ficar pronto para ajustar'); const tx = limpo(b.texto, LIM.texto); if (tx.length < 4) ruim(400, 'Diga o que ajustar'); if (PROIBIDO.test(tx)) ruim(400, 'Senha, documento e cartão não vão no pedido');
       const mais = await this.conta(), n = { ...m, rod: m.rod + 1, falas: [...m.falas, tx].slice(-8) }; n.tarefa = await this.chama('PEDIDO\n' + this.recado(n, tx)); Object.assign(m, n, { est: 'enviado', pedido: Date.now(), passos: [], arquivos: [], codigo: [], conta: [0, 0], porArq: [], passo: '', arvore: '', erro: '' }); await this.salva(m); await mais(); return this.fora(m);
@@ -101,7 +101,7 @@ export class Obra {
       if (m.est === 'publicando' && arv === m.arvore) { m.espera = Date.now(); await this.b.put('m:' + m.id, m); return { est: m.est }; }   // voltou só para publicar o que ele já aprovou
       const est = ['fazendo', 'pronto', 'falhou'].includes(b.estado) ? b.estado : ruim(400, 'estado'); if (est === 'pronto' && !arv) ruim(400, 'arvore');
       Object.assign(m, { est, codigo: (Array.isArray(b.codigo) ? b.codigo : []).slice(0, 90).filter(l => Array.isArray(l) && (l[2] === '+' || l[2] === '-')).map(l => [limpo(l[0], 80), Number(l[1]) || 0, l[2], String(l[3] ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, 160)]), conta: [0, 1].map(i => Math.max(0, Math.min(99999, Math.trunc(Number(b.conta?.[i])) || 0))), porArq: (Array.isArray(b.porArq) ? b.porArq : []).slice(0, 12).filter(Array.isArray).map(l => [limpo(l[0], 80), ...[1, 2].map(i => Math.max(0, Math.min(99999, Math.trunc(Number(l[i])) || 0)))]), passos: (Array.isArray(b.passos) ? b.passos : []).slice(-12).map(p => ({ t: limpo(p?.t, 120), em: Math.min(Number(p?.em) || Date.now(), Date.now()) })).filter(p => p.t), sinal: Date.now(), passo: limpo(b.passo, 120), resumo: limpo(b.resumo, 500), onde: limpo(b.onde, 200), conferido: limpo(b.conferido, 300), falta: limpo(b.falta, 300), arquivos: (Array.isArray(b.arquivos) ? b.arquivos : []).slice(0, 40).map(a => limpo(a, 120)), erro: est === 'falhou' ? limpo(b.erro, 300) || 'Não deu certo' : '', arvore: est === 'pronto' ? arv : '' });
-      if (est === 'pronto') { await this.tiraPrints(m); const l = (Array.isArray(b.prints) ? b.prints : []).filter(p => typeof p?.d === 'string' && /^[A-Za-z0-9+/]+=*$/.test(p.d) && p.d.length <= LIM.print * 4 / 3).slice(0, LIM.prints); for (const [i, p] of l.entries()) await this.b.put(`p:${m.id}:${i}`, p.d); m.prints = l.map(p => limpo(p.leg, 80)); if (!l.length) Object.assign(m, { est: 'falhou', erro: 'Veio sem o print da tela', arvore: '' }); m.espera = Date.now(); }
+      if (est === 'pronto') { await this.tiraPrints(m); const l = (Array.isArray(b.prints) ? b.prints : []).filter(p => typeof p?.d === 'string' && /^[A-Za-z0-9+/]+=*$/.test(p.d) && p.d.length <= LIM.print * 4 / 3).slice(0, LIM.prints); const serve = d => typeof d === 'string' && /^[A-Za-z0-9+/]+=*$/.test(d) && d.length <= LIM.print * 4 / 3; for (const [i, p] of l.entries()) { await this.b.put(`p:${m.id}:${i}`, p.d); if (serve(p.antes)) await this.b.put(`a:${m.id}:${i}`, p.antes); } m.antes = l.map(p => serve(p.antes) ? 1 : 0); m.prints = l.map(p => limpo(p.leg, 80)); if (!l.length) Object.assign(m, { est: 'falhou', erro: 'Veio sem o print da tela', arvore: '' }); m.espera = Date.now(); }
       await this.salva(m); return { est: m.est };
     }
     if (r === 'espera') { m.espera = Date.now(); await this.b.put('m:' + m.id, m); return { est: m.est === 'publicando' && arv && arv !== m.arvore ? 'velha' : m.est }; }
