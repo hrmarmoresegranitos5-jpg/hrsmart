@@ -386,6 +386,12 @@ export default {
         const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'aviso', titulo: MU_EST[est][0], texto: `${MU_SIS[b.sis]}\n${MU_EST[est][1]}`, ttl: 86400, tag: 'mud-' + id, url: './#mudanca' });
         if (n) await env.AVISOS.put(k, '1', { expirationTtl: 7 * 86400 }); return res({ ok: true, enviados: n });
       }
+      // O cliente respondeu na página Funções novas: confere que o login dele lê o pedido e avisa o Hangel. O texto é montado aqui.
+      if (rota === '/hr/cliente') {
+        const id = String(b.ped || ''); if (!/^p[a-z0-9]{8,30}$/.test(id) || !b.idToken || String(b.idToken).length > 5000) return res({ erro: 'pedido' }, 400); const k = 'hc:' + id; if (await env.AVISOS.get(k)) return res({ ok: true, repetido: true });
+        const d = await fetch(`${FS}/hrsm_pedidos/${id}`, { headers: { Authorization: 'Bearer ' + b.idToken } }); if (!d.ok) return res({ erro: 'pedido não encontrado' }, 404); const f = (await d.json()).fields || {}; if (f.tipo?.stringValue === 'teste' || f.sistema?.stringValue === 'pedidocerto') return res({ erro: 'pedido' }, 403);
+        const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'pedido', ttl: 3 * 86400, titulo: 'Cliente', texto: `${(f.loja?.stringValue || 'Cliente').slice(0, 60)}\nRespondeu sobre a mudança. Toque para ver.`, tag: 'hc-' + id, url: './#mudanca' }); if (n) await env.AVISOS.put(k, '1', { expirationTtl: 300 }); return res({ ok: true, enviados: n });
+      }
       // Teste do provedor começou: quem confirma é o servidor dele, com o login da própria pessoa; nada do que chega aqui é usado direto
       if (rota === '/hr/provedor') {
         const t = String(b.idToken || ''); if (!t || t.length > 5000) return res({ erro: 'login' }, 401);

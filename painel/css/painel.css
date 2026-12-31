@@ -384,3 +384,4 @@ html, body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-se
 /* modo apresentação */
 .ap-fx { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; padding: 8px 8px 8px 16px; border: 1px solid var(--line); border-radius: 16px; } .ap-fx small { margin-left: 8px; color: var(--tx2); } .ap-fx .btn { min-height: 44px; }
 @media (max-width: 899px) { .topo .btn.so-nb { display: none; } }
+.ped-cli .ped-i{display:block}.ped-cli .ped-b{justify-content:flex-start;margin-top:10px}

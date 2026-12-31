@@ -13,7 +13,7 @@ import { criarSigilo, AVISO_SIGILO } from './sigilo.js?v=1';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=4';
 import { criarOuvido } from './ouvido.js?v=2';
-import { obras } from './obra.js?v=3';
+import { obras } from './obra.js?v=4';
 import { cara } from './cara.js?v=2';
 import { proposta } from './proposta.js?v=1';
 import { visitas } from './visita.js?v=5';
@@ -853,7 +853,7 @@ const ACT = {
   sair: () => DB.logout(),
 };
 Object.assign(ACT, VIS.ACT, OB.ACT, CARA.ACT, PROP.ACT);
-if (NO_PAINEL) addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const p = e.data?.painel; if (p?.visita !== undefined) VIS.abrir(p.visita); if (p?.mudanca) OB.abreUltima(); if (p?.acorda && ouv.ligado && !ouv.rodando) { ouv.acordar(); setTimeout(() => estado(S.estado), 250); } });
+if (NO_PAINEL) addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const p = e.data?.painel; if (p?.visita !== undefined) VIS.abrir(p.visita); if (p?.mudanca) OB.abreUltima(); if (p?.fazer) OB.doCliente(p.fazer); if (p?.acorda && ouv.ligado && !ouv.rodando) { ouv.acordar(); setTimeout(() => estado(S.estado), 250); } });
 if (/#visita/.test(location.hash)) S.view = 'visita';
 const IN = { soMinha: el => { NATIVO.soMinhaVoz(el.checked); toast(el.checked ? 'Só a sua voz' : 'Qualquer voz', 'ok'); }, ouvir: el => el.checked ? ouvirLigar() : ouvirDesligar(), voz: el => { ls.set(K.voz, el.value); ls.set(K.vozIA, 'aparelho'); render(); falar('Assim fica a voz do aparelho.'); }, central: el => { ls.set(K.central, el.checked ? '1' : '0'); falar('Às ordens, chefe. É assim que eu vou falar com você.'); }, vozIA: el => { ls.set(K.vozIA, el.value); falar('Às ordens, chefe. É assim que eu vou falar com você.'); } };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'FORM') return; if (el.tagName === 'A') return; e.preventDefault(); const a = ACT[el.dataset.act]; if (!a || el.disabled) return; const r = a(el, e); window.HRBotao?.espera(el, r); });

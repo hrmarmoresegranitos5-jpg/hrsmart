@@ -7,7 +7,7 @@ import { vender } from './vender.js?v=6';
 import { erros } from './erros.js?v=2';
 import { conversas } from './conversas.js?v=9';
 import { cerebro } from './cerebro.js?v=6';
-import { sextaNoPainel } from './sexta.js?v=5';
+import { sextaNoPainel } from './sexta.js?v=6';
 import { regras, FORMAS, mesNome, mesAdd, SISTEMAS, SUG, deGraca } from './regras.js?v=1';
 // Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
 const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s), horaDe = s => String(s || '').length > 10 ? `${pad(new Date(s).getHours())}:${pad(new Date(s).getMinutes())}` : '';
@@ -96,13 +96,15 @@ function avisarPedido(x) {
   try { if ('Notification' in window && Notification.permission === 'granted') navigator.serviceWorker?.getRegistration().then(r => r ? r.showNotification('Pedido de cliente', { body: t + '\n' + (x.texto || ''), tag: 'ped-' + x.id, icon: '../kit/marca/hr-icone-192.png', badge: '../kit/aviso/icones/selo-pedido.png' }) : new Notification('HR Smart · pedido de cliente', { body: t })); } catch { }
   try { navigator.vibrate?.([80, 60, 80]); } catch { }
 }
+// sistemas que mudam pelo Sexta-feira e já têm a página Funções novas (kit/novas)
+const mandavel = x => ['padaria', 'mercadinho'].includes(x.sistema);
 function blocoPedidos() {
   const l = (S.peds || []).filter(x => x.status === 'novo' && x.tipo !== 'teste').sort((a, b) => (b.em || '').localeCompare(a.em || ''));
   if (!l.length) return '';
   return `<section class="card ped-cli"><div class="ped-cab"><h2>${I.bell} Pedidos dos clientes <i class="ped-n">${l.length}</i></h2></div>
     ${l.map(x => `<div class="ped-i"><div><b>${esc(x.loja || x.bid)}</b> <small class="mut">${esc(x.sistema || '')} · ${esc(x.em ? dataCurta(diaDe(x.em)) : '')} ${esc(horaDe(x.em))}</small>
       <p><i class="chip">${esc(TIPO_PED[x.tipo] || 'Pedido')}</i> ${esc(x.texto || '')}</p><small class="mut">${esc(x.nome || '')}${x.email ? ' · ' + esc(x.email) : ''}</small>${tiraPed(x.id)}</div>
-      <div class="ped-b"><button class="btn sm pri" data-act="pedCopia" data-id="${x.id}">${I.copy}Copiar o pedido</button>${x.fazendo ? '<i class="chip hoje">Fazendo</i>' : `<button class="btn sm" data-act="pedFaz" data-id="${x.id}">Estou fazendo</button>`}${x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi! Aqui é da HR Smart. Recebi seu pedido no sistema: "${x.texto || ''}". `)}">${I.wa}Responder</a>` : ''}<button class="btn sm ok" data-act="pedOk" data-id="${x.id}">Resolvido</button></div></div>`).join('')}</section>`;
+      <div class="ped-b">${mandavel(x) && !x.fazendo ? `<button class="btn sm pri" data-act="pedManda" data-id="${x.id}">Mandar fazer</button>` : ''}<button class="btn sm ${mandavel(x) && !x.fazendo ? '' : 'pri'}" data-act="pedCopia" data-id="${x.id}">${I.copy}Copiar o pedido</button>${x.fazendo ? '<i class="chip hoje">Fazendo</i>' : `<button class="btn sm" data-act="pedFaz" data-id="${x.id}">Estou fazendo</button>`}${x.whatsapp ? `<a class="btn sm" target="_blank" rel="noopener" href="${waLink(x.whatsapp, `Oi! Aqui é da HR Smart. Recebi seu pedido no sistema: "${x.texto || ''}". `)}">${I.wa}Responder</a>` : ''}<button class="btn sm ok" data-act="pedOk" data-id="${x.id}">Resolvido</button></div></div>`).join('')}</section>`;
 }
 // O que o painel faz sozinho (gerar mensalidade, acertar licença, encerrar teste) parte sempre do que está na nuvem agora.
 // Com a cópia do aparelho, que pode estar velha, uma cobrança já paga em outro lugar seria gravada por cima.
@@ -366,7 +368,7 @@ function abrirCob(id) {
 
 // ======================================================= AÇÕES
 const ACT = {}, IN = {};
-ACT.apEntra = async () => { try { const o = await import('../../sexta/js/obra.js?v=3'); o.comecaApresentacao(); await Promise.race([o.abreSessao(DB), new Promise(r => setTimeout(r, 4000))]); } catch (e) { console.warn('mudanças', e.message); } try { localStorage.setItem('hr_apresenta', '1'); } catch { } if (localStorage.getItem('hr_apresenta') !== '1') return toast('Este navegador não deixou ligar', 'erro'); location.replace(location.pathname + '?demo'); };
+ACT.apEntra = async () => { try { const o = await import('../../sexta/js/obra.js?v=4'); o.comecaApresentacao(); await Promise.race([o.abreSessao(DB), new Promise(r => setTimeout(r, 4000))]); } catch (e) { console.warn('mudanças', e.message); } try { localStorage.setItem('hr_apresenta', '1'); } catch { } if (localStorage.getItem('hr_apresenta') !== '1') return toast('Este navegador não deixou ligar', 'erro'); location.replace(location.pathname + '?demo'); };
 ACT.apSair = () => sheet(`${shTop('Sair da apresentação?', 'Os dados dos seus clientes voltam para a tela')}<div class="sh-foot col"><button class="btn pri" data-act="fechar">Continuar apresentando</button><button class="btn" data-act="apSaiJa">Sair e abrir o painel real</button></div>`);
 ACT.apSaiJa = () => { localStorage.removeItem('hr_apresenta'); location.replace(location.pathname); };
 ACT.entrar = async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
@@ -1150,10 +1152,11 @@ async function fotoPed(e) { return FT[e.id] = FT[e.id] || DB.query(`/envios/${e.
 const pintaFotos = () => document.querySelectorAll('img[data-ft]:not([src])').forEach(i => { const e = (S.envios || []).find(x => x.id === i.dataset.ft); if (e) fotoPed(e).then(u => { i.src = u; }).catch(() => { i.alt = 'Não abriu'; }); });
 const tiraPed = id => { const l = fotosPed(id); if (!l.length) return ''; setTimeout(pintaFotos, 30); return `<div class="ped-ft">${l.map((e, i) => `<button data-act="pedAbrir" data-id="${id}"><img data-ft="${e.id}" alt="Foto ${i + 1}"><small>${esc(e.desc || 'Sem legenda')}</small></button>`).join('')}</div>`; };
 ACT.visita = el => { if (sheetAberto()) fechar(); S.sexta?.visita(el.dataset.id || ''); };
+ACT.pedManda = el => { const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; if (sheetAberto()) fechar(); S.sexta?.fazer({ ped: x.id, sis: x.sistema, loja: x.loja || x.bid, fotos: fotosPed(x.id).length, texto: [x.texto, ...fotosPed(x.id).filter(e => e.desc && !(x.texto || '').includes(e.desc)).map(e => e.desc)].filter(Boolean).join('\n') }); };
 ACT.pedAbrir = el => {
   const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; const l = fotosPed(x.id);
   sheet(`${shTop(esc(x.loja || x.bid), `${TIPO_PED[x.tipo] || 'Pedido'} · ${dataCurta(diaDe(x.em))} ${new Date(x.em).toTimeString().slice(0, 5)}`)}<p class="ped-tx">${esc(x.texto || '')}</p>${l.map((e, i) => `<figure class="ped-g"><img data-ft="${e.id}" alt="Foto ${i + 1}"><figcaption><b>${i + 1}</b> ${esc(e.desc || 'Sem legenda')}</figcaption></figure>`).join('')}
-    <div class="sh-foot col"><button class="btn pri" data-act="pedCopia" data-id="${x.id}">${I.copy}Copiar o pedido</button><button class="btn ok" data-act="pedOk" data-id="${x.id}">Já fiz: avisar o cliente</button></div>`); pintaFotos();
+    <div class="sh-foot col">${mandavel(x) && !x.fazendo ? `<button class="btn pri" data-act="pedManda" data-id="${x.id}">Mandar fazer</button>` : ''}<button class="btn ${mandavel(x) && !x.fazendo ? '' : 'pri'}" data-act="pedCopia" data-id="${x.id}">${I.copy}Copiar o pedido</button><button class="btn ok" data-act="pedOk" data-id="${x.id}">Já fiz: avisar o cliente</button></div>`); pintaFotos();
 };
 ACT.pedFaz = async el => { el.disabled = true; try { await DB.set('/hrsm_pedidos', el.dataset.id, { fazendo: new Date().toISOString() }, true); toast('O cliente vai ver que você está fazendo', 'ok'); } catch (e) { toast('Não salvou: ' + (e.code || e.message), 'erro'); } };
 // Tudo pronto pra mandar: cada foto vira uma imagem com a legenda embaixo, e o texto do pedido vai junto
@@ -1295,6 +1298,7 @@ async function demo() {
     .forEach(([id, nome, cidade, logo, cri]) => o.push({ op: 'set', col: '/barbearias', id, data: { nome, cidade, logo, criadoEm: cri + 'T10:00:00.000Z' } }));
   o.push({ op: 'set', col: '/hrsm_clientes', id: 'studio', data: { bid: 'studio-ana' }, merge: true });
   o.push({ op: 'set', col: '/hrsm_pedidos', id: 'ped_exemplo', data: { bid: 'barbearia-modelo', loja: 'Barbearia Modelo', sistema: 'barbearia', tipo: 'desligar', texto: 'Quero esconder o fiado, aqui ninguém compra fiado.', nome: 'Dono', whatsapp: '5574999887766', status: 'novo', em: new Date().toISOString() } });
+  o.push({ op: 'set', col: '/hrsm_pedidos', id: 'pedidopadariaexemplo', data: { bid: 'padaria-exemplo', loja: 'Padaria Modelo', sistema: 'padaria', tipo: 'funcao', texto: 'Queria os botões de vender maiores, minha mãe não enxerga bem.', nome: 'Dona', whatsapp: '5574999887755', status: 'novo', em: new Date().toISOString() } });
   o.push({ op: 'set', col: '/hrsm_pedidos', id: 'p00000000000000000000000000a1', data: { tipo: 'teste', sistema: 'pedidocerto', bid: '', loja: 'Lanche da Praça', nome: 'Rita', whatsapp: '5574999990011', cidade: 'Remanso', email: '', ramo: '', texto: 'Quer testar grátis.', status: 'novo', em: ag } });
   o.push({ op: 'set', col: '/hrsm_pedidos', id: 'p00000000000000000000000000a2', data: { tipo: 'teste', sistema: 'padaria', bid: '', loja: 'Padaria Exemplo', nome: 'João', whatsapp: '5574999990022', cidade: 'Casa Nova', email: 'joao@exemplo.com', ramo: '', texto: 'Quer testar grátis.', status: 'novo', em: ag } });
   o.push({ op: 'set', col: '/hrsm_pedidos', id: 'p00000000000000000000000000a3', data: { tipo: 'teste', sistema: 'pedidocerto', bid: '', loja: 'Pastel Modelo', nome: 'Leo', whatsapp: '5574999990033', cidade: 'Pilão Arcado', email: '', ramo: '', texto: 'Quer testar grátis.', status: 'liberado', ate: addDays(H, 4), valorMes: 79, em: ag } });

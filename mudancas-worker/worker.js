@@ -11,6 +11,12 @@ const PROIBIDO = /\b(senha|pin|cvv|cpf|token)\b.{0,30}?\b(?=\S*\d)\S{4,}|\b\d{3}
 const limpo = (x, n) => String(x ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n), ruim = (s, m) => { throw [s, m]; };
 const hash = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
+// o cliente: só vê a mudança ligada a um pedido que o login dele consegue ler no banco. Quem decide é a regra do Firestore, não este servidor
+async function doCliente(idToken, ped) {
+  if (typeof idToken !== 'string' || !idToken || idToken.length > 5000) ruim(401, 'sem login'); if (!/^p[a-z0-9]{8,30}$/.test(ped || '')) ruim(400, 'pedido');
+  const u = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) }); if (!(await u.json()).users?.[0]?.email) ruim(401, 'login inválido');
+  const d = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJETO}/databases/(default)/documents/hrsm_pedidos/${ped}`, { headers: { Authorization: 'Bearer ' + idToken } }); if (!d.ok) ruim(403, 'pedido de outra loja'); const f = (await d.json()).fields || {}; if (['pedidocerto', ''].includes(f.sistema?.stringValue || '') || f.tipo?.stringValue === 'teste') ruim(403, 'pedido');
+}
 async function adminHR(idToken) {   // só quem está em hrsm/config.admins (as regras do Firestore só deixam o admin ler)
   if (!idToken || typeof idToken !== 'string' || idToken.length > 5000) ruim(401, 'sem login');
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) }), u = (await r.json()).users?.[0], email = u?.email?.toLowerCase(); if (!email) ruim(401, 'login inválido');
@@ -32,13 +38,13 @@ async function doGitHub(req, id) {
 
 export default {
   async fetch(req, env) {
-    const org = req.headers.get('Origin') || '', cors = { 'Access-Control-Allow-Origin': ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type,authorization', 'Vary': 'Origin', 'Cache-Control': 'no-store' }, res = (o, s = 200) => Response.json(o, { status: s, headers: cors });
+    const org = req.headers.get('Origin') || '', cors = { 'Access-Control-Allow-Origin': new URL(req.url).pathname.startsWith('/cliente/') ? '*' : ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type,authorization', 'Vary': 'Origin', 'Cache-Control': 'no-store' }, res = (o, s = 200) => Response.json(o, { status: s, headers: cors });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors }); if (req.method !== 'POST') return res({ erro: 'só POST' }, 405);
     try {
-      const rota = new URL(req.url).pathname, robo = rota.startsWith('/robo/'); if (!robo && !ORIGENS.includes(org)) ruim(403, 'origem');
+      const rota = new URL(req.url).pathname, robo = rota.startsWith('/robo/'), cli = rota.startsWith('/cliente/'); if (cli) cors['Access-Control-Allow-Origin'] = '*'; if (!robo && !cli && !ORIGENS.includes(org)) ruim(403, 'origem');
       if (+req.headers.get('content-length') > (robo ? 11e6 : 2e4)) ruim(413, 'grande demais'); const b = await req.json().catch(() => ruim(400, 'pedido estragado')); if (!b || typeof b !== 'object') ruim(400, 'pedido estragado');
       if (b.id !== undefined && !/^m[a-z0-9]{10,20}$/.test(b.id)) ruim(400, 'id');
-      if (robo) await doGitHub(req, b.id); else if (rota === '/entrar') { await adminHR(b.idToken); delete b.idToken; }
+      if (robo) await doGitHub(req, b.id); else if (cli) { await doCliente(b.idToken, b.ped); delete b.idToken; } else if (rota === '/entrar') { await adminHR(b.idToken); delete b.idToken; }
       const x = await env.OBRA.get(env.OBRA.idFromName('hr')).fetch('https://obra' + rota, { method: 'POST', body: JSON.stringify(b) }); return res(await x.json(), x.status);
     } catch (e) { if (Array.isArray(e)) return res({ erro: e[1] }, e[0]); console.log('erro', e?.message || e); return res({ erro: 'falhou agora' }, 500); }
   },
@@ -60,7 +66,7 @@ export class Obra {
     return (await r.json().catch(() => ({}))).claude_code_session_url || '';
   }
   async limpa() {   // o que terminou some em 30 dias; o print, em 7
-    for (const m of await this.todos()) { const d = Date.now() - m.mexeu; if (ABERTO.includes(m.est) ? d > 30 * DIA : d > 7 * DIA) await this.tiraPrints(m); if (d > 30 * DIA) await this.b.delete('m:' + m.id); }
+    for (const m of await this.todos()) { const d = Date.now() - m.mexeu; if (ABERTO.includes(m.est) ? d > 30 * DIA : d > 7 * DIA) await this.tiraPrints(m); if (d > 30 * DIA) { await this.b.delete('m:' + m.id); if (m.ped) await this.b.delete('c:' + m.ped); } }
     for (const [k, v] of await this.b.list({ prefix: 's:' })) if (v < Date.now()) await this.b.delete(k); for (const k of (await this.b.list({ prefix: 'd:' })).keys()) if (k !== this.hoje()) await this.b.delete(k);
   }
   hoje = () => 'd:' + new Date(Date.now() - 3 * HORA).toISOString().slice(0, 10);
@@ -70,27 +76,35 @@ export class Obra {
 
   async rota(r, b) {
     if (r === '/entrar') { const s = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join(''), ate = Date.now() + 12 * HORA; await this.b.put('s:' + await hash(s), ate); await this.limpa(); return { sessao: s, ate, ligado: !!(this.env.ROTINA_URL && this.env.ROTINA_CHAVE) }; }
-    if (r.startsWith('/robo/')) return this.robo(r.slice(6), b);
+    if (r.startsWith('/cliente/')) return this.cliente(r.slice(9), b); if (r.startsWith('/robo/')) return this.robo(r.slice(6), b);
     await this.sessao(b.sessao); const pega = async () => await this.b.get('m:' + b.id) || ruim(404, 'Não achei essa mudança');
     if (r === '/lista') return { l: (await this.todos()).sort((a, c) => c.em - a.em).slice(0, 30).map(this.fora), ligado: !!(this.env.ROTINA_URL && this.env.ROTINA_CHAVE) };
     if (r === '/novo') {
       const ja = b.id && await this.b.get('m:' + b.id); if (ja) return this.fora(ja);   // o mesmo toque mandado de novo não abre outra
-      const tx = limpo(b.texto, LIM.texto); if (!b.id) ruim(400, 'id'); if (!Object.hasOwn(SISTEMAS, b.sis)) ruim(400, 'Esse sistema ainda não muda por aqui'); if (tx.length < 8) ruim(400, 'Explique um pouco mais'); if (PROIBIDO.test(tx)) ruim(400, 'Senha, documento e cartão não vão no pedido');
+      const tx = limpo(b.texto, LIM.texto), ped = /^p[a-z0-9]{8,30}$/.test(b.ped || '') ? b.ped : ''; if (!b.id) ruim(400, 'id'); if (ped) { const v = await this.b.get('m:' + await this.b.get('c:' + ped)); if (v && ABERTO.includes(v.est)) ruim(409, 'Esse pedido já está sendo feito'); } if (!Object.hasOwn(SISTEMAS, b.sis)) ruim(400, 'Esse sistema ainda não muda por aqui'); if (tx.length < 8) ruim(400, 'Explique um pouco mais'); if (PROIBIDO.test(tx)) ruim(400, 'Senha, documento e cartão não vão no pedido');
       const ab = (await this.todos()).filter(m => ABERTO.includes(m.est)); if (ab.length >= LIM.abertos) ruim(409, `Já tem ${LIM.abertos} mudanças abertas. Publique ou desista de uma`);
-      const mais = await this.conta(), m = { id: b.id, sis: b.sis, est: 'enviado', passo: '', em: Date.now(), pedido: Date.now(), rod: 1, falas: [tx], prints: [], resumo: '', arvore: '' }; m.tarefa = await this.chama('PEDIDO\n' + this.recado(m, tx)); await this.salva(m); await mais(); return this.fora(m);
+      const mais = await this.conta(), m = { id: b.id, sis: b.sis, est: 'enviado', passo: '', em: Date.now(), pedido: Date.now(), rod: 1, falas: [tx], prints: [], resumo: '', arvore: '', ...(ped ? { ped } : {}) }; m.tarefa = await this.chama('PEDIDO\n' + this.recado(m, tx)); await this.salva(m); if (ped) await this.b.put('c:' + ped, m.id); await mais(); return this.fora(m);
     }
     const m = await pega();
     if (r === '/print') { const p = Number.isInteger(b.i) && await this.b.get(`${b.antes ? 'a' : 'p'}:${m.id}:${b.i}`); return p ? { d: p } : ruim(404, 'sem print'); }
     if (r === '/ajustar') {
       if (b.rod !== m.rod) return this.fora(m); if (!['pronto', 'falhou'].includes(m.est) && !this.fora(m).atrasou) ruim(409, 'Espere ficar pronto para ajustar'); const tx = limpo(b.texto, LIM.texto); if (tx.length < 4) ruim(400, 'Diga o que ajustar'); if (PROIBIDO.test(tx)) ruim(400, 'Senha, documento e cartão não vão no pedido');
-      const mais = await this.conta(), n = { ...m, rod: m.rod + 1, falas: [...m.falas, tx].slice(-8) }; n.tarefa = await this.chama('PEDIDO\n' + this.recado(n, tx)); Object.assign(m, n, { est: 'enviado', pedido: Date.now(), passos: [], arquivos: [], codigo: [], conta: [0, 0], porArq: [], passo: '', arvore: '', erro: '' }); await this.salva(m); await mais(); return this.fora(m);
+      const mais = await this.conta(), n = { ...m, rod: m.rod + 1, falas: [...m.falas, tx].slice(-8) }; n.tarefa = await this.chama('PEDIDO\n' + this.recado(n, tx)); Object.assign(m, n, { est: 'enviado', apro: null, pedido: Date.now(), passos: [], arquivos: [], codigo: [], conta: [0, 0], porArq: [], passo: '', arvore: '', erro: '' }); await this.salva(m); await mais(); return this.fora(m);
     }
     if (r === '/publicar') {
       if (m.est === 'publicado' || m.est === 'publicando' && !this.presa(m)) return this.fora(m); if (m.est !== 'pronto' && !this.presa(m)) ruim(409, 'Ainda não está pronta'); if (!m.arvore || b.arvore !== m.arvore) ruim(409, 'A mudança foi atualizada. Veja o print de novo');
       if (Date.now() - (m.espera || 0) > 6e4) await this.chama('ACORDAR\n' + JSON.stringify({ id: m.id, ramo: 'pedido/' + m.id }));   // o robô já parou de esperar: um envio vazio chama ele de volta
       m.est = 'publicando'; m.passo = ''; await this.salva(m); return this.fora(m);
     }
-    if (r === '/desistir') { if (['publicando', 'publicado'].includes(m.est)) ruim(409, 'Essa já foi para publicar'); m.est = 'desistiu'; m.codigo = []; await this.tiraPrints(m); await this.salva(m); return this.fora(m); }
+    if (r === '/desistir') { if (['publicando', 'publicado'].includes(m.est)) ruim(409, 'Essa já foi para publicar'); m.est = 'desistiu'; m.codigo = []; if (m.ped) await this.b.delete('c:' + m.ped); await this.tiraPrints(m); await this.salva(m); return this.fora(m); }
+    ruim(404, 'rota');
+  }
+  // ---- cliente, pela página Funções novas: vê o que ficou pronto e responde. Erro interno, texto enviado e endereço da tarefa nunca saem daqui ----
+  async cliente(r, b) {
+    const id = await this.b.get('c:' + b.ped), m = id && await this.b.get('m:' + id); if (!m) return r === 'ver' ? { est: 'fazendo' } : ruim(404, 'Ainda não está pronta'); const est = ['pronto', 'publicado'].includes(m.est) ? m.est : m.est === 'publicando' ? 'pronto' : 'fazendo';
+    const ver = () => est === 'fazendo' ? { est } : { est, arvore: m.arvore, resumo: m.resumo, onde: m.onde, prints: m.prints, antes: m.antes || [], apro: m.est === 'publicando' ? { ok: 1 } : m.apro || null, chave: m.chave || '' };
+    if (r === 'ver') return ver(); if (r === 'foto') { const p = est !== 'fazendo' && Number.isInteger(b.i) && await this.b.get(`${b.antes ? 'a' : 'p'}:${m.id}:${b.i}`); return p ? { d: p } : ruim(404, 'sem foto'); }
+    if (r === 'responde') { if (m.est !== 'pronto') ruim(409, 'Essa etapa já passou. Abra de novo'); if (!m.arvore || b.arvore !== m.arvore) ruim(409, 'A mudança foi atualizada. Veja as fotos de novo'); const t = limpo(b.texto, 600); if (!b.ok && t.length < 4) ruim(400, 'Conte o que ajustar'); if (PROIBIDO.test(t)) ruim(400, 'Senha, documento e cartão não vão no pedido'); m.apro = b.ok ? { ok: 1, em: Date.now() } : { t, em: Date.now() }; await this.b.put('m:' + m.id, m); return ver(); }
     ruim(404, 'rota');
   }
   // ---- robô do GitHub ----
@@ -100,7 +114,7 @@ export class Obra {
       if (['desistiu', 'publicado'].includes(m.est)) return { est: m.est }; if (Number(b.rodada) !== m.rod) return { est: 'velha' };   // envio de uma rodada que ele já mandou refazer
       if (m.est === 'publicando' && arv === m.arvore) { m.espera = Date.now(); await this.b.put('m:' + m.id, m); return { est: m.est }; }   // voltou só para publicar o que ele já aprovou
       const est = ['fazendo', 'pronto', 'falhou'].includes(b.estado) ? b.estado : ruim(400, 'estado'); if (est === 'pronto' && !arv) ruim(400, 'arvore');
-      Object.assign(m, { est, codigo: (Array.isArray(b.codigo) ? b.codigo : []).slice(0, 90).filter(l => Array.isArray(l) && (l[2] === '+' || l[2] === '-')).map(l => [limpo(l[0], 80), Number(l[1]) || 0, l[2], String(l[3] ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, 160)]), conta: [0, 1].map(i => Math.max(0, Math.min(99999, Math.trunc(Number(b.conta?.[i])) || 0))), porArq: (Array.isArray(b.porArq) ? b.porArq : []).slice(0, 12).filter(Array.isArray).map(l => [limpo(l[0], 80), ...[1, 2].map(i => Math.max(0, Math.min(99999, Math.trunc(Number(l[i])) || 0)))]), passos: (Array.isArray(b.passos) ? b.passos : []).slice(-12).map(p => ({ t: limpo(p?.t, 120), em: Math.min(Number(p?.em) || Date.now(), Date.now()) })).filter(p => p.t), sinal: Date.now(), passo: limpo(b.passo, 120), resumo: limpo(b.resumo, 500), onde: limpo(b.onde, 200), conferido: limpo(b.conferido, 300), falta: limpo(b.falta, 300), arquivos: (Array.isArray(b.arquivos) ? b.arquivos : []).slice(0, 40).map(a => limpo(a, 120)), erro: est === 'falhou' ? limpo(b.erro, 300) || 'Não deu certo' : '', arvore: est === 'pronto' ? arv : '' });
+      Object.assign(m, { est, codigo: (Array.isArray(b.codigo) ? b.codigo : []).slice(0, 90).filter(l => Array.isArray(l) && (l[2] === '+' || l[2] === '-')).map(l => [limpo(l[0], 80), Number(l[1]) || 0, l[2], String(l[3] ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, 160)]), conta: [0, 1].map(i => Math.max(0, Math.min(99999, Math.trunc(Number(b.conta?.[i])) || 0))), porArq: (Array.isArray(b.porArq) ? b.porArq : []).slice(0, 12).filter(Array.isArray).map(l => [limpo(l[0], 80), ...[1, 2].map(i => Math.max(0, Math.min(99999, Math.trunc(Number(l[i])) || 0)))]), passos: (Array.isArray(b.passos) ? b.passos : []).slice(-12).map(p => ({ t: limpo(p?.t, 120), em: Math.min(Number(p?.em) || Date.now(), Date.now()) })).filter(p => p.t), sinal: Date.now(), passo: limpo(b.passo, 120), chave: /^[a-z][A-Za-z0-9]{2,30}$/.test(b.chave || '') ? b.chave : '', ...(arv !== m.arvore ? { apro: null } : {}), resumo: limpo(b.resumo, 500), onde: limpo(b.onde, 200), conferido: limpo(b.conferido, 300), falta: limpo(b.falta, 300), arquivos: (Array.isArray(b.arquivos) ? b.arquivos : []).slice(0, 40).map(a => limpo(a, 120)), erro: est === 'falhou' ? limpo(b.erro, 300) || 'Não deu certo' : '', arvore: est === 'pronto' ? arv : '' });
       if (est === 'pronto') { await this.tiraPrints(m); const l = (Array.isArray(b.prints) ? b.prints : []).filter(p => typeof p?.d === 'string' && /^[A-Za-z0-9+/]+=*$/.test(p.d) && p.d.length <= LIM.print * 4 / 3).slice(0, LIM.prints); const serve = d => typeof d === 'string' && /^[A-Za-z0-9+/]+=*$/.test(d) && d.length <= LIM.print * 4 / 3; for (const [i, p] of l.entries()) { await this.b.put(`p:${m.id}:${i}`, p.d); if (serve(p.antes)) await this.b.put(`a:${m.id}:${i}`, p.antes); } m.antes = l.map(p => serve(p.antes) ? 1 : 0); m.prints = l.map(p => limpo(p.leg, 80)); if (!l.length) Object.assign(m, { est: 'falhou', erro: 'Veio sem o print da tela', arvore: '' }); m.espera = Date.now(); }
       await this.salva(m); return { est: m.est };
     }

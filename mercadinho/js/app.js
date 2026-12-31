@@ -2,6 +2,7 @@
 // Mesmo Firebase e mesmo padrão da barbearia: login Google, /acessos/{email}, convite do painel, licença (/licencas/{bid}).
 // Dados de cada mercadinho em /mercadinhos/{bid}/...
 import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=7';
+import { NOVAS } from './novas.js?v=1';
 import { qrSvg } from './qr.js?v=2';
 import * as TERMOS from '../../kit/termos/termos.js?v=2';
 const DEMO = DB.modo === 'demo';
@@ -108,6 +109,7 @@ const IC = {
   caixa: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>',
   relatorios: '<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>',
   producao: '<path d="M4 10a8 5 0 0 1 16 0v1H4z"/><path d="M4 11v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M9 7.5l1 2M13 6.8l.6 2.4"/>',
+  novas: '<path d="M12 3.500l1.900 5.100 5.100 1.900-5.100 1.900L12 17.500l-1.900-5.100L5 10.500l5.100-1.900zM18.500 15.500v5M16 18h5"/>',
   ajustes: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/>',
   maquina: '<rect x="6" y="2.500" width="12" height="19" rx="2.500"/><path d="M9 6h6v4H9zM9 14h.01M12 14h.01M15 14h.01M9 17.500h.01M12 17.500h.01M15 17.500h.01"/>',
@@ -947,6 +949,7 @@ const PAGINAS = [
   { id: 'producao', nome: 'Produção', titulo: 'Produção', padaria: true, mod: 'producao' },
   // fora do menu: no computador do mercado fica só o do dia a dia; finanças ficam no app do dono (celular)
   { id: 'relatorios', nome: 'Relatórios', titulo: 'Relatórios', dono: true },
+  { id: 'novas', nome: 'Funções novas', titulo: 'Funções novas', dono: true },
   { id: 'ajustes', nome: 'Ajustes', titulo: 'Ajustes da loja', dono: true, oculto: true },
 ];
 // ===== Termos de uso (Padrão HR, 31/12/2026): só o dono, nunca na tela do caixa nem no meio de uma venda. "Agora não" pergunta de novo no outro dia.
@@ -1062,7 +1065,7 @@ function atualizarStatus() {
 const PG = {};
 // ---- Gestos (kit/gestos, Padrão HR 62): ícones com gesto, puxar a linha e atalhos ao segurar o menu ----
 const GS = window.HRGestos;
-const GI = { vender: 'vender', produtos: 'produtos', fiado: 'fiado', caixa: 'caixa', comandas: 'comandas', encomendas: 'encomendas', producao: 'producao', relatorios: 'numeros', ajustes: 'ajustes', menu: 'mais' };
+const GI = { vender: 'vender', produtos: 'produtos', fiado: 'fiado', caixa: 'caixa', comandas: 'comandas', encomendas: 'encomendas', producao: 'producao', relatorios: 'numeros', novas: 'novas', ajustes: 'ajustes', menu: 'mais' };
 const nic = id => GS?.icones[GI[id]]?.replace('class="gi ', 'class="ic gi ') || ic(id);
 const puxa = (d, e) => ` data-puxa="${esc(JSON.stringify({ ...(d ? { d } : {}), ...(e ? { e } : {}) }))}"`;
 const prodDe = id => S.produtos.find(x => x.id === id);
@@ -3310,6 +3313,7 @@ function cardNovidade({ titulo, sub, pedido, texto, itens, ir: irPara, aoFechar 
 // pedidos que a HR Smart resolveu: o dono vê o card uma vez
 let filaRes = [], mostrandoRes = false;
 function mostrarResolvidos(arr) {
+  S.pedHR = arr; confereNovas(); if (S.pagina === 'novas' && !document.querySelector('.hrn textarea')) PG.novas();
   const vistos = new Set(JSON.parse(LS.getItem('mc_res_vistos') || '[]'));
   filaRes = arr.filter(x => x.status === 'resolvido' && !x.visto && !vistos.has(x.id)).sort((a, b) => (a.resolvidoEm || '').localeCompare(b.resolvidoEm || ''));
   proximoRes(); window.HRPedido?.fazendo(arr, S.loja?.id);
@@ -3342,6 +3346,19 @@ const pedirHR = () => window.HRPedido ? HRPedido.abrir(cfgPedido()) : toast('Con
 if (window.HRAviso) HRAviso.espera = () => pilha.length || S.tour != null || pdvAtivo() || window.HRPedido?.aberto() || !!document.querySelector('.nov-fundo');
 function detalhesApp() {
   abrirModal({ titulo: 'Detalhes do aplicativo', corpo: HRDetalhes.html({ marca: () => { const c = cfg(), cor = c.cor || '#3ecf8e'; return { nome: S.loja.nome, logo: S.loja.logo, cor, amb: HRAbertura.escura(cor), tema: HRModelo.tema, som: c.somAb, anim: c.animAb }; }, salva: async d => { await API.salvarLoja({ config: mesclar(S.loja.config || {}, d) }); aplicarMarca(); }, erro: () => toast('Não salvou. Confira a internet.', 'erro') }) });
+}
+// ---- Funções novas: o dono pede, confere as fotos e responde (kit/novas). Função feita a pedido liga sozinha só na loja que pediu
+const novasDaqui = () => NOVAS.filter(f => !f.so || (f.so === 'padaria') === ehPadaria());
+const ligaNova = async (k, v) => { const f = NOVAS.find(x => x.k === k); if (!f) return; await API.salvarLoja({ config: mesclar(S.loja.config || {}, { [k]: v ? f.liga ?? true : f.desliga ?? false }) }); aplicarMarca(); };
+const EX_NOVAS = () => [{ id: 'pexemplonovo01', tipo: 'funcao', status: 'novo', em: '2026-12-30T10:00', fazendo: '1', texto: 'Queria os botões de vender maiores, minha mãe não enxerga bem.', sit: { est: 'pronto', arvore: 'x', resumo: 'Os botões com a foto do produto ganharam um tamanho grande: foto, nome e preço maiores.', onde: 'Ajustes › Botões de vender', prints: ['Tela de venda no celular', 'Tela de venda no computador'], antes: [1, 1] } }, { id: 'pexemplonovo02', tipo: 'funcao', status: 'novo', em: '2026-12-29T10:00', fazendo: '1', texto: 'Ver quanto vendi de cada bolo no mês.' }];
+const cfgNovas = () => ({ demo: DEMO, token: () => DB.token(), pedidos: DEMO ? S.exNovas ||= EX_NOVAS() : S.pedHR || [], pedir: pedirHR, erro: x => toast(x, 'erro'), catalogo: novasDaqui().map(f => ({ ...f, ligada: S.loja.config?.[f.k] === (f.liga ?? true) })), liga: ligaNova,
+  respondeu: (ped, ok) => { toast(ok ? 'Obrigado! A HR Smart vai colocar no ar' : 'Mandamos o seu ajuste', 'ok'); if (!DEMO) DB.token().then(t => fetch('https://hrsmart-avisos.hrmarmoresegranitos5.workers.dev/hr/cliente', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ped, idToken: t }) })).catch(() => { }); } });
+PG.novas = () => { const m = $('#main'); m.innerHTML = '<div id="nvs"></div>'; window.HRNovas ? HRNovas.pagina($('#nvs'), cfgNovas()) : m.innerHTML = '<p>Confira a internet e abra de novo.</p>'; };
+let confereN = 0; async function confereNovas() {   // ao abrir o sistema: avisa que tem foto para conferir e liga o que já foi publicado
+  if (DEMO || !window.HRNovas || !ehDono() || !(S.pedHR || []).some(p => p.fazendo) || Date.now() - confereN < 6e4) return; confereN = Date.now(); const sit = await HRNovas.confere(cfgNovas()).catch(() => ({}));
+  for (const p of S.pedHR) { const x = sit[p.id]; if (!x) continue; const fez = JSON.parse(LS.getItem('mc_novas_ok') || '{}'), k = p.id + (x.est === 'publicado' ? 'P' : x.arvore); if (fez[k]) continue; const marca = () => { fez[k] = 1; LS.setItem('mc_novas_ok', JSON.stringify(Object.fromEntries(Object.entries(fez).slice(-40)))); };
+    if (x.est === 'pronto' && !x.apro) { marca(); window.HRAviso?.mostra({ id: 'novas', tipo: 'info', titulo: 'Seu pedido está pronto para conferir', cita: p.texto, tempo: 0, acoes: [{ t: 'Ver as fotos', pri: 1, faz: () => ir('novas') }, { t: 'Depois' }] }); }
+    if (x.est === 'publicado' && x.chave && NOVAS.some(f => f.k === x.chave) && !S.loja.config?.novasDe?.[p.id]) { try { await ligaNova(x.chave, true); await API.salvarLoja({ config: mesclar(S.loja.config || {}, { novasDe: { [p.id]: 1 } }) }); marca(); } catch (e) { console.warn('função nova', e); } } }
 }
 PG.ajustes = () => {
   const c = cfg(), l = S.loja;
