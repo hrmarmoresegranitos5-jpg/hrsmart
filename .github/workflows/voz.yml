@@ -1,0 +1,14 @@
+name: Voz do video Belo
+on: { push: { branches: [voz-belo-pedido] } }
+permissions: { contents: write }
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install edge-tts==7.*
+      - run: python voz.py
+      - run: |
+          mkdir /tmp/v && cp -r saida /tmp/v/
+          git config user.name "hrsmart-bot"; git config user.email "bot@hrsmart.app.br"
+          git checkout --orphan voz-belo-pronta && git rm -rqf . && cp -r /tmp/v/saida . && git add saida && git commit -qm "Voz pronta" && git push -f origin voz-belo-pronta
