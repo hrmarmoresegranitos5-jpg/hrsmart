@@ -1,6 +1,7 @@
 // HR Smart · Mercadinho — App do dono (celular): vendas, lucro, gastos, estoque e fiado, de qualquer lugar.
 // Mesmo Firebase e mesmos dados do sistema do caixa (/mercadinhos/{bid}). Só entra quem é dono.
 import { DB, LS } from '../../js/db.js?v=7';
+import { registraAcesso } from '../../../kit/acesso/acesso.js?v=1';
 import { ligarTermos } from '../../../kit/termos/pede.js?v=1';
 // v2: demonstração abre direto no celular
 
@@ -153,6 +154,7 @@ async function boot() {
     DB.listen('despesas', a => { S.contas = a.filter(x => !x.apagado).sort((x, y) => x.venc.localeCompare(y.venc)); if (['gastos', 'resumo'].includes(S.aba) && $('#dMain')) pintar(); }, { campo: 'aberta', eq: true });
     DB.listenMerc(m => { if (m) { S.merc = m; aplicarCor(m.config?.cor); aplicarVidro(m); } });
     carregar(); setTimeout(() => TM.pede(), 10000);
+    if (!DEMO) registraAcesso({ sistema: S.merc.config?.segmento === 'padaria' ? 'padaria' : 'mercadinho', token: () => DB.token() }); // Marco Civil, art. 15
     setInterval(() => { if (document.visibilityState === 'visible' && !$('.fundo')) carregar(); }, 5 * 60e3);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - (S._em || 0) > 60e3) carregar(); });
   });
