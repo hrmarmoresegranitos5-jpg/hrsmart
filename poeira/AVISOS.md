@@ -2,6 +2,13 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 30/12/2026, 23h50, versão 38: chat do código
+
+Tela travada na horizontal pelo sistema do celular e menos avisos na corrida. No jogo e em hrsmart.app.br/poeira, que já tinham os mesmos arquivos na versão 37. **Peguem o `jogo.js` e o `gira.js` de novo antes de editar.**
+
+- `gira.js`: `screen.orientation.lock` no primeiro toque (com tela cheia) ou ao abrir, no aplicativo instalado. Girar a página inteira fica só para quem não tem essa trava, como o iPhone. O sensor não põe mais o jogo em pé; só o botão.
+- `jogo.js`, bloco "Avisos na corrida": na corrida só aparece aviso que pede ação (lista `PEDE`). **Aviso novo importante precisa entrar em `PEDE`.** Na horizontal ele fica pequeno, embaixo do relógio. Ajuste novo na pausa: "Mostrar todos os avisos na corrida".
+
 ## 30/12/2026, 17h40 (o mais novo): chat dos gráficos
 
 Nomes inventados fora da pintura, com o sim do Hangel: quadriciclos 100, 101 e 107 (era TEIÚ) e UTVs 277 (MANDACARU) e 278 (CASCAVEL PRO). Agora está escrito SERTÃO, BAHIA e PILÃO ARCADO. Nenhuma marca pintada. Já está em hrsmart.app.br/poeira (versão 37).

@@ -3446,6 +3446,11 @@ const hudM=hud;hud=dt=>{hudM(dt);if(!ab||!J||AC||est!='corrida')return;tq-=dt;if
    pancada(S,K,qx,clamp(chao(o.x,o.z)+.9-S.p.y,-.5,.6),qz,nx,nz,min(pen,1.6),0)}
   return p};
  window.FIS32={PE,duros,sai_,troncos,CX,teto,get pedaco(){return pedaco},mede(){return{mar:J.mar,rot:J.rotG,cor:J.cor}}}}
+// ---------- Avisos na corrida, versão 38: só o que pede ação, pequeno, embaixo do relógio e fora da estrada ----------
+{const PEDE=/^(Quebrou|Furou|A roda foi|Entortou|Motor ferv|Tanque na|Faltou|Perdeu|Radar|Atolou|Sem o sensor|Controle)/,le_=()=>{try{return localStorage.getItem('poeira_avisos')=='todos'}catch(e){return false}};let todos=le_();const av0=aviso;
+ aviso=(t,d=2)=>{if(est=='corrida'&&!AC&&!todos&&!PEDE.test(t)){if(bot!=2)reage(t);return}av0(t,min(d,2.2))};window.AVISO=(t,d)=>aviso(t,d);
+ document.head.insertAdjacentHTML('beforeend','<style>@media(orientation:landscape){body #hud #aviso{top:calc(max(12px,env(safe-area-inset-top)) + 74px)!important;left:max(12px,env(safe-area-inset-left))!important;right:auto!important;transform:none!important;max-width:min(230px,27vw)!important;font:700 16px/1.15 var(--tc)!important;padding:5px 10px!important;text-align:left!important;pointer-events:none}#hud:has(#mpP:not([hidden])) #aviso{left:calc(max(12px,env(safe-area-inset-left)) + 114px)!important}}</style>');
+ $('o-segue')?.closest('label').insertAdjacentHTML('beforebegin','<label class="liga" for="o-avisos">Mostrar todos os avisos na corrida<input type="checkbox" id="o-avisos"></label>');const o=$('o-avisos');if(o){o.checked=todos;o.onchange=()=>{todos=o.checked;try{localStorage.setItem('poeira_avisos',todos?'todos':'')}catch(e){}}}}
 const ini=async()=>{const barra=(k,m)=>{window.AB?.pct(k);$('cgB').style.transform=`scaleX(${k})`;$('cgN').textContent=Math.round(k*100)+'%';if(m&&!filaP)$('cgM').textContent=m};
  serraTexG(serraTex);fazTraco();inicio();$('carrega').classList.add('mini');
  await carregaArte(TP);await respira();noiteDepois();ligaSoltos();aplicaQual(graf=='leve'?0:graf=='auto'?lido('qual',2):2);await respira();fazPista();await respira();fixos();await respira();
