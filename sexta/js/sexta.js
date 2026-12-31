@@ -17,6 +17,7 @@ import { criarOuvido } from './ouvido.js?v=2';
 import { obras } from './obra.js?v=4';
 import { cara } from './cara.js?v=2';
 import { proposta } from './proposta.js?v=1';
+import { melhorias } from './melhorias.js?v=1';
 import { visitas } from './visita.js?v=5';
 import { trechosDoManual, ASSUNTOS } from './manual.js?v=1';
 
@@ -52,6 +53,7 @@ const I = {
   gente: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.300 2.600-5.500 6-5.500s6 2.200 6 5.500M16 5.200a3.200 3.200 0 0 1 0 5.800M17.500 13.900c2.100.7 3.500 2.500 3.500 5.100"/></svg>',
   carteira: '<svg viewBox="0 0 24 24"><path d="M4 7.500h14a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7.500L15 4v3.500M20 12h-4a1.800 1.800 0 0 0 0 3.600h4"/></svg>',
   balao: '<svg viewBox="0 0 24 24"><path d="M5 5h14a1.500 1.500 0 0 1 1.500 1.500v9A1.500 1.500 0 0 1 19 17h-7l-4.500 3.500V17H5a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 5 5zM8 10h8M8 13h5"/></svg>',
+  sobe: '<svg viewBox="0 0 24 24"><path d="M4 17l5.500-5.500 4 4L20 9M15 9h5v5"/></svg>',
   visita: '<svg viewBox="0 0 24 24"><path d="M6 3.500h9l4 4V19a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19V4.500a1 1 0 0 1 1-1zM8.500 12h7M8.500 16h4.500"/></svg>',
   gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>',
   foto: '<svg viewBox="0 0 24 24"><path d="M4 8h3l1.600-2.500h6.800L17 8h3a1.500 1.500 0 0 1 1.500 1.500v8A1.500 1.500 0 0 1 20 19H4a1.500 1.500 0 0 1-1.500-1.500v-8A1.500 1.500 0 0 1 4 8z"/><circle cx="12" cy="13" r="3.500"/></svg>',
@@ -368,6 +370,7 @@ const AC = acoes({ cobrar: cobrarNoZap, S, R, BD, buscar, pedir: (...a) => pedir
 const VIS = visitas({ S, DB, demo: DEMO, sem, quemE, addMsg: m => addMsg(m), toast, render: () => render(), I }); Object.assign(FERR, VIS.FERR);
 const CARA = cara({ S, demo: DEMO, sem, toast, render: () => render(), I, aoPainel: d => aoPainel(d) }); Object.assign(FERR, CARA.FERR);
 const PROP = proposta({ S, demo: DEMO, sem, toast, render: () => render(), I, marca: () => CARA.marca(), visita: VIS }); Object.assign(FERR, PROP.FERR);
+const MEL = melhorias({ S, DB: BD, demo: DEMO, sem, toast, render: () => render(), I, obras: () => OB.lista() }); Object.assign(FERR, MEL.FERR);
 const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t) }); Object.assign(FERR, OB.FERR); OB.sala.aoMudar(x => aoPainel(x ? { cheia: 1 } : { normal: 1 }));
 const GRAVES = { fechar_janela: 'Fechar a janela aberta no notebook', suspender: 'Suspender o notebook', reiniciar: 'Reiniciar o notebook', desligar: 'Desligar o notebook' };
 const NOVAS = /^(proxima|anterior|brilho_|mostrar_|trocar_|tela_cheia|proximo_slide|slide_anterior|rolar_|estado|cancelar_)/;
@@ -555,7 +558,7 @@ async function comando(t) {
     if (n.split(/\s+/).length <= 2 && /^(nao|cancela|para|espera|deixa)/.test(n)) return confirmar(false, t);
   }
   if (of && Date.now() < of.ate && curta) { if (/^(sim|pode|quero|bora|vamos|vai|isso|claro|ok|comeca|manda)/.test(n)) { const r = (await of.f()).fala; registra(t, r); return responder(r); } if (/^(nao|agora nao|depois|deixa)/.test(n)) return responder('Tudo bem.'); }
-  if (!S.pend) { let ob; try { ob = CARA.frase(t) || PROP.frase(t) || await OB.frase(t); } catch (e) { ob = { fala: e.message }; } if (ob) { registra(t, ob.fala); return responder(ob.fala); } const vz = await VIS.frase(t); if (vz) { registra(t, vz.fala); return responder(vz.fala); } await carregou(4000); const at = ATALHOS.find(([re]) => re.test(n)); if (at) { const r = (await rodar(at[1], at[2] || {})).fala; registra(t, r); return responder(r); } }   // pedido comum e claro: responde na hora, sem gastar a IA
+  if (!S.pend) { let ob; try { ob = CARA.frase(t) || PROP.frase(t) || MEL.frase(t) || await OB.frase(t); } catch (e) { ob = { fala: e.message }; } if (ob) { registra(t, ob.fala); return responder(ob.fala); } const vz = await VIS.frase(t); if (vz) { registra(t, vz.fala); return responder(vz.fala); } await carregou(4000); const at = ATALHOS.find(([re]) => re.test(n)); if (at) { const r = (await rodar(at[1], at[2] || {})).fala; registra(t, r); return responder(r); } }   // pedido comum e claro: responde na hora, sem gastar a IA
   const p = S.pend, ctx = p ? `${t}\n(contexto: a tela esperava o sim para "${p.titulo}"; se ele está corrigindo, chame a ferramenta de novo com o certo)` : t; let r; await carregou(4000);
   if (ls.get(K.chave)) try { r = await pensar(ctx); } catch (e) { console.warn('IA', e.status || '', e.message); S.iaErro = `${e.status || ''} ${e.message || e}`.trim().slice(0, 160); r = await semIA(t).catch(() => '') || motivoIA(e); if (S.pend || S.esc) registra(t, r); }
   else r = await semIA(t).catch(() => '') || 'Essa eu ainda não entendo sem a IA. Ligue a IA grátis em Ajustes e eu faço.';
@@ -705,13 +708,13 @@ function cartaoPost(p) {
   addMsg({ quem: 'sx', html: `<div class="post"><b>📸 Post · ${esc(p.tema)}</b><pre>${esc(p.legenda)}\n\n${esc(p.hashtags || '')}</pre>${p.roteiro ? `<details><summary>Roteiro do Reels</summary><pre>${esc(p.roteiro)}</pre></details>` : ''}<div class="conf-b"><button class="btn" data-act="copiarPost" data-id="${p.id}">${I.copy}Copiar legenda</button><button class="btn pri" data-act="abrirIG">${I.ext}Abrir Instagram</button></div></div>` });
 }
 const SUG = ['Coloca um botão de entrega no sistema da padaria', 'O que eu tenho pra hoje?', 'Cobra todo mundo que está devendo', 'Quem está devendo?', 'Quanto entrou este mês?', 'Me dá um resumo', 'Me lembra amanhã às 9 de ligar para o Paulo', 'Apresenta o sistema da barbearia'];
-const NAV = [['sexta', 'Sexta-feira', I.sexta], ['visita', 'Visita', I.visita], ['cara', 'Demonstração', I.pincel], ['proposta', 'Proposta', I.papel], ['resumo', 'Resumo', I.resumo], ['ajustes', 'Ajustes', I.gear]];
+const NAV = [['sexta', 'Sexta-feira', I.sexta], ['visita', 'Visita', I.visita], ['cara', 'Demonstração', I.pincel], ['proposta', 'Proposta', I.papel], ['melhorias', 'Melhorias', I.sobe], ['resumo', 'Resumo', I.resumo], ['ajustes', 'Ajustes', I.gear]];
 
 function render() {
   const v = $('#view'); if (!v) return; v.dataset.tela = S.view;
   $('#lado').innerHTML = `<div class="lado-top"><i class="orb-logo"></i><div><b>Sexta-feira</b><small>HR Smart</small></div></div>${NAV.map(([k, t, ic]) => `<button class="${S.view === k ? 'sel' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span></button>`).join('')}<div class="lado-pe">${chips()}</div>`;
   $('#nav').className = 'nv-' + S.view; $('#nav').innerHTML = `${S.view === 'sexta' ? '' : `<button class="nv-v" data-act="ir" data-v="sexta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Conversa</button>`}<button class="nv-m" data-act="menu" aria-label="Menu" aria-expanded="${!!S.menu}" aria-controls="nvL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 8h14M9 16h10"/></svg></button><div class="nv-l" id="nvL"${S.menu ? '' : ' hidden'}>${NAV.map(([k, t, ic]) => `<button class="${S.view === k ? 'sel' : ''}" data-act="ir" data-v="${k}"${S.view === k ? ' aria-current="page"' : ''}>${ic}<span>${k === 'sexta' ? 'Conversa' : t}</span></button>`).join('')}</div>`;
-  v.innerHTML = S.view === 'resumo' ? telaResumo() : S.view === 'ajustes' ? telaAjustes() : S.view === 'visita' ? VIS.tela() : S.view === 'cara' ? CARA.tela() : S.view === 'proposta' ? PROP.tela() : telaSexta();
+  v.innerHTML = S.view === 'resumo' ? telaResumo() : S.view === 'ajustes' ? telaAjustes() : S.view === 'visita' ? VIS.tela() : S.view === 'cara' ? CARA.tela() : S.view === 'proposta' ? PROP.tela() : S.view === 'melhorias' ? MEL.tela() : telaSexta();
   if (S.view === 'sexta') { if (!SERVICO) nucleo.montar($('#orb'), $('#onda')); estado(S.estado); const b = $('#log'); if (b) b.scrollTop = b.scrollHeight; }
   v.classList.toggle('papo', S.view === 'sexta' && !!S.msgs.length); if (S.view === 'ajustes') listarVozes(); OB.pinta();
 }
@@ -799,7 +802,7 @@ async function colarEm(sel) {
 }
 const ACT = {
   menu: () => menu(!S.menu),
-  ir: el => { S.menu = false; if (el.dataset.v === 'proposta') return PROP.ACT.ppAbre(el); S.view = el.dataset.v; render(); scrollTo(0, 0); },
+  ir: el => { S.menu = false; if (el.dataset.v === 'proposta') return PROP.ACT.ppAbre(el); if (el.dataset.v === 'melhorias') return MEL.abre(''); S.view = el.dataset.v; render(); scrollTo(0, 0); },
   mic: () => { if (TOQUE()) return falarAgora(); return quer ? ouvirDesligar() : ouvirLigar(); },
   falarJa: () => { if (NATIVO) return ouvirLigar(); if (TOQUE()) return falarAgora(); if (!quer && !ouvirLigar(false)) return; bip(); modoCmd = Date.now() + 9000; estado('ouve'); },
   prova: el => { // só na demonstração: mostra cada estado da esfera
@@ -853,8 +856,8 @@ const ACT = {
   entrar: async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } },
   sair: () => DB.logout(),
 };
-Object.assign(ACT, VIS.ACT, OB.ACT, CARA.ACT, PROP.ACT);
-if (NO_PAINEL) addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const p = e.data?.painel; if (p?.visita !== undefined) VIS.abrir(p.visita); if (p?.mudanca) OB.abreUltima(); if (p?.fazer) OB.doCliente(p.fazer); if (p?.dia) { S.view = 'sexta'; render(); comando('meu dia'); } if (p?.acorda && ouv.ligado && !ouv.rodando) { ouv.acordar(); setTimeout(() => estado(S.estado), 250); } });
+Object.assign(ACT, VIS.ACT, OB.ACT, CARA.ACT, PROP.ACT, MEL.ACT);
+if (NO_PAINEL) addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const p = e.data?.painel; if (p?.visita !== undefined) VIS.abrir(p.visita); if (p?.mudanca) OB.abreUltima(); if (p?.fazer) OB.doCliente(p.fazer); if (p?.melhorias) MEL.abre(p.melhorias); if (p?.dia) { S.view = 'sexta'; render(); comando('meu dia'); } if (p?.acorda && ouv.ligado && !ouv.rodando) { ouv.acordar(); setTimeout(() => estado(S.estado), 250); } });
 if (/#visita/.test(location.hash)) S.view = 'visita';
 const IN = { soMinha: el => { NATIVO.soMinhaVoz(el.checked); toast(el.checked ? 'Só a sua voz' : 'Qualquer voz', 'ok'); }, ouvir: el => el.checked ? ouvirLigar() : ouvirDesligar(), voz: el => { ls.set(K.voz, el.value); ls.set(K.vozIA, 'aparelho'); render(); falar('Assim fica a voz do aparelho.'); }, central: el => { ls.set(K.central, el.checked ? '1' : '0'); falar('Às ordens, chefe. É assim que eu vou falar com você.'); }, vozIA: el => { ls.set(K.vozIA, el.value); falar('Às ordens, chefe. É assim que eu vou falar com você.'); } };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'FORM') return; if (el.tagName === 'A') return; e.preventDefault(); const a = ACT[el.dataset.act]; if (!a || el.disabled) return; const r = a(el, e); window.HRBotao?.espera(el, r); });
@@ -946,7 +949,7 @@ function demo() {
   const ad = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
   S.cfg = { pix: { chave: 'hrsmart@exemplo.com', tipo: 'email', nome: 'Giliard Hangel', cidade: 'Pilao Arcado' }, diasAviso: 5, lembretes: [{ id: 'l1', texto: 'Levar o QR das mesas', quando: ad(0) }], prospects: [{ prox: ad(0), passo: 'Perguntar se abriu a demonstração', nome: 'Mercadinho Boa Compra', seg: 'mercadinho', etapa: 'demo', whatsapp: '5574999990001' }, { nome: 'Ponto do Celular', seg: 'celulares', etapa: 'contato' }, { nome: 'Churrascaria Brasa Viva', seg: 'bar', etapa: 'negocia' }] };
   S.clientes = [
-    { id: 'bitt', empresa: 'Barbearia Modelo', nome: 'Paulo', whatsapp: '5574999123456', status: 'ativo', plano: { valor: 80, dia: 10 } },
+    { id: 'bitt', empresa: 'Barbearia Modelo', nome: 'Paulo', whatsapp: '5574999123456', status: 'ativo', sistema: 'Barbearia', bid: 'barbearia-modelo', plano: { valor: 80, dia: 10 } },
     { id: 'belo', empresa: 'Moda Alinhada', nome: 'Renato', whatsapp: '5574999234567', status: 'ativo', plano: { valor: 120, dia: 15 } },
     { id: 'lider', empresa: 'Loja Primavera', nome: 'Marta', whatsapp: '5574999345678', status: 'ativo', plano: { valor: 100, dia: 20 } },
     { id: 'conect', empresa: 'Assistência Exemplo', nome: 'Carlos', whatsapp: '5574999456789', status: 'ativo', plano: { valor: 90, dia: 5 } },
@@ -960,7 +963,7 @@ function demo() {
     { id: 'c6', cliente: 'perf', mes: m, venc: ad(0), valor: 60, status: 'aberta' },
     { id: 'c5', cliente: 'lider', mes: mm(-1), venc: venc(mm(-1), 20), valor: 100, pagoEm: ad(-25), valorPago: 100 },
   ].map(c => ({ ...c, id: `${c.cliente}_${c.mes}` }));
-  S.peds = [{ id: 'p1', bid: 'barbearia-modelo', loja: 'Barbearia Modelo', texto: 'Quero esconder o fiado, aqui ninguém compra fiado.', status: 'novo', em: new Date().toISOString() }];
+  S.peds = [{ id: 'p1', bid: 'barbearia-modelo', loja: 'Barbearia Modelo', texto: 'Quero esconder o fiado, aqui ninguém compra fiado.', status: 'novo', em: new Date().toISOString() }, { id: 'p0', bid: 'barbearia-modelo', loja: 'Barbearia Modelo', texto: 'Ver quantos cortes cada barbeiro fez', status: 'resolvido', em: new Date().toISOString(), resolvidoEm: new Date().toISOString(), resposta: 'Pronto: em Relatórios, cada barbeiro aparece com os cortes e o tempo de cada um.' }];
   ['clientes', 'cobs', 'peds'].forEach(k => S.prontos.add(k));
   DB.user = { email: 'hangel@hrsmart.demo' };
 }

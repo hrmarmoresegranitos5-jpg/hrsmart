@@ -9,7 +9,7 @@ import { acessos } from './acessos.js?v=1';
 import { conversas } from './conversas.js?v=9';
 import { cerebro } from './cerebro.js?v=6';
 import { bomDia } from './bomdia.js?v=1';
-import { sextaNoPainel } from './sexta.js?v=7';
+import { sextaNoPainel } from './sexta.js?v=8';
 import { regras, FORMAS, mesNome, mesAdd, SISTEMAS, SUG, deGraca } from './regras.js?v=1';
 // Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
 const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s), horaDe = s => String(s || '').length > 10 ? `${pad(new Date(s).getHours())}:${pad(new Date(s).getMinutes())}` : '';
@@ -295,6 +295,7 @@ function abrirCli(id) {
   sheet(`${shTop(esc(cli.empresa), `${esc(cli.sistema || '')} · ${esc(cli.nome || '')}`)}
     <div class="fc-top">${avCli(cli, 'xl')}<div class="fc-k"><span><small>Mensalidade</small><b>${deGraca(cli) ? 'De graça' : cli.plano ? valorTxt({ valor: +cli.plano.valor || 0, permuta: cli.plano.permuta, permutaValor: cli.plano.permutaValor }) : '—'}</b></span><span><small>Já pagou</small><b class="ok">${brl(pago)}</b></span><span><small>Devendo</small><b class="${dev ? 'neg' : ''}">${brl(dev)}</b></span>${cAtual ? `<span><small>Crédito livre (${MES[+cAtual.mes.slice(5) - 1]})</small><b class="${saldoCred(cAtual) < 0 ? 'neg' : ''}">${brl(saldoCred(cAtual))}</b></span>` : ''}</div></div>
     <button class="btn full" data-act="visita" data-id="${cli.id}" style="margin-bottom:12px">${I.edit}Estou na loja: anotar melhorias</button>
+    <button class="btn full" data-act="melhorias" data-id="${cli.id}" style="margin-bottom:12px">${I.check}O que melhorou no mês</button>
     ${blocoApp(cli)}
     <div class="fc-info">
       ${cli.whatsapp ? `<a class="fi" href="${waLink(cli.whatsapp, `Oi, ${(cli.nome || '').split(' ')[0]}! Aqui é o Hangel, da HR Smart.`)}" target="_blank">${I.wa}<span><small>WhatsApp</small><b>${esc(telBonito(cli.whatsapp))}</b></span></a>` : ''}
@@ -1169,6 +1170,7 @@ const FT = {};
 async function fotoPed(e) { return FT[e.id] = FT[e.id] || DB.query(`/envios/${e.id}/partes`).then(p => 'data:image/jpeg;base64,' + p.sort((a, b) => +a.id - +b.id).map(x => x.d).join('')).catch(x => { delete FT[e.id]; throw x; }); }
 const pintaFotos = () => document.querySelectorAll('img[data-ft]:not([src])').forEach(i => { const e = (S.envios || []).find(x => x.id === i.dataset.ft); if (e) fotoPed(e).then(u => { i.src = u; }).catch(() => { i.alt = 'Não abriu'; }); });
 const tiraPed = id => { const l = fotosPed(id); if (!l.length) return ''; setTimeout(pintaFotos, 30); return `<div class="ped-ft">${l.map((e, i) => `<button data-act="pedAbrir" data-id="${id}"><img data-ft="${e.id}" alt="Foto ${i + 1}"><small>${esc(e.desc || 'Sem legenda')}</small></button>`).join('')}</div>`; };
+ACT.melhorias = el => { if (sheetAberto()) fechar(); S.sexta?.melhorias(el.dataset.id); };
 ACT.visita = el => { if (sheetAberto()) fechar(); S.sexta?.visita(el.dataset.id || ''); };
 ACT.pedManda = el => { const x = (S.peds || []).find(p => p.id === el.dataset.id); if (!x) return; if (sheetAberto()) fechar(); S.sexta?.fazer({ ped: x.id, sis: x.sistema, loja: x.loja || x.bid, fotos: fotosPed(x.id).length, texto: [x.texto, ...fotosPed(x.id).filter(e => e.desc && !(x.texto || '').includes(e.desc)).map(e => e.desc)].filter(Boolean).join('\n') }); };
 ACT.pedAbrir = el => {
