@@ -45,5 +45,7 @@ Escolher um ou dois por vídeo, no máximo. Continuam valendo as telas de celula
 - **Mascote próprio:** o mesmo personagem conta a história. Criar um da HR; não copiar o de outra pessoa ou marca.
 - **Antes e depois na mesma câmera:** uma linha atravessa a tela e troca a versão antiga pela nova.
 - **Do rascunho ao pronto** (30/12/2026): a tela do sistema aparece só em linhas e vai se completando até virar o sistema de verdade. O final é sempre a tela real.
+- **Lista que se completa** (31/12/2026): os números ficam no alto e cada item ganha um visto quando termina; no fim, a lista inteira parada na tela para a pessoa salvar. Até 10 itens, um assunto por cena.
+- **Dois personagens conversando** (31/12/2026): um pergunta ou erra, o outro responde. Uma voz e uma cor de legenda para cada um, com o nome escrito em cima da fala. Personagens nossos, nunca os de outra pessoa.
 - Os vídeos de referência usam laranja, fundo creme ou serifa em alguns pontos: aproveitar a ideia, não as cores (princípio 57).
 - Gravação da tela do celular: ligar o "não perturbe" antes e conferir se não apareceu mensagem ou dado de alguém.

@@ -10,6 +10,7 @@ Comece por `docs/HANDOFF.md` (onde paramos). Depois só o que a tarefa exige.
 2. Ache o código com `grep -n` antes de abrir arquivos; abra só o trecho necessário (os `app.js` têm milhares de linhas).
 3. `git status` e `git pull --rebase` antes de mexer. **Outra sessão também trabalha aqui.**
 4. Implemente, valide (node --check, Playwright ou navegador), depois atualize só os docs afetados.
+   No `docs/HANDOFF.md`, trabalho que ficou no meio leva também: arquivos em uso, **o que foi tentado e não deu certo (e por quê)** e o próximo passo. Assim outro chat não repete o erro.
 5. Respostas curtas no formato: Implementado / Arquivos alterados / Validação / Pendências.
 6. Sistema novo, demonstração de cliente ou função grande: fechar com o **orçamento** (`docs/PADRAO-ORCAMENTO-HR.md`), sem o Hangel precisar pedir.
 

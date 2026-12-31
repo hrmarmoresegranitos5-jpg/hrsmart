@@ -333,3 +333,7 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 **324 · Vídeo — Do desenho em linhas ao pronto (vídeo do Hangel, 28/12/2026, @relatando__historias).** A cena começa só em linhas, como planta, e vai ficando pronta em volta do personagem. Virou item da seção 7 do `PADRAO-VIDEO-HR.md`.
 
 **325 · Jogo — Etapas, peso, câmera de dentro, desempenho e personagem (nove vídeos do Hangel, 28 e 30/12/2026).** Tudo em `PADRAO-JOGO-HR.md`.
+
+**326 · Sistemas — O que evita processo e retrabalho (dois vídeos do Hangel, 31/12/2026).** De @lotus_sistemas_manutencoes ("Seu sistema dá processo?") entraram no `PADRAO-HR-SMART.md` o registro de acesso por 6 meses, o contrato que diz de quem é o sistema, as licenças em dia e o plano para vazamento (`PLANO-VAZAMENTO.md`); os outros itens da lista já existiam. De @jorgedaweb ("passagem de plantão") entrou no `AGENTS.md` anotar o que foi tentado e não deu certo. A parte de lei foi conferida no Planalto e no texto da resolução da ANPD, não só no vídeo.
+
+**327 · Vídeo — Lista que se completa e dois personagens (mesmo vídeo de @lotus_sistemas_manutencoes, 31/12/2026).** Virou dois itens da seção 7 do `PADRAO-VIDEO-HR.md`.
