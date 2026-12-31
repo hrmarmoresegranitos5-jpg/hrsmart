@@ -5,6 +5,7 @@
 import { DB } from '../../barbearia/js/db.js?v=201';
 import { $, $$, esc, brl, dataCurta, diasEntre, hoje, MES_LONGO, telLimpo, waLink, novoId, toast as avisar } from '../../barbearia/js/core.js?v=72';
 import { regras } from '../../painel/js/regras.js?v=1';
+import { bomDia } from '../../painel/js/bomdia.js?v=1';
 import { acoes, agoraL } from './acoes.js?v=2';
 import { ordenar, CERTO, PROVAVEL } from './nomes.js?v=1';
 import { criarNucleo } from './nucleo.js?v=1';
@@ -853,7 +854,7 @@ const ACT = {
   sair: () => DB.logout(),
 };
 Object.assign(ACT, VIS.ACT, OB.ACT, CARA.ACT, PROP.ACT);
-if (NO_PAINEL) addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const p = e.data?.painel; if (p?.visita !== undefined) VIS.abrir(p.visita); if (p?.mudanca) OB.abreUltima(); if (p?.fazer) OB.doCliente(p.fazer); if (p?.acorda && ouv.ligado && !ouv.rodando) { ouv.acordar(); setTimeout(() => estado(S.estado), 250); } });
+if (NO_PAINEL) addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const p = e.data?.painel; if (p?.visita !== undefined) VIS.abrir(p.visita); if (p?.mudanca) OB.abreUltima(); if (p?.fazer) OB.doCliente(p.fazer); if (p?.dia) { S.view = 'sexta'; render(); comando('meu dia'); } if (p?.acorda && ouv.ligado && !ouv.rodando) { ouv.acordar(); setTimeout(() => estado(S.estado), 250); } });
 if (/#visita/.test(location.hash)) S.view = 'visita';
 const IN = { soMinha: el => { NATIVO.soMinhaVoz(el.checked); toast(el.checked ? 'Só a sua voz' : 'Qualquer voz', 'ok'); }, ouvir: el => el.checked ? ouvirLigar() : ouvirDesligar(), voz: el => { ls.set(K.voz, el.value); ls.set(K.vozIA, 'aparelho'); render(); falar('Assim fica a voz do aparelho.'); }, central: el => { ls.set(K.central, el.checked ? '1' : '0'); falar('Às ordens, chefe. É assim que eu vou falar com você.'); }, vozIA: el => { ls.set(K.vozIA, el.value); falar('Às ordens, chefe. É assim que eu vou falar com você.'); } };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'FORM') return; if (el.tagName === 'A') return; e.preventDefault(); const a = ACT[el.dataset.act]; if (!a || el.disabled) return; const r = a(el, e); window.HRBotao?.espera(el, r); });
@@ -925,12 +926,14 @@ function telaLogin(msg) {
   $('#boot').hidden = true; $('#app').hidden = true; const l = $('#login'); l.hidden = false;
   l.innerHTML = `<div class="login-card"><i class="orb-logo grande"></i><h1>Sexta-feira</h1><p class="mut">${esc(msg || 'O assistente de voz da HR Smart. Entre com o Gmail do painel.')}</p>${msg ? '<button class="btn pri full" data-act="sair">Sair e entrar com outro Gmail</button>' : '<button class="btn pri full" style="background:#fff;color:#1f1f1f" data-act="entrar"><i style="display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;flex:none"><svg viewBox="0 0 48 48" width="18" height="18" style="stroke:none" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.600-.1-3.100-.4-4.500H24v8.500h11.800a10 10 0 0 1-4.400 6.600v5.500h7.100c4.200-3.800 6.600-9.500 6.600-16.100z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.500-5.300l-7.100-5.500a13.400 13.400 0 0 1-20-7H4.100v5.700A22 22 0 0 0 24 46z"/><path fill="#FBBC05" d="M11.400 28.200a13.200 13.200 0 0 1 0-8.400v-5.700H4.100a22 22 0 0 0 0 19.800z"/><path fill="#EA4335" d="M24 10.800c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300A22 22 0 0 0 4.100 14.100l7.300 5.700A13.100 13.100 0 0 1 24 10.800z"/></svg></i>Entrar com o Google</button>'}<a class="btn full ghost" href="?demo">Ver com dados de exemplo</a></div>`;
 }
+// aberto sozinho, fora do painel, também mantém o aviso da manhã em dia
+const BDIA = bomDia({ S, DB: BD, R, demo: () => DEMO() }), diaSinc = () => { if (!NO_PAINEL && !SERVICO) BDIA.sinc(); };
 function iniciar() {
   $('#boot').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
   if (DEMO()) demo(); else {
-    const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); if (S.view === 'resumo') render(); else atualizarPlacas(); });
-    DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; VIS.chegou(); });
-    L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs'); L('/hrsm_pedidos', 'peds');
+    const L = (col, k) => DB.listen(col, arr => { S[k] = arr; S.prontos.add(k); diaSinc(); if (S.view === 'resumo') render(); else atualizarPlacas(); });
+    DB.listen('/hrsm', arr => { S.cfg = arr.find(x => x.id === 'config') || {}; VIS.chegou(); diaSinc(); });
+    L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs'); L('/hrsm_pedidos', 'peds'); if (!NO_PAINEL && !SERVICO) DB.listen('/licencas', arr => { S.lics = arr; diaSinc(); });   // "já paguei" do cliente, para o aviso da manhã
   }
   render(); verAjudante().then(render); if (!SERVICO) OB.comeca();
   if (NATIVO) { quer = !!nst().ouvindo; render(); } else if (ls.get(K.ouvir) === '1' && !TOQUE()) ouvirLigar();

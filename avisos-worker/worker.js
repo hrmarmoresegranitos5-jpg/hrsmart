@@ -347,8 +347,43 @@ async function muGitHub(prova, id) {   // só o fluxo sexta-mudanca.yml, rodando
   } catch (e) { console.log('mudança: prova', e?.message || e); return false; }
 }
 
+// ---------- Bom dia do chefe: o painel manda o resumo (só nomes e datas) e aqui, na hora escolhida, vira um aviso por dia ----------
+// textoDia é cópia da que está em painel/js/bomdia.js (testes/bom-dia.mjs confere)
+// ---- textoDia (início)
+function textoDia(d, H, o = {}) {
+  const dias = q => Math.round((Date.parse(H) - Date.parse(String(q).slice(0, 10))) / 864e5), V = o.nomes !== false, l = [], pl = (n, u, v) => `${n} ${n === 1 ? u : v}`, hr = q => String(q).slice(11, 16).replace(/^0/, '').replace(':00', 'h').replace(':', 'h');
+  const lista = a => a.slice(0, 3).join(', ') + (a.length > 3 ? ` e mais ${a.length - 3}` : ''), junta = a => [...a.reduce((m, [n, q]) => m.set(n, m.has(n) && m.get(n) < q ? m.get(n) : q), new Map())];
+  const cb = (d.cobrar || []).filter(x => x[1] <= H), at = junta(cb.filter(x => !x[2] && x[1] < H)).sort((a, b) => a[1] < b[1] ? -1 : 1), hj = junta(cb.filter(x => !x[2] && x[1] === H)), pg = junta(cb.filter(x => x[2]));
+  if (at.length) l.push(V ? `Devendo: ${lista(at.map(([n, q]) => `${n} (${pl(dias(q), 'dia', 'dias')})`))}` : `${pl(at.length, 'cliente devendo', 'clientes devendo')}`);
+  if (hj.length) l.push(V ? `Vence hoje: ${lista(hj.map(x => x[0]))}` : `${pl(hj.length, 'mensalidade vence', 'mensalidades vencem')} hoje`);
+  if (pg.length) l.push(V ? `Disse que pagou: ${lista(pg.map(x => x[0]))}` : `${pl(pg.length, 'pagamento', 'pagamentos')} para conferir`);
+  const pd = d.ped || []; if (pd.length) l.push(pl(pd.length, 'pedido de cliente', 'pedidos de clientes') + (V ? `: ${lista([...new Set(pd.map(x => x[1]))])}` : ''));
+  const lb = (d.lemb || []).filter(x => x[1].slice(0, 10) <= H).sort((a, b) => a[1] < b[1] ? -1 : 1), de = lb.filter(x => x[1].slice(0, 10) === H), velho = lb.length - de.length;
+  if (V) de.slice(0, 3).forEach(([t, q]) => l.push(`${q.length > 10 ? hr(q) : 'Hoje'}: ${t}`)); else if (de.length) l.push(`${pl(de.length, 'compromisso', 'compromissos')} hoje`);
+  if (V && de.length > 3) l.push(`Mais ${pl(de.length - 3, 'compromisso', 'compromissos')}`); if (velho) l.push(`${pl(velho, 'lembrete ficou', 'lembretes ficaram')} para trás`);
+  const ch = (d.chamar || []).filter(x => x[1] <= H); if (ch.length) l.push(V ? `Chamar: ${lista(ch.map(x => x[0]))}` : `${pl(ch.length, 'loja', 'lojas')} para chamar`);
+  if (!l.length) l.push('Dia livre: ninguém devendo e nenhum pedido.'); if (o.parado >= 3) l.push(`Resumo de ${o.parado} dias atrás. Abra o painel para atualizar.`); return l.join('\n');
+}
+// ---- textoDia (fim)
+const bdPar = (l, n, q) => (Array.isArray(l) ? l : []).slice(0, 80).filter(x => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string' && (!q || /^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(x[1]))).map(x => [x[0].slice(0, n), x[1].slice(0, 60), ...(x[2] ? [1] : [])]);
+const bdLimpa = d => ({ cobrar: bdPar(d?.cobrar, 40, 1), chamar: bdPar(d?.chamar, 40, 1), lemb: bdPar(d?.lemb, 70, 1), ped: bdPar(d?.ped, 40) });
+const bdDia = t => new Date(t - 3 * 3600e3).toISOString();   // hora da Bahia
+async function bdTexto(env, g, agora) {   // junta os pedidos que chegaram com o painel fechado
+  const d = { ...g.d, ped: [...(g.d.ped || [])] }, l = await env.AVISOS.list({ prefix: 'bp:' }); l.keys.forEach(k => { const id = k.name.slice(3); if (k.metadata?.em > g.em && !d.ped.some(p => p[0] === id)) d.ped.push([id, k.metadata.l]); });
+  return textoDia(d, bdDia(agora).slice(0, 10), { nomes: g.nomes, parado: Math.floor((agora - g.em) / 864e5) });
+}
+const bdAviso = (texto, dia) => ({ tipo: 'dia', titulo: 'Bom dia', texto, ttl: 6 * 3600, tag: 'dia-' + dia, url: './#dia' });
+async function bdManha(env, agora = Date.now()) {
+  const g = JSON.parse(await env.AVISOS.get('bd') || 'null'); if (!g?.on) return; const L = bdDia(agora), min = h => +h.slice(0, 2) * 60 + +h.slice(3), f = min(L.slice(11, 16)) - min(g.hora); if (f < 0 || f > 150) return;   // tenta de novo a cada meia hora, por até 2h30, se nenhum celular recebeu
+  const dia = L.slice(0, 10), k = 'bdm:' + dia; if (await env.AVISOS.get(k)) return; if (await mandarPara(env, await aparelhosHR(env), bdAviso(await bdTexto(env, g, agora), dia))) await env.AVISOS.put(k, '1', { expirationTtl: 2 * 86400 });
+}
+async function bdRecebe(env, b, email, agora = Date.now()) {
+  if (!/^(0[5-9]|1[0-2]):(00|30)$/.test(b.hora || '')) throw [400, 'hora']; const g = { on: !!b.on, hora: b.hora, nomes: b.nomes !== false, em: agora, d: bdLimpa(b.d) }; if (!b.agora) { await env.AVISOS.put('bd', JSON.stringify(g)); return { ok: true }; }
+  const meus = (await aparelhosHR(env)).filter(a => a.email === email); if (!meus.length) throw [409, 'nenhum aparelho ligado']; return { ok: true, enviados: await mandarPara(env, meus, bdAviso(await bdTexto(env, g, agora), 'teste')) };
+}
+
 export default {
-  async scheduled(ev, env, ctx) { if (ev.cron !== USO_CRON) { ctx.waitUntil(erManha(env).catch(e => console.log('erros', e))); return ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); } ctx.waitUntil(pcVigia(env).catch(e => console.log('vigia', e))); ctx.waitUntil(usoVigia(env).catch(e => console.log('uso', Array.isArray(e) ? e[1] : e))); },
+  async scheduled(ev, env, ctx) { if (ev.cron !== USO_CRON) { ctx.waitUntil(erManha(env).catch(e => console.log('erros', e))); return ctx.waitUntil(avisosManutencao(env, ev.scheduledTime)); } ctx.waitUntil(bdManha(env, ev.scheduledTime).catch(e => console.log('bom dia', e))); ctx.waitUntil(pcVigia(env).catch(e => console.log('vigia', e))); ctx.waitUntil(usoVigia(env).catch(e => console.log('uso', Array.isArray(e) ? e[1] : e))); },
   async fetch(req, env, ctx) {
     const org = req.headers.get('Origin') || '', livre = new URL(req.url).pathname === '/hr/pedido', cors = { 'Access-Control-Allow-Origin': livre ? '*' : ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type,x-conversa', 'Vary': 'Origin' };
     const res = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...cors, 'content-type': 'application/json' } });
@@ -374,6 +409,7 @@ export default {
         const f = (await d.json()).fields || {}, v = k => f[k]?.stringValue || '';
         if (v('status') !== 'novo' || Date.now() - Date.parse(v('em')) > 15 * 60000) return res({ ok: true, velho: true });
         const TIPO = { desligar: 'Quer poder desligar', funcao: 'Quer uma função nova', naoGostou: 'Não gostou', outro: 'Pedido', teste: 'Quer testar grátis' };
+        await env.AVISOS.put('bp:' + id, '1', { expirationTtl: 14 * 86400, metadata: { l: (v('loja') || 'Cliente').slice(0, 40), em: Date.now() } });
         const ap = await aparelhosHR(env), n = await mandarPara(env, ap, { tipo: 'pedido', ttl: 3 * 86400, titulo: v('tipo') === 'teste' ? 'Teste grátis' : 'Pedido', texto: `${v('loja') || 'Cliente'} · ${TIPO[v('tipo')] || 'Pedido'}\n${v('texto').slice(0, 200)}`, tag: 'ped-' + id, url: './' });
         if (n) await env.AVISOS.put('hp:' + id, '1', { expirationTtl: 7 * 86400 });   // só marca como avisado se saiu mesmo: senão o sistema tenta de novo
         console.log(`pedido: ${ap.length} aparelho(s), ${n} aviso(s)`);
@@ -400,6 +436,7 @@ export default {
         const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'cadastro', ttl: 3 * 86400, titulo: q.conv ? 'Convite aceito' : 'Teste grátis começou', texto: `${String(q.nome).slice(0, 60)}\nSistema do provedor${q.conv ? '' : ', 7 dias'}.`, tag: 'tp-' + q.slug, url: './' }); if (n) await env.AVISOS.put('tp:' + q.slug, '1', { expirationTtl: 30 * 86400 }); return res({ ok: true, enviados: n });
       }
       if (rota === '/hr/pergunta') return res(await chResponde(env, b, await adminHR(b.idToken)));
+      if (rota === '/hr/dia') return res(await bdRecebe(env, b, await adminHR(b.idToken)));
       if (rota === '/hr/uso') { await adminHR(b.idToken); return env.USO_CONTA ? res(await usoLe(env)) : res({ falta: 1 }); }
       if (rota === '/hr/inscrever' || rota === '/hr/teste') {
         const email = await adminHR(b.idToken);

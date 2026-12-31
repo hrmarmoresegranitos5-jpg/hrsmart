@@ -35,7 +35,7 @@ export function sextaNoPainel({ demo, ir, telas }) {
   addEventListener('pointerdown', () => { if (quadro && !aberta) quadro.contentWindow?.postMessage({ painel: { acorda: 1 } }, location.origin); }, { passive: true });   // o som só anda depois de um toque; o toque no painel também vale
   try { if (localStorage.getItem('sx_ouvir') === '1') setTimeout(carregar, 2500); } catch { }   // já deixou o microfone ligado: ela volta a ouvir sozinha
   // visita ao cliente: abre a Sexta-feira já nas anotações dele
-  const visita = id => leva({ visita: id }), mudanca = () => leva({ mudanca: 1 }), fazer = d => leva({ fazer: d });
+  const visita = id => leva({ visita: id }), mudanca = () => leva({ mudanca: 1 }), fazer = d => leva({ fazer: d }), dia = () => leva({ dia: 1 });
   function leva(d) { const manda = () => quadro.contentWindow.postMessage({ painel: d }, location.origin), nova = !quadro; abrir(); if (!nova) return manda(); let n = 0; const t = setInterval(() => { if (quadro.contentDocument?.querySelector('#view > *') || ++n > 60) { clearInterval(t); manda(); } }, 200); }
-  return { abrir, fechar, visita, mudanca, fazer };
+  return { abrir, fechar, visita, mudanca, fazer, dia };
 }

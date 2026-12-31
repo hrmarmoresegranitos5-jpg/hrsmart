@@ -385,3 +385,5 @@ html, body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-se
 .ap-fx { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; padding: 8px 8px 8px 16px; border: 1px solid var(--line); border-radius: 16px; } .ap-fx small { margin-left: 8px; color: var(--tx2); } .ap-fx .btn { min-height: 44px; }
 @media (max-width: 899px) { .topo .btn.so-nb { display: none; } }
 .ped-cli .ped-i{display:block}.ped-cli .ped-b{justify-content:flex-start;margin-top:10px}
+/* bom dia do chefe */
+.dia-c{display:grid;gap:14px}.dia-c p{margin:0}.dia-h,.dia-h>div{display:flex;align-items:center;justify-content:space-between;gap:10px}.dia-h>span{font-weight:700}.dia-h .ib{width:48px;height:48px;font-size:22px}.dia-h b{min-width:64px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}.dia-p{display:flex;gap:12px;padding:14px;border-radius:18px;background:var(--bg2);border:1px solid var(--line)}.dia-p img{width:40px;height:40px;border-radius:12px;flex:none}.dia-p p{line-height:1.45;overflow-wrap:anywhere}

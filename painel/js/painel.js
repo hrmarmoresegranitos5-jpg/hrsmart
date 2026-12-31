@@ -8,7 +8,8 @@ import { erros } from './erros.js?v=2';
 import { acessos } from './acessos.js?v=1';
 import { conversas } from './conversas.js?v=9';
 import { cerebro } from './cerebro.js?v=6';
-import { sextaNoPainel } from './sexta.js?v=6';
+import { bomDia } from './bomdia.js?v=1';
+import { sextaNoPainel } from './sexta.js?v=7';
 import { regras, FORMAS, mesNome, mesAdd, SISTEMAS, SUG, deGraca } from './regras.js?v=1';
 // Dia de um registro no horário daqui: "2026-12-29T01:00Z" é dia 28 na Bahia. Data já pronta (2026-12-28) passa direto. Nunca cortar a hora com slice(0, 10).
 const diaDe = s => !s ? '' : String(s).length > 10 ? ymd(new Date(s)) : String(s), horaDe = s => String(s || '').length > 10 ? `${pad(new Date(s).getHours())}:${pad(new Date(s).getMinutes())}` : '';
@@ -133,7 +134,7 @@ function iniciar() {
   L('/hrsm_clientes', 'clientes'); L('/hrsm_cobrancas', 'cobs');
   DB.listen('/licencas', arr => { S.lics = arr; render(); S.licsOk = 1; if (S._nuvem) setTimeout(checaTestes, 1500); });
   DB.listen('/barbearias', arr => { S.bars = arr; render(); });
-  setTimeout(() => { if (['#conversas', '#cerebro', '#erros', '#mudanca'].includes(location.hash)) abreHash(); else CV.carrega(); if (location.hash !== '#erros') ER.carrega(); renovaPush(); }, 1200);
+  setTimeout(() => { if (['#conversas', '#cerebro', '#erros', '#mudanca', '#dia'].includes(location.hash)) abreHash(); else CV.carrega(); if (location.hash !== '#erros') ER.carrega(); renovaPush(); }, 1200);
   DB.listen('/convites', arr => { S.convites = arr; render(); });
   DB.listen('/mercadinhos', arr => { S.mercs = arr; render(); });
   DB.listen('/estudios', arr => { S.ests = arr; render(); });
@@ -157,8 +158,9 @@ const faixaAp = () => APRESENTA ? `<div class="ap-fx" role="status"><span><b>Apr
 
 // ======================================================= TELAS
 const NT = hrNatalChave({ le: () => S.cfg?.natal, leAno: () => S.cfg?.anonovo, opc: () => ({ nome: 'HR Smart', logo: '../kit/marca/hr-icone-192.png', cor: '#4452d6' }), salva: async (v, q) => { await DB.set('/hrsm', 'config', { [q]: v }, true); S.cfg[q] = v; }, avisa: toast, texto: 'Luzinhas no seu painel' });
+const BD = bomDia({ S, DB, R, demo: () => DB.modo === 'demo' });
 function render() {
-  if (S.prontos.size < 3 || !S.cfg) return; NT.aplica();
+  if (S.prontos.size < 3 || !S.cfg) return; BD.sinc(); NT.aplica();
   if (location.hash.startsWith('#novo=') && !S._novo) { S._novo = 1; setTimeout(abrirNovo, 300); }
   const nav = [['inicio', I.home, 'Início'], ['cerebro', CB.ICO, 'Cérebro'], ['vendas', I.bell, 'Vender'], ['clientes', I.users, 'Clientes'], ['cobrancas', I.cash, 'Cobranças'], ['apps', I.grid, 'Apps'], ['ajustes', I.gear, 'Ajustes']];
   const atras = S.cobs.filter(c => status(c).k === 'atrasada').length;
@@ -271,6 +273,7 @@ function vAjustes() {
   </section>
   <section class="card"><h3>${I.bell} Erros dos sistemas</h3><p class="mut">Se um sistema falhar no celular de um cliente, você fica sabendo.</p><button class="btn" data-act="erVer">Ver os erros</button></section>
   <section class="card"><h3>${I.bell} Avisos no celular</h3><p class="mut">${pushLigado() ? 'Ligados neste celular. Chegam com o aplicativo fechado e a tela apagada.' : 'Desligados neste celular.'}</p><button class="btn" data-act="notifVer">${pushLigado() ? 'Testar os avisos' : 'Ligar avisos'}</button></section>
+  ${cardDia()}
   <section class="card"><h3>${I.bell} Lembrete dentro do sistema do cliente</h3><p class="mut">Nos clientes ligados a um sistema da HR Smart (ex.: a barbearia), quando a mensalidade estiver perto de vencer ou atrasada, o administrador de lá vê um aviso dentro do próprio sistema, com o QR Code do Pix e o botão "Já paguei". O atendente não vê.</p></section>
   ${instalado() ? '' : `<section class="card"><h3>${I.home} Aplicativo</h3><p class="mut">Instale no celular e no computador pra abrir o HR Smart como aplicativo.</p><button class="btn pri" data-act="instalar">Instalar o HR Smart</button></section>`}
   ${window.HRSom ? `<section class="card"><label class="hr-chave-l"><span><b>Som ao abrir</b><small class="mut" style="display:block">Batida grave na abertura, só neste aparelho</small></span><input type="checkbox" class="hr-chave" data-hrsom ${HRSom.ligado() ? 'checked' : ''}></label></section>` : ''}
@@ -413,6 +416,20 @@ ACT.notifOn = async () => {
 const notifPronto = () => sheet(`${shTop('Avisos ligados', 'Neste celular')}<p>Vamos conferir. Toque no botão, feche o aplicativo e apague a tela. O aviso chega em 15 segundos.</p><div class="sh-foot col"><button class="btn pri" data-act="notifTeste">Testar com a tela apagada</button><button class="btn ghost" data-act="fechar">Agora não</button></div>
   <details class="card"><summary>Não chegou ou não tocou?</summary><p class="mut">Tire o celular do silencioso e do Não perturbe.</p><p class="mut">Nas configurações do celular, em Aplicativos, abra o HR Smart (ou o Chrome), libere Notificações e deixe a Bateria sem restrição.</p></details>`);
 ACT.notifTeste = async el => { el.disabled = true; try { const r = await fetch(AVISOS_HR + '/hr/teste', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: await DB.token(), espera: 1 }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'HTTP ' + r.status); toast('Pode fechar e apagar a tela agora. Chega em 15 segundos', 'ok'); } catch (e) { toast('Não testou: ' + (e.message || e), 'erro'); } el.disabled = false; };
+// Bom dia do chefe: ligar, hora, nomes na tela bloqueada e a prévia do aviso de hoje
+function cardDia() {
+  const c = BD.conf(), [t, ...l] = ['Bom dia', ...BD.previa().split('\n')], h = c.hora.replace(/^0/, '').replace(':00', 'h').replace(':', 'h');
+  return `<section class="card dia-c"><label class="hr-chave-l"><span><b>Bom dia do chefe</b><small class="mut" style="display:block">Um aviso de manhã com o que tem para hoje</small></span><input type="checkbox" class="hr-chave" data-in="diaOn" ${c.on ? 'checked' : ''}></label>
+    ${c.on ? `<div class="dia-h"><span>Que horas</span><div><button class="ib" data-act="diaHora" data-n="-1" aria-label="Mais cedo" ${c.hora <= '05:00' ? 'disabled' : ''}>−</button><b aria-live="polite">${h}</b><button class="ib" data-act="diaHora" data-n="1" aria-label="Mais tarde" ${c.hora >= '10:00' ? 'disabled' : ''}>+</button></div></div>
+    <label class="hr-chave-l"><span><b>Mostrar os nomes</b><small class="mut" style="display:block">Desligado, mostra só as quantidades na tela bloqueada</small></span><input type="checkbox" class="hr-chave" data-in="diaNomes" ${c.nomes !== false ? 'checked' : ''}></label>
+    <div class="dia-p" aria-label="Como chega no celular"><img src="../kit/marca/hr-icone-192.png" alt=""><div><b>${t}</b>${l.map(x => `<p>${esc(x)}</p>`).join('')}</div></div>
+    <p class="mut">Para marcar uma visita, diga ao Sexta-feira: “me lembra amanhã às 9 de visitar a padaria”.</p>
+    <button class="btn" data-act="${pushLigado() || DB.modo === 'demo' ? 'diaAgora' : 'notifOn'}">${pushLigado() || DB.modo === 'demo' ? 'Mandar um agora' : 'Ligar avisos neste celular'}</button>` : ''}</section>`;
+}
+const diaSalva = async v => { const b = { ...BD.conf(), ...v }; await DB.set('/hrsm', 'config', { bomDia: b }, true); S.cfg.bomDia = b; render(); };
+IN.diaOn = el => diaSalva({ on: el.checked }); IN.diaNomes = el => diaSalva({ nomes: el.checked });
+ACT.diaHora = el => { const [h, m] = BD.conf().hora.split(':').map(Number), t = Math.min(600, Math.max(300, h * 60 + m + 30 * el.dataset.n)); return diaSalva({ hora: `${pad(Math.floor(t / 60))}:${pad(t % 60)}` }); };
+ACT.diaAgora = async el => { if (DB.modo === 'demo') return toast('Na demonstração o aviso não sai'); el.disabled = true; try { const r = await BD.agora(); toast(r.enviados ? 'Mandei. Confira no celular' : 'Não chegou em nenhum celular. Toque em Testar os avisos', r.enviados ? 'ok' : 'erro'); } catch (e) { toast('Não mandou: ' + (e.message || e), 'erro'); } el.disabled = false; };
 ACT.notifVer = () => pushLigado() ? notifPronto() : ACT.notifOn();
 // aviso já ligado: confere a inscrição ao abrir (no máximo a cada 30 min), porque o navegador às vezes troca o endereço dela
 const renovaPush = () => { if (DB.modo === 'firebase' && pushLigado() && Date.now() - (+localStorage.getItem('hr_push') || 0) > 18e5) inscreve().catch(e => console.warn('aviso', e)); };
@@ -1419,7 +1436,7 @@ ACT.vEdit = el => formP(achaP(el.dataset.id));
 const CV = conversas({ S, $, esc, I, DB, ACT, sheet, shTop, fechar, toast, render, linhaTopo: topo, telZap, waLink, brl, hoje, addDays, novoId, slugB, SUG, SISTEMAS, formCli, gerar: gerarCobrancas, mesAdd, lojaDe, licDe, API: AVISOS_HR });
 const ER = erros({ S, esc, I, DB, ACT, sheet, shTop, toast, render, fechada: () => !sheetAberto(), API: AVISOS_HR });
 const AC = acessos({ S, $, esc, I, DB, ACT, sheet, shTop, toast });
-const abreHash = () => { if (location.hash === '#mudanca') { history.replaceState(null, '', location.pathname + location.search); S.sexta?.mudanca(); } if (location.hash === '#erros') { history.replaceState(null, '', location.pathname + location.search); ER.carrega().then(() => ACT.erVer()); } if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } if (location.hash === '#cerebro') { history.replaceState(null, '', location.pathname + location.search); S.view = 'cerebro'; fechar(); render(); scrollTo(0, 0); } };
+const abreHash = () => { if (location.hash === '#dia') { history.replaceState(null, '', location.pathname + location.search); S.sexta?.dia(); } if (location.hash === '#mudanca') { history.replaceState(null, '', location.pathname + location.search); S.sexta?.mudanca(); } if (location.hash === '#erros') { history.replaceState(null, '', location.pathname + location.search); ER.carrega().then(() => ACT.erVer()); } if (location.hash === '#conversas') { history.replaceState(null, '', location.pathname + location.search); ACT.cvIr(); } if (location.hash === '#cerebro') { history.replaceState(null, '', location.pathname + location.search); S.view = 'cerebro'; fechar(); render(); scrollTo(0, 0); } };
 addEventListener('hashchange', abreHash);
 const CB = cerebro({ S, $, esc, DB, I, ACT, IN, sheet, shTop, toast, topo, hoje, addDays, mesAdd, mesNome, MES, brl, brlK, status, aberta, aReceberDe, recebidoEm, cliDe, sobraTeste, lojaDe, licDe, deGraca, LK, checarLinks, AVISOS: AVISOS_HR, temAviso: pushLigado, fechar, telZap, waLink, dataCurta, API_LOJA: 'https://hrsmart.app.br/admin/painel' });
 const VD = vender({ S, $, esc, brl, I, DB, ACT, IN, sheet, shTop, fechar, toast, render, topo, hoje, addDays, dataCurta, novoId, mesAdd, mesNome, slugB, SEG: SEGMENTOS, ETAPAS, etapaNome, SUG, SISTEMAS, prospects, salva: salvaProspects, urlDe: urlProspect, telZap, waLink, gerar: gerarCobrancas, abrirCli, telLimpo, avulsas });
