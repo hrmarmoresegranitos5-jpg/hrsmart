@@ -1,4 +1,5 @@
 import { DB, CONFIGURADO } from './db.js?v=201';
+import { sigilo } from './sigilo.js?v=1';
 import { durBase, durServ,
   $, $$, esc, brl, pad, ymd, parseYmd, addDays, hoje, toMin, toHM, agoraMin, DOW, DOW_LONGO, MES, MES_LONGO, dataBonita, dataCurta,
   diasEntre, telLimpo, telBonito, waLink, novoId, slug, OCUPA, STATUS, HORARIO_PADRAO, horarioDoDia, intervalo, TRAVA, avulsosDoDia, localDe, mapaLink, lerLocal, celulas, slotId,
@@ -5563,7 +5564,7 @@ function horaFalada(t) {
     return `${ini}${pre || ''}${NUM_H[h.toLowerCase()] || h}${min ? ':' + MIN_H[min.toLowerCase()] : h1 || h2 || ''}${per || ''}`;
   });
 }
-// Áudio do cliente → texto. Primeiro o servidor da HR Smart (Whisper, não depende de chave neste computador); se falhar, a IA do Google, se tiver chave.
+// Áudio do cliente → texto, no servidor da HR Smart (Whisper na Cloudflare, não depende de chave neste computador). Áudio nunca vai para o Google: a voz não tem como esconder.
 // Devolve { t } ou { t: '', erro } (o motivo aparece na conversa, só pra equipe). Sem texto, a Bia pede pra escrever e avisa a equipe.
 async function ouvirAudio(a) {
   if (!a?.b64) return { t: '', erro: !verMaior(window.desktop?.versao, '1.6.0') ? 'atualize o programa do balcão' : 'áudio longo (mais de 3 min) ou não baixou' };
@@ -5572,13 +5573,7 @@ async function ouvirAudio(a) {
     try { const r = await Promise.race([avApi('/ouvir', { audio: a.b64 }), new Promise((_, nao) => setTimeout(() => nao(new Error('demorou')), 25000))]); if (r.texto) return { t: horaFalada(r.texto) }; }
     catch (e) { console.warn('áudio (servidor)', e); erro = navigator.onLine ? 'servidor não respondeu' : 'sem internet'; }
   }
-  const k = iaChave(); if (!k) return { t: '', erro };
-  try {
-    const t = String(await iaChama(k, 'Você transcreve áudios de clientes de uma barbearia no WhatsApp. Escreva exatamente o que a pessoa falou, em português do Brasil, sem resumir, sem comentar e sem inventar. Se não der pra entender a fala, responda só: ???',
-      [{ role: 'user', parts: [{ inlineData: { mimeType: a.mime || 'audio/ogg', data: a.b64 } }, { text: 'Transcreva este áudio.' }] }], null, 25000) || '').trim().replace(/^["“]|["”]$/g, '');
-    if (!t || /^\?{2,}/.test(t) || t.length > 1500) return { t: '', erro: 'não deu pra entender a fala' };
-    return { t: horaFalada(t) };
-  } catch (e) { console.warn('áudio (Google)', e); return { t: '', erro }; }
+  return { t: '', erro };
 }
 const iaLigada = () => !!iaChave() && S.bar.assistente?.ia !== false;
 function blocoIA() {
@@ -5599,7 +5594,7 @@ ACT.iaConfig = () => {
     <label class="zc-sw"><input type="checkbox" id="iaOn" ${S.bar.assistente?.ia !== false ? 'checked' : ''}><span>Usar a IA nas respostas</span></label>
     <label class="fld"><span>O que a assistente precisa saber (vale pra todos os aparelhos)</span><textarea id="iaInfo" rows="4" placeholder="Ex.: Aceitamos Pix, dinheiro e cartão. Não fazemos química. Criança até 10 anos paga R$ 20. Domingo só com horário marcado.">${esc(S.bar.assistente?.info || '')}</textarea></label>
     <div class="ia-diag" id="iaDiag"></div>
-    <small class="muted">Fica salva só neste computador. Plano grátis do Google: até ~1.000 mensagens por dia, mais que suficiente pra barbearia. Os áudios dos clientes viram texto no servidor da HR Smart (Cloudflare), sem precisar da chave, e o som não é guardado; o Google só entra se ele falhar. No plano grátis o Google pode usar as mensagens e os áudios pra melhorar os produtos dele: não peça dados sensíveis pelo WhatsApp.</small>
+    <small class="muted">Fica salva só neste computador. Plano grátis do Google: até ~1.000 mensagens por dia, mais que suficiente pra barbearia. Os áudios dos clientes viram texto no servidor da HR Smart (Cloudflare), sem precisar da chave, e o som não é guardado. No plano grátis o Google pode usar as mensagens pra melhorar os produtos dele, e pessoas podem ler: por isso o nome, o telefone e o CPF do cliente são escondidos antes de enviar. Mesmo assim, não peça dados sensíveis pelo WhatsApp.</small>
   </div><div class="sheet-foot">${tem ? '<button class="btn ghost" data-act="iaTirar">Tirar a chave</button>' : '<button class="btn ghost" data-act="fechar">Cancelar</button>'}<button class="btn primary" data-act="iaSalvar">${ICO.check}Salvar</button></div>`);
 };
 // cola a chave copiada (botão, Ctrl+V ou botão direito; no programa antigo só o botão funciona)
@@ -6077,7 +6072,9 @@ async function zIA(txt, hist, rasc0, forca = false) {
   if (simIgual) jaMarca = true;
   if (rasc0.visto && rasc0.visto === chaveR(rasc0) && !temSl && !disseNao && ehConfirma(txt) && curtaM && !OUTRO_ASSUNTO.test(xt)) jaMarca = true; // disse sim pro resumo
   if (jaMarca) bruto = JSON.stringify({ resposta: '', acao: 'agendar' });
-  else try { bruto = await iaChama(chave, sistema, conteudo, IA_SCHEMA); }
+  else try { // o Google recebe a conversa sem saber de quem é: nome trocado na ida e desfeito na volta
+    const V = sigilo({ nomes: [W.real?.cliNome, nomePerfil(), rasc.nome, rasc0.nomeBase, nmF, W.d?.nome], livres: [...S.barbeiros, ...S.servicos, ...S.produtos].map(x => x.nome).concat(S.bar.nome, nomeZap()), textos: [sistema, ...conteudo.map(m => m.parts[0].text)] });
+    bruto = V.volta(await iaChama(chave, V.regras(sistema), conteudo.map(m => ({ ...m, parts: [{ text: m.role === 'user' ? V.cliente(m.parts[0].text) : V.nome(m.parts[0].text) }] })), IA_SCHEMA)); }
   catch (e) { // a IA não respondeu, mas o cliente só confirmou o resumo: o sistema marca sozinho
     if (rascOk(rasc0) && ehConfirma(txt) && !/^(nao|não)\b/.test(norm(txt).trim())) bruto = JSON.stringify({ resposta: '', acao: 'agendar' }); else throw e; }
   let j; try { j = JSON.parse(bruto); } catch { throw new Error('IA respondeu fora do formato'); }
