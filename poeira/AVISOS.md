@@ -2,7 +2,16 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 01/01/2027, versão 41 (o mais novo): chat do Padrão HR
+## 01/01/2027, versão 42 (o mais novo): chat do Padrão HR
+
+No ramo `nomes-pintura`, **falta o sim do Hangel para publicar**. Só mudou a figura dentro dos modelos; forma, peso e código são os mesmos.
+
+- Nomes antigos fora da lataria: GAVIÃO, ASA BRANCA, CALANGO e MANDACARU, mais os apelidos dos UTVs (SOBRADO, CARCARÁ, UMBU, ARARA). No lugar, SERTÃO; nos letreiros pequenos, BAHIA.
+- Arquivos: `veiculo_r3` a `r7`, `r373`, `n201`, `n205`, `n206`, `n225` e, dos adversários, `u201`, `u205`, `u206`, `u225`, `u278` e `moto4`.
+- Os patrocínios inventados das motos dos adversários (ARARA, UMBU, JUAZEIRO...) ficaram: nunca foram nome de máquina.
+- Trocar nome pintado: `ferramentas/poeira/nomes-pintura.py`. Refez um modelo? Não volte a pintura antiga.
+
+## 01/01/2027, versão 41: chat do Padrão HR
 
 Publicado com o sim do Hangel. Quem for editar o `index.html` pega esta versão.
 
