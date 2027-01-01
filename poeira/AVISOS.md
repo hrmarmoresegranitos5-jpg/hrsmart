@@ -4,7 +4,7 @@ Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
 ## 01/01/2027, versão 41 (o mais novo): chat do Padrão HR
 
-No ramo `cor-veiculo`, **falta o sim do Hangel para publicar**. Quem for editar o `index.html` pega esta versão.
+Publicado com o sim do Hangel. Quem for editar o `index.html` pega esta versão.
 
 - `liga_cor.js` (novo, carrega por último): a cor da máquina vai para o menu, a garagem, a loja e o palco 3D. Variáveis `--vc` (cor) e `--vt` (letra em cima dela). Botão de escolha marcado usa as duas; **o verde é só do botão que anda para a frente**. Segue a pintura comprada e também a prova antes de comprar.
 - `index.html`: com "reduzir movimento" ligado no celular, a abertura quebrava e o jogo nunca entrava. Corrigido.
