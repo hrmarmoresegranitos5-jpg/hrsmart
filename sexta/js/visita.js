@@ -113,8 +113,8 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
   }
   const HR = lojaHR({ DB, demo, toast, I }), numMesas = l => { for (const n of [...l].reverse()) { const m = /mesas/i.test(n.q) ? /^\D{0,20}(\d{1,3})\b/.exec(n.texto) : /\b(?:tem|são|sao|coloc\w+|p[oô]e|p[oô]r|muda\w* para|com)\s+(\d{1,3})\s+mesas\b/i.exec(n.texto); if (m && +m[1] >= 1 && +m[1] <= 200) return +m[1]; } return 0; };
   const ACT = {
-    vsIr: el => { const c = [...clientes(), ...abertos()].find(x => x.id === el.dataset.id); if (c) { limpa(); comeca(c); render(); scrollTo(0, 0); } },
-    vsOutra: () => { const t = document.querySelector('#vsO').value.trim(); if (!t) return toast('Escreva o nome da loja', 'erro'); limpa(); comeca([...clientes(), ...abertos()].find(c => nomeK(c.nome) === nomeK(t)) || { id: 'x-' + sem(t).replace(/[^a-z0-9]+/g, '-'), nome: t }); render(); },
+    vsIr: el => { const c = [...clientes(), ...abertos()].find(x => x.id === el.dataset.id); if (c) { comeca(soTexto(c)); render(); scrollTo(0, 0); } },
+    vsOutra: () => { const t = document.querySelector('#vsO').value.trim(); if (!t) return toast('Escreva o nome da loja', 'erro'); soTexto(); comeca([...clientes(), ...abertos()].find(c => nomeK(c.nome) === nomeK(t)) || { id: 'x-' + sem(t).replace(/[^a-z0-9]+/g, '-'), nome: t }); render(); },
     vsTroca: () => { if (V.fotos.length || V.rasc.trim()) return toast('Guarde ou apague a anotação aberta primeiro', 'erro'); limpa(); poe(P, null); render(); scrollTo(0, 0); },
     vsPerg: el => { if (V.rasc.trim() || V.fotos.length) return toast('Guarde a anotação aberta primeiro', 'erro'); V.q = el.dataset.q; render(); const t = document.querySelector('#vsT'); t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); }, vsLivre: () => { limpa(); render(); },
     vsMenos: el => { const [f] = V.fotos.splice(+el.dataset.i, 1); URL.revokeObjectURL(f.u); render(); },
@@ -133,6 +133,7 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
     vsManda: () => manda(atual()), vsCopia: async () => { try { await navigator.clipboard.writeText(texto(atual())); toast('Texto copiado', 'ok'); } catch { toast('Não deu para copiar', 'erro'); } },
     vsArq: async () => { const e = now(); for (const n of doCli(atual())) { n.env = e; await grava(n); } V.mandou = ''; if (kit(atual())?.loja) HR.limpa(kit(atual()).loja); render(); toast('Visita arquivada', 'ok'); }, vsVolta: async () => { const a = doCli(atual(), 1), u = Math.max(...a.map(n => n.env)); for (const n of a.filter(n => n.env === u)) { n.env = 0; await grava(n); } render(); toast('Voltou', 'ok'); },
   };
+  const soTexto = c => { const f = V.fotos; limpa(); V.fotos = f; return c; };   // o print que veio da conversa espera ele escolher o cliente
   const limpa = () => { V.rasc = ''; V.fotos = []; V.q = ''; V.ed = ''; };
   document.addEventListener('change', e => { if (e.target.matches?.('[data-vis-f]')) { const l = [...e.target.files]; e.target.value = ''; if (l.length) poeFotos(l); } });
   addEventListener('paste', e => { if (S.view === 'sexta') return; const l = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type)); if (!l.length) return; e.preventDefault(); poeFotos(l); });
