@@ -9,7 +9,7 @@ const carrega = () => modelo ||= (async () => {
 // "sexta" seguida de "feira", as duas com certeza alta
 export const chamou = (l, min = .9) => (l || []).some((w, i) => w.word === 'sexta feira' ? w.conf >= min : w.word === 'feira' && l[i - 1]?.word === 'sexta' && Math.min(w.conf, l[i - 1].conf) >= min);
 
-export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada }) {
+export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada, aoCair }) {
   let ctx = null, mic = null, no = null, rec = null, ligando = null, modo = 'espera', mudo = false, resto = new Float32Array(0), k = 1, chao = .008, anel = [], fala = [], resta = 0, silencio = 0, voz = 0, tempo = 0, conferindo = 0, nome = false, suave = 0, baixos = [], pico = 0;
   const zera = () => { fala = []; voz = 0; silencio = 0; tempo = 0; };
   const muda = m => { modo = m; zera(); resta = 0; anel = []; pico = 0; };
@@ -42,8 +42,10 @@ export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada }) {
     const o = new Float32Array(n); for (let j = 0; j < n; j++) { const a = Math.floor(j * k), z = Math.max(a + 1, Math.floor((j + 1) * k)); let s = 0; for (let q = a; q < z; q++) s += t[q]; o[j] = s / (z - a); }
     resto = t.slice(Math.floor(n * k)); for (let j = 0; j < n; j += 512) quadro(o.slice(j, j + 512));
   }
+  function desliga() { nome = false; muda('espera'); mic?.getTracks().forEach(x => { x.onended = null; x.stop(); }); no?.disconnect(); ctx?.close().catch(() => { }); mic = ctx = no = null; resto = new Float32Array(0); }
   async function microfone() {
     if (mic) return; mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });   // com cancelamento de eco o Android piora a voz que ele fala
+    mic.getTracks().forEach(x => { x.onended = () => { desliga(); aoCair?.(); }; });   // o celular tirou o microfone (ligação, outro aplicativo)
     ctx = new (window.AudioContext || window.webkitAudioContext)(); k = ctx.sampleRate / HZ; no = ctx.createScriptProcessor(2048, 1, 1); const z = ctx.createGain(); z.gain.value = 0;
     ctx.createMediaStreamSource(mic).connect(no); no.connect(z); z.connect(ctx.destination); no.onaudioprocess = e => som(e.inputBuffer.getChannelData(0)); ctx.resume?.().catch(() => { });
   }
@@ -59,7 +61,7 @@ export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada }) {
     terminar() { if (modo === 'pedido') { nome = false; entrega(); } },
     calar(v) { if (mudo === v) return; mudo = v; resto = new Float32Array(0); if (v && modo === 'espera') muda('espera'); },   // enquanto ele fala, não se ouve
     espera() { nome = false; muda('espera'); }, acordar() { ctx?.resume?.().catch(() => { }); },
-    desligar() { nome = false; muda('espera'); mic?.getTracks().forEach(x => x.stop()); no?.disconnect(); ctx?.close().catch(() => { }); mic = ctx = no = null; resto = new Float32Array(0); },
+    desligar: desliga,
     get ligado() { return !!mic; }, get rodando() { return ctx?.state === 'running'; }, get modo() { return modo; }, get pronto() { return !!rec; },
     som, taxa(v) { k = v; }, reconhecedor,   // usados por testes/sexta-ouvido.py
   };
