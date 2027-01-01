@@ -27,5 +27,5 @@ O pedido traz `sistema: "video"`, `pedido` (a ideia) e `video: { para, segundos,
 O repositório é público. Telefone, valor de cliente, documento e dado pessoal não entram em arquivo nem no vídeo. Não invente preço, prêmio, depoimento ou número de clientes. Pedido que fuja disso: `falhou`, com o motivo em uma frase.
 
 ## Limites
-Um vídeo aberto por vez, até 45 MB, dentro dos 20 pedidos por dia. O arquivo fica guardado 7 dias depois do Gostei. O ramo sai sozinho no vídeo seguinte.
-Teste: `node testes/video-pedido.mjs`, `python3 testes/video-tela.py`.
+Um vídeo aberto por vez, até 45 MB, dentro dos 20 pedidos por dia. Com o Gostei, o vídeo entra na **Galeria** (tela Vídeos) e não vence. Lá também entram os do celular dele, até 50 MB cada, 300 vídeos ou 2,5 GB ao todo (`/galeria` no worker, `sexta/js/galeria.js`). O ramo sai sozinho no vídeo seguinte.
+Teste: `node testes/video-pedido.mjs`, `python3 testes/video-tela.py`, `python3 testes/galeria-videos.py`.
