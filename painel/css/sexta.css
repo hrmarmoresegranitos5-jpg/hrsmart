@@ -24,3 +24,4 @@
 body:has(#hrnLuzes) #sxCaixa.on:not(.cheia) header { padding-top: calc(36px + env(safe-area-inset-top)); } #sxCaixa.junto:not(.cheia) header { padding-top: env(safe-area-inset-top); } body:has(#hrnLuzes) #sxCaixa.junto.on:not(.cheia) header { padding-top: calc(36px + env(safe-area-inset-top)); }   /* as luzinhas não cobrem o nome */
 @media (min-width: 900px) { body:has(#hrnLuzes) #sxCaixa.on:not(.cheia) header { padding-top: 24px; } }
 #sxCaixa.junto header { height: auto; min-height: 0; padding-bottom: 0; border: 0; background: #06080f; } #sxCaixa.junto header > * { display: none; } @media (prefers-color-scheme: light) { #sxCaixa.junto header { background: #eef1f8; } }
+body:has(#sxCaixa.on.cheia) #hrnLuzes { display: none; }   /* tela cheia do pedido: sem luzinhas por cima do nome */

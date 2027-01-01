@@ -15,7 +15,7 @@ async def m():
   async with P() as p:
     b=await p.chromium.launch();er=[]
     async def ap(tok,w=1366,h=768):
-      c=await b.new_context(viewport={'width':w,'height':h},color_scheme='dark',reduced_motion='reduce',locale='pt-BR',timezone_id='America/Bahia');await c.add_init_script("sessionStorage.setItem('pc_bar_ab','1')"+(";localStorage.getItem('pc_modo_pdv')===null&&localStorage.setItem('pc_modo_pdv','0')" if MODO0 else ''))
+      c=await b.new_context(viewport={'width':w,'height':h},color_scheme='dark',reduced_motion='reduce',locale='pt-BR',timezone_id='America/Bahia');await c.add_init_script("sessionStorage.setItem('pc_bar_ab','1');localStorage.setItem('hrAnoSaudou',String(new Date().getFullYear()))"+(";localStorage.getItem('pc_modo_pdv')===null&&localStorage.setItem('pc_modo_pdv','0')" if MODO0 else ''))
       await c.route('**/firebase-app.js',lambda r:r.fulfill(content_type='text/javascript',body='export const initializeApp=()=>1'))
       await c.route('**/firebase-auth.js',lambda r:r.fulfill(content_type='text/javascript',body=f"export const getAuth=()=>1,inMemoryPersistence=1,setPersistence=async()=>1;export class GoogleAuthProvider{{setCustomParameters(){{}}}};export const signInWithPopup=async()=>({{user:{{getIdToken:async()=>'{tok}'}}}})"))
       g=await c.new_page();g.set_default_timeout(8000);g.on('pageerror',lambda e:er.append(str(e)[:200]));return g
