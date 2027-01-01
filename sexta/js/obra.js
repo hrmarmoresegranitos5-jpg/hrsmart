@@ -1,7 +1,7 @@
 // Mudança nos sistemas pedida pelo Sexta-feira: ele pede, o andamento aparece na conversa, o print volta e só publica com o toque dele.
 // Servidor: mudancas-worker. Regras e caminho completo: docs/MUDANCAS-PELO-SEXTA.md
 import { esc } from '../../barbearia/js/core.js?v=72';
-import { sala, cor } from './sala.js?v=4';
+import { sala, cor } from './sala.js?v=5';
 const API = 'https://hrsmart-mudancas.giliardhangel18.workers.dev', KS = 'hr_obra', KA = 'hr_obra_ap';
 export const SIS = { padaria: 'Padaria', mercadinho: 'Mercadinho', barbearia: 'Barbearia', unhas: 'Estúdio de unhas', olhar: 'Sobrancelhas e cílios', celulares: 'Loja de celulares', marmoraria: 'Marmoraria', atelie: 'Ateliê', fotos: 'Fotos na nuvem' };
 const ACHA = [['padaria', /padari|panific/], ['mercadinho', /mercad|mercear/], ['barbearia', /barbe|salao/], ['olhar', /sobrancelh|cilio/], ['unhas', /unha|estudio|manicure/], ['celulares', /celular|iphone/], ['marmoraria', /marmor/], ['atelie', /ateli|costur/], ['fotos', /foto/]];
