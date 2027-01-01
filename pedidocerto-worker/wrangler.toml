@@ -13,6 +13,12 @@ run_worker_first = true
 name = "LOJA"
 class_name = "Loja"
 
+# Registro de acesso por 6 meses (acesso-worker): precisa estar publicado antes deste
+[[services]]
+binding = "ACESSO"
+service = "hrsmart-acesso"
+entrypoint = "Interno"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Loja"]

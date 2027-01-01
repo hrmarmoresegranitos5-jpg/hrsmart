@@ -5,7 +5,7 @@ import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
 import { vender } from './vender.js?v=6';
 import { erros } from './erros.js?v=2';
-import { acessos } from './acessos.js?v=1';
+import { acessos } from './acessos.js?v=2';
 import { conversas } from './conversas.js?v=9';
 import { cerebro } from './cerebro.js?v=6';
 import { bomDia } from './bomdia.js?v=1';
@@ -306,7 +306,7 @@ function abrirCli(id) {
     </div>
     ${/Pedido Certo/i.test(cli.sistema || '') ? `<button class="btn full ghost" data-act="chavePC" data-id="${cli.id}">${I.bell}Código HR Smart da loja</button>` : ''}
     ${cli.email ? `<p class="mut">Gmail do dono: ${esc(cli.email)}</p>` : ''}${cli.status === 'teste' ? `<p>${CV.chipT(cli)}</p>` : ''}${prontaDe(cli) ? blocoPronta(prontaDe(cli), 1) : CV.blocoLoja(cli)}${cli.respostas ? `<button class="btn full ghost" data-act="cvResp" data-id="${cli.id}">O que ele respondeu na conversa</button>` : ''}
-    ${AC.botao(cli)}${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
+    ${AC.botao(cli, prontaDe(cli))}${cli.obs ? `<p class="obs">${esc(cli.obs)}</p>` : ''}
     ${(cli.links || []).length ? `<h4>Sites e apps</h4><div class="lk-l">${cli.links.map(l => linkBtn(l)).join('')}</div>` : ''}
     <h4>Cobranças</h4><div class="lista">${cs.map(c => `<button class="lc-i" data-act="abrirCob" data-id="${c.id}"><span><b>${c.avulsa ? esc(nomeCob(c)) : mesNome(c.mes, 1)}</b><small>vence ${dataCurta(c.venc)}${c.pagoEm ? ` · pago ${dataCurta(c.pagoEm)} · ${FORMAS[c.forma] || ''}` : ''}${credito(c) ? ` · usou ${brl(usado(c))} de ${brl(credito(c))}` : ''}</small></span><em class="lc-v">${valorTxt(c)}</em>${chip(c)}</button>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}</div>
     <div class="sh-foot"><button class="btn" data-act="editCli" data-id="${id}">${I.edit}Editar</button><button class="btn" data-act="novaCob" data-cli="${id}">${I.plus}Cobrança avulsa</button>${cs.find(aberta) ? `<button class="btn pri" data-act="abrirCob" data-id="${cs.filter(aberta).sort((a, b) => a.venc.localeCompare(b.venc))[0].id}">${I.pix}Cobrar</button>` : ''}</div>`, 'larga');

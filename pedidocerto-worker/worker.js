@@ -280,8 +280,14 @@ export class Loja extends DurableObject {
   async quem(req) {
     const c = cookies(req), r = { cli: /^[a-f0-9]{32}$/.test(c.pc_cli || '') ? c.pc_cli : '', mesa: /^[A-Z0-9]{2,8}$/.test(c.pc_mesa || '') ? c.pc_mesa : '' };
     if (r.cli) r.cli = (await resumo('cli' + r.cli)).slice(0, 24); // o pedido guarda só o resumo: ver o pedido não dá o acesso
-    if (/^[a-f0-9]{64}$/.test(c.pc_eq || '')) { const s = this.sql.exec("SELECT id,papel,visto FROM sessao WHERE h=? AND papel<>'hr'", await resumo(c.pc_eq)).toArray()[0]; if (s) { r.eq = true; r.papel = s.papel; r.sid = s.id; if (Date.now() - s.visto > 36e5) this.sql.exec('UPDATE sessao SET visto=? WHERE id=?', Date.now(), s.id); } else r.caiu = true; }
+    if (/^[a-f0-9]{64}$/.test(c.pc_eq || '')) { const s = this.sql.exec("SELECT id,nome,papel,visto FROM sessao WHERE h=? AND papel<>'hr'", await resumo(c.pc_eq)).toArray()[0]; if (s) { r.eq = true; r.papel = s.papel; r.sid = s.id; this.anota(req, s); if (Date.now() - s.visto > 36e5) this.sql.exec('UPDATE sessao SET visto=? WHERE id=?', Date.now(), s.id); } else r.caiu = true; }
     return r;
+  }
+  // Registro de acesso (Marco Civil, art. 15): aparelho da equipe, hora e IP vão para o acesso-worker, no máximo uma vez a cada 25 min por aparelho e internet.
+  // Não espera a resposta e não derruba nada: se o registro falhar, a loja segue. Cliente do cardápio não entra aqui
+  anota(req, s) {
+    const loja = req.headers.get('x-loja') || '', ip = req.headers.get('CF-Connecting-IP') || '', k = s.id + '|' + ip, t = Date.now(), m = this.anotou ||= new Map(); if (!this.env.ACESSO || !ip || (MARCAS[loja] && MARCAS[loja].treino) || t - (m.get(k) || 0) < 15e5) return;
+    if (m.size > 400) m.clear(); m.set(k, t); this.ctx.waitUntil((async () => { try { await this.env.ACESSO.entra({ bid: loja, sid: s.id, nome: s.nome, papel: s.papel, ip }); } catch (e) { m.set(k, t - 12e5); console.warn('registro de acesso', e?.message || e); } })());
   }
   // janela que anda: conta a atual e a parte da anterior que ainda vale. Não guarda uma lista por aparelho
   segura(k, max, ms) {
@@ -456,12 +462,12 @@ const abre=()=>location.replace('./?instalar#v='+(${!!M}&&!matchMedia('(pointer:
   /* A HR Smart ajusta a loja e comanda o ensaio sem receber vendas, clientes nem pagamentos (hr.js). O acesso fica num cookie próprio, não mexe no aparelho da loja e vale 12 horas */
   async portaHR(req, loja, ip) {
     const d = await corpo(req, 2e4), ck = cookies(req).pc_hr || ''; let s = /^[a-f0-9]{64}$/.test(ck) ? this.sql.exec("SELECT id,em FROM sessao WHERE h=? AND papel='hr'", await resumo(ck)).toArray()[0] : null, h = {};
-    if (s && Date.now() - s.em > 432e5) s = null;
+    if (s && Date.now() - s.em > 432e5) s = null; if (s) this.anota(req, { ...s, nome: 'HR Smart', papel: 'hr' });
     if (!s) {
       if (!d.token) return J({ erro: 'entrar' }, 401); if (this.segura('hr' + ip, 20, 6e5)) return J({ erro: 'Muitas tentativas. Aguarde alguns minutos.' }, 429);
       const email = await conferirToken(String(d.token), this.env.CHAVES_LOGIN_TESTE ? JSON.parse(this.env.CHAVES_LOGIN_TESTE) : await chavesGoogle()); if (!email || (await adminHR(String(d.token), this.env)).email !== email) return J({ erro: 'Este Gmail não é da HR Smart.' }, 403);
       for (const x of this.sql.exec("SELECT id FROM sessao WHERE papel='hr' AND em<?", Date.now() - 432e5).toArray()) this.tiraSessao(x.id); if (this.cheia()) return J({ erro: 'Aparelhos demais nesta loja. O dono precisa desconectar os antigos.' }, 403);
-      const t = await this.novaSessao('HR Smart', 'hr'); s = { id: 'novo' }; h = { 'Set-Cookie': this.biscoito('pc_hr', t, loja, 43200) };
+      const t = await this.novaSessao('HR Smart', 'hr'); s = { id: this.sql.exec('SELECT id FROM sessao WHERE h=?', await resumo(t)).one().id }; this.anota(req, { ...s, nome: 'HR Smart', papel: 'hr' }); h = { 'Set-Cookie': this.biscoito('pc_hr', t, loja, 43200) };
     }
     const ver = () => vista(this.S, { gmail: this.meta('emailDono') }), sim = x => J({ ok: true, ...x, v: ver() }, 200, h), nao = (erro, c = 409) => J({ erro }, c, h); if (!d.acao) return sim();
     if (this.segura('ha' + loja, 240, 6e5)) return nao('Aguarde um pouco.', 429); if (!this.S) return nao('A loja ainda não foi aberta.');
