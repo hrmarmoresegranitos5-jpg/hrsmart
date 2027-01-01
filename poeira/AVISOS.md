@@ -4,7 +4,7 @@ Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
 ## 01/01/2027, versão 43 (o mais novo): chat do Padrão HR
 
-No ramo `botoes-jogo`, **falta o sim do Hangel para publicar**. Pedido dele: "quero botões de jogo de verdade, esses botões estão feios".
+Publicado com o sim do Hangel. Pedido dele: "quero botões de jogo de verdade, esses botões estão feios".
 
 - `liga_botoes.js` (novo, depois de `liga_cor.js`): botões viram placas de rali, com espessura, contorno, parafuso, ícone cheio e afundar no toque. Só aparência; nenhum id ou clique mudou.
 - Tipos: aço (comum), verde (anda para a frente), vermelho (sai ou vende), placa creme (atalhos do menu), cor da máquina (escolhido). **Botão novo: ponha o seletor na lista `PLACA`.** Nada de vidro fosco nem linha fina em botão.
