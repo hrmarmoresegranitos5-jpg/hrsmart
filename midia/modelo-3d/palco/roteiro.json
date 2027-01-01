@@ -1,0 +1,20 @@
+{
+  "velho": "6", "novo": "7",
+  "letreiro": ["FELIZ", "ANO", "NOVO!"], "marca": "HR SMART", "submarca": "HRSMART.APP.BR",
+  "destaque": [0.02, 0.10, 1.0],
+  "falas": [
+    { "id": "c1", "texto": "Dois mil e vinte e seis...", "fala": "Dois mil e vinte e seis...", "jeito": "Baixo e misterioso, como em trailer de cinema." },
+    { "id": "c2", "texto": "O seu tempo acabou!", "fala": "O seu tempo acabou!", "jeito": "Firme, com um sorriso de canto." },
+    { "id": "c3", "texto": "Que venha 2027!", "fala": "Que venha dois mil e vinte e sete!", "jeito": "Animado e confiante." },
+    { "id": "c4", "texto": "Eu preciso te falar uma coisa.", "fala": "Eu preciso te falar uma coisa.", "jeito": "Próximo e sincero." },
+    { "id": "c5", "texto": "Você confiou na gente.|E isso vale muito.", "fala": "Você confiou na gente. E isso vale muito.", "jeito": "Sincero, com calma." },
+    { "id": "c6", "texto": "Cada conversa, cada mensagem,|cada indicação sua,|trouxe a gente até aqui.", "fala": "Cada conversa, cada mensagem, cada indicação sua, trouxe a gente até aqui.", "jeito": "Grato, com a emoção crescendo." },
+    { "id": "c7", "texto": "Então, de coração...|muito obrigado!", "fala": "Então, de coração... muito obrigado!", "jeito": "Emocionado." },
+    { "id": "c8", "texto": "Que o seu ano seja leve.|E em 2027, conta comigo!", "fala": "Que o seu ano seja leve. E em dois mil e vinte e sete, conta comigo!", "jeito": "Caloroso, terminando alegre." },
+    { "id": "c9", "texto": "Feliz ano novo!", "fala": "Feliz ano novo!", "jeito": "Muito alegre." },
+    { "id": "c10", "texto": "Um abraço da HR Smart.", "fala": "Um abraço da Agá Érre Smart.", "jeito": "Carinhoso, sorrindo." }
+  ],
+  "abertura": ["c1", "c2", "c3"],
+  "cenas": [["s1", ["c4", "c5"]], ["s2", ["c6"]], ["s3", ["c7"]], ["s4", ["c8"]]],
+  "fim": ["c9", "c10"]
+}

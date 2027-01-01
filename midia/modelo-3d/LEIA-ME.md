@@ -8,6 +8,8 @@ Base dos vídeos em 3D. Já vem com a aparência aprovada: chão escuro que refl
 | `ano_novo.json` | falas com a hora de cada uma, clarões, efeitos, letreiro final e capa |
 | `monta.py` | brilho, cor, legenda acesa na palavra, música e efeitos próprios, MP4 e capa |
 
+**Precisa de personagem que fala, palco com números acesos ou a voz natural do Sexta-feira?** Está em `palco/` (leia o `LEIA-ME.md` de lá).
+
 ## Ordem
 1. `pip install bpy fonttools brotli opencv-python-headless pillow numpy scipy`
 2. Copie os arquivos para a pasta do vídeo e use `KIT=<repositório>/kit` na frente dos comandos.
