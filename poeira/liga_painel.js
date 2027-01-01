@@ -18,7 +18,7 @@ ${mini('pRt',22,'<path d="M4 21V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v17M2 21h15M6.500
 html body #mg{width:calc(var(--mg)*1.4714)!important}html body #mg>svg:not(#pR),html body #mg em{display:none!important}
 html body #mg #pR{stroke:none;position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke-linecap:butt;stroke-linejoin:round}
 #pR .nm text{font:800 13px/1 var(--tc);fill:#f4ead0;text-anchor:middle;stroke:none}#pR .l{fill:#23262b;stroke:#0b0c0e;stroke-width:1}#pR .ic,#pRq{fill:none;stroke:#f4ead0;stroke-width:2.500;stroke-linecap:round}#pRq{stroke:#3a3f47}
-#pR .mal .n{stroke:#ff4a35!important}#pR .mal .ic{stroke:#ff6a55}#pRq.mal{stroke:#ff4a35;stroke-width:3.200}
+html body #mg #pR g.mal:not(#pRq){stroke:none!important}#pR .mal .n{stroke:#ff4a35!important}#pR .mal .ic{stroke:#ff6a55}html body #mg #pR #pRq.mal{stroke:#ff4a35!important;stroke-width:3.200}
 html body #mg #vel{top:60.700%!important;height:19.300%;transform:none!important;display:grid;place-items:center;font:800 calc(var(--mg)*.205)/1 var(--tc)!important;color:#ffc93c;text-shadow:none!important}html body #velo.multa #vel{color:#ff5a3c}
 html body #mg #mgC{top:80.800%!important;height:14.800%;display:grid!important;place-items:center;font:800 calc(var(--mg)*.145)/1 var(--tc)!important;color:#fff}
 @media(prefers-reduced-motion:no-preference){#pR .mal .ic,#pRq.mal{animation:pRp .7s steps(2,jump-none) infinite}@keyframes pRp{from{opacity:1}to{opacity:.3}}}
