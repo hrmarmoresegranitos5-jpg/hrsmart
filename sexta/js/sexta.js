@@ -15,12 +15,12 @@ import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=5';
 import { criarOuvido, certeza } from './ouvido.js?v=4';
 import { andamento } from './andamento.js?v=2';
-import { obras } from './obra.js?v=7';
+import { obras } from './obra.js?v=8';
 import { cara } from './cara.js?v=2';
 import { proposta } from './proposta.js?v=1';
 import { melhorias } from './melhorias.js?v=1';
 import { videos } from './videos.js?v=1';
-import { visitas } from './visita.js?v=6';
+import { visitas } from './visita.js?v=7';
 import { trechosDoManual, ASSUNTOS } from './manual.js?v=1';
 
 const nucleo = criarNucleo();
@@ -380,7 +380,7 @@ const PROP = proposta({ S, demo: DEMO, sem, toast, render: () => render(), I, ma
 const MEL = melhorias({ S, DB: BD, demo: DEMO, sem, toast, render: () => render(), I, obras: () => OB.lista() }); Object.assign(FERR, MEL.FERR);
 const VID = videos({ S, demo: DEMO, sem, toast, render: () => render(), I, OB: () => OB }); Object.assign(FERR, VID.FERR);
 const ANDA = andamento({ S, sem, esc, demo: DEMO, apresenta: APRESENTA, achaCli: n => acharCliente(n), obras: () => OB.lista(), addMsg: m => addMsg(m) }); Object.assign(FERR, ANDA.FERR);
-const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t), achaCli: n => acharCliente(n) }); Object.assign(FERR, OB.FERR); OB.sala.aoMudar(x => aoPainel(x ? { cheia: 1 } : { normal: 1 }));
+const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t), achaCli: n => acharCliente(n), paraVisita: l => VIS.poeFotos(l) }); Object.assign(FERR, OB.FERR); OB.sala.aoMudar(x => aoPainel(x ? { cheia: 1 } : { normal: 1 }));
 const GRAVES = { fechar_janela: 'Fechar a janela aberta no notebook', suspender: 'Suspender o notebook', reiniciar: 'Reiniciar o notebook', desligar: 'Desligar o notebook' };
 const NOVAS = /^(proxima|anterior|brilho_|mostrar_|trocar_|tela_cheia|proximo_slide|slide_anterior|rolar_|estado|cancelar_)/;
 const ehSim = v => v === true || /^(sim|true|com)/i.test(String(v));
@@ -485,7 +485,7 @@ async function gemini(conteudo, preso) { // preso: no meio de um pedido continua
     let ult; const to = setTimeout(() => ctl.abort(), 18000);
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: sigilo.esconde(sistema()) }] }, contents: sigilo.vai(conteudo), tools: declara(), generationConfig: { temperature: 0.3, maxOutputTokens: 4000 } }) });
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sigilo.esconde(sistema() + (S.anexos?.length ? `\nEle pôs ${S.anexos.length} print na conversa para um pedido de mudança num sistema. Você não vê a imagem. Quando ele disser o que mudar, use pedir_mudanca com as palavras dele e diga na mudanca que é o que aparece no print. Se ele não disser o sistema, pergunte.` : '')) }] }, contents: sigilo.vai(conteudo), tools: declara(), generationConfig: { temperature: 0.3, maxOutputTokens: 4000 } }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { ult = Object.assign(new Error(j.error?.message || 'HTTP ' + r.status), { status: r.status }); descansa(m, r.status, JSON.stringify(j.error || '')); if (/api.?key/i.test(ult.message) && r.status !== 429) ult.chave = 1; throw ult; }
       const c = j.candidates?.[0]?.content; if (!c?.parts?.length) throw new Error('resposta vazia');
@@ -777,7 +777,7 @@ function render() {
   v.innerHTML = S.view === 'resumo' ? telaResumo() : S.view === 'ajustes' ? telaAjustes() : S.view === 'visita' ? VIS.tela() : S.view === 'cara' ? CARA.tela() : S.view === 'proposta' ? PROP.tela() : S.view === 'melhorias' ? MEL.tela() : S.view === 'videos' ? VID.tela() : telaSexta();
   if (escrito || noCampo) { const c = $('#txt'); if (c) { c.value = escrito; if (noCampo) c.focus({ preventScroll: true }); } }   // a tela se refez enquanto ele escrevia: o texto fica
   if (S.view === 'sexta') { if (!SERVICO) nucleo.montar($('#orb'), $('#onda')); estado(S.estado); const b = $('#log'); if (b) b.scrollTop = b.scrollHeight; }
-  v.classList.toggle('papo', S.view === 'sexta' && !!S.msgs.length); if (S.view === 'ajustes') listarVozes(); OB.pinta();
+  v.classList.toggle('papo', S.view === 'sexta' && !!S.msgs.length); if (S.view === 'ajustes') listarVozes(); OB.pinta(); OB.pintaAn();
 }
 // menu do celular: um botão no alto. Fecha ao escolher, tocar fora ou apertar Esc
 function menu(x) { S.menu = x; const m = $('#nav .nv-m'), l = $('#nvL'); if (!m) return; m.setAttribute('aria-expanded', x); l.hidden = !x; if (x) (l.querySelector('.sel') || l.firstElementChild).focus({ preventScroll: true }); }
@@ -810,7 +810,7 @@ function telaSexta() {
     <div class="onda" id="onda"></div><p class="orb-tx"><i id="orbIc"></i><span id="orbTx">${ESTADOS[S.estado]()}</span><button class="btn lig-n" id="ligaNome" data-act="ligaNome" hidden><span class="lg">Atender pelo nome</span><span class="ct">Ligar</span></button></p><p class="parcial" id="parcial"></p><button class="btn testa-n" id="testaNome" data-act="testaNome" hidden>Ajustar à minha voz</button></div></section>
   ${DEMO() ? `<div class="sug prova"><span class="mut">Ver a esfera:</span>${[['desligado', 'Desligada'], ['dorme', 'Esperando'], ['ouve', 'Ouvindo'], ['pensa', 'Pensando'], ['fala', 'Falando'], ['ok', 'Deu certo'], ['erro', 'Erro']].map(([k, n]) => `<button class="chip-s" data-act="prova" data-v="${k}">${n}</button>`).join('')}</div>` : ''}
   <section class="log" id="log">${S.msgs.length ? S.msgs.map(bolha).join('') : `<div class="vazio" id="vazio"><div class="atal">${ATAL.map(([ic, t, s, f, c]) => `<button data-act="${c ? 'comeca' : 'sug'}" data-t="${esc(f)}"><i>${I[ic]}</i><span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div></div>`}</section>
-  <form class="barra" data-act="enviar"><input id="txt" autocomplete="off" placeholder="Ou escreva aqui…" enterkeyhint="send">${NATIVO ? '' : `<label class="ib vis-ar" title="Pôr foto ou print na visita">${I.foto}<input type="file" accept="image/*" multiple data-vis-f aria-label="Pôr foto ou print na visita"></label>`}<button type="button" class="ib ${quer ? 'on' : ''}" data-act="falarJa" aria-label="Falar agora">${I.mic}</button><button class="ib pri" aria-label="Enviar">${I.send}</button></form>`;
+  <form class="barra" data-act="enviar"><div class="anx" id="anx" ${S.anexos?.length ? '' : 'hidden'}>${OB.anexoV()}</div><input id="txt" autocomplete="off" placeholder="Ou escreva aqui…" enterkeyhint="send">${NATIVO ? '' : `<label class="ib vis-ar" title="Pôr foto ou print">${I.foto}<input type="file" accept="image/*" multiple data-an-f aria-label="Pôr foto ou print"></label>`}<button type="button" class="ib ${quer ? 'on' : ''}" data-act="falarJa" aria-label="Falar agora">${I.mic}</button><button class="ib pri" aria-label="Enviar">${I.send}</button></form>`;
 }
 const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 function telaResumo() {

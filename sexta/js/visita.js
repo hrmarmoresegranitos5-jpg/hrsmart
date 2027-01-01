@@ -135,7 +135,7 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
   };
   const limpa = () => { V.rasc = ''; V.fotos = []; V.q = ''; V.ed = ''; };
   document.addEventListener('change', e => { if (e.target.matches?.('[data-vis-f]')) { const l = [...e.target.files]; e.target.value = ''; if (l.length) poeFotos(l); } });
-  addEventListener('paste', e => { const l = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type)); if (!l.length) return; e.preventDefault(); poeFotos(l); });
+  addEventListener('paste', e => { if (S.view === 'sexta') return; const l = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type)); if (!l.length) return; e.preventDefault(); poeFotos(l); });
   /* ---- por voz ou texto na conversa: responde na hora, sem IA ---- */
   const cartao = v => { addMsg({ quem: 'sx', html: `<div class="feito"><b class="f-t">${esc(v.nome)}</b><p class="mut">${doCli(v).length} ${doCli(v).length === 1 ? 'anotação' : 'anotações'}</p><div class="conf-b"><button class="btn" data-act="ir" data-v="visita">Ver tudo</button><button class="btn pri" data-act="vsMandaC">Mandar o relatório</button></div></div>` }); prepara(v).catch(() => { }); };
   ACT.vsMandaC = () => { const v = atual(); return v ? manda(v) : toast('Escolha o cliente em Visita', 'erro'); };
@@ -155,5 +155,5 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
   };
   function abrir(id) { const c = clientes().find(x => x.id === id) || S.clientes.find(x => x.id === id); if (c) { limpa(); comeca(c); } S.view = 'visita'; render(); }
   carrega().then(pinta);
-  return { nomes: () => [...new Set([atual()?.nome, ...notas.map(n => n.cli?.nome)].filter(Boolean))], tela, ACT, FERR, frase, chegou, abrir, atual, digitando, texto: () => texto(atual()), notas: () => notas, prepara: () => prepara(atual()), anota: t => guardaFala(t) };
+  return { poeFotos, nomes: () => [...new Set([atual()?.nome, ...notas.map(n => n.cli?.nome)].filter(Boolean))], tela, ACT, FERR, frase, chegou, abrir, atual, digitando, texto: () => texto(atual()), notas: () => notas, prepara: () => prepara(atual()), anota: t => guardaFala(t) };
 }

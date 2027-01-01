@@ -8,9 +8,13 @@ const ORIGENS = ['https://hrsmart.app.br', 'https://hrmarmoresegranitos5-jpg.git
 export const SISTEMAS = { padaria: 'Padaria', mercadinho: 'Mercadinho', barbearia: 'Barbearia', unhas: 'Estúdio de unhas', olhar: 'Sobrancelhas e cílios', celulares: 'Loja de celulares', marmoraria: 'Marmoraria', atelie: 'Ateliê', fotos: 'Fotos na nuvem', video: 'Vídeo' };
 // vídeo: o pedido vira um arquivo, não uma mudança no site. Vem em pedaços do robô, fica guardado aqui e só sai com a sessão do Hangel (docs/VIDEO-PELO-SEXTA.md)
 const VIDEO = { dur: [15, 30, 60], jeito: ['deixa', '3d', 'telas'], voz: ['francisca', 'sexta', 'sem'], pedaco: 1.8e6, pedacos: 40 }, doVideo = v => ({ para: limpo(v?.para, 40) || 'HR Smart', dur: VIDEO.dur.includes(v?.dur) ? v.dur : 30, jeito: VIDEO.jeito.includes(v?.jeito) ? v.jeito : 'deixa', voz: VIDEO.voz.includes(v?.voz) ? v.voz : 'francisca' });
-const LIM = { dia: 20, abertos: 3, texto: 1200, print: 900e3, prints: 4 }, ABERTO = ['enviado', 'fazendo', 'pronto', 'publicando'];
+const LIM = { dia: 20, abertos: 3, texto: 1200, print: 900e3, prints: 4, fotos: 3 }, ABERTO = ['enviado', 'fazendo', 'pronto', 'publicando'];
 const PROIBIDO = /\b(senha|pin|cvv|cpf|token)\b.{0,30}?\b(?=\S*\d)\S{4,}|\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\b\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{1,7}\b/i;
 const limpo = (x, n) => String(x ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n), ruim = (s, m) => { throw [s, m]; };
+// print que ele põe no pedido: o repositório é público, então a imagem só passa pelo GitHub trancada (AES-GCM). A chave nasce aqui, vai só no recado da tarefa e não fica guardada
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+const fotosDe = b => { if (b.fotos === undefined) return []; if (!Array.isArray(b.fotos) || b.fotos.length > LIM.fotos || b.fotos.some(f => typeof f !== 'string' || !f.startsWith('/9j/') || f.length > LIM.print || !/^[A-Za-z0-9+/]+=*$/.test(f))) ruim(400, 'Um dos prints não serviu. Tire de novo'); return b.fotos; };
+async function tranca(id, rod, l) { const k = crypto.getRandomValues(new Uint8Array(32)), ck = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['encrypt']), o = []; for (const [i, f] of l.entries()) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(`${id}:${rod}:${i}`) }, ck, Uint8Array.from(atob(f), x => x.charCodeAt(0)))), j = new Uint8Array(12 + c.length); j.set(iv); j.set(c, 12); o.push(b64(j)); } return { chave: b64(k), l: o }; }
 const hash = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 // o cliente: só vê a mudança ligada a um pedido que o login dele consegue ler no banco. Quem decide é a regra do Firestore, não este servidor
@@ -44,7 +48,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors }); if (req.method !== 'POST') return res({ erro: 'só POST' }, 405);
     try {
       const rota = new URL(req.url).pathname, robo = rota.startsWith('/robo/'), cli = rota.startsWith('/cliente/'); if (cli) cors['Access-Control-Allow-Origin'] = '*'; if (!robo && !cli && !ORIGENS.includes(org)) ruim(403, 'origem');
-      if (+req.headers.get('content-length') > (robo ? 11e6 : 2e4)) ruim(413, 'grande demais'); const b = await req.json().catch(() => ruim(400, 'pedido estragado')); if (!b || typeof b !== 'object') ruim(400, 'pedido estragado');
+      if (+req.headers.get('content-length') > (robo ? 11e6 : rota === '/novo' || rota === '/ajustar' ? 3e6 : 2e4)) ruim(413, 'grande demais'); const b = await req.json().catch(() => ruim(400, 'pedido estragado')); if (!b || typeof b !== 'object') ruim(400, 'pedido estragado');
       if (b.id !== undefined && !/^m[a-z0-9]{10,20}$/.test(b.id)) ruim(400, 'id');
       if (robo) await doGitHub(req, b.id); else if (cli) { await doCliente(b.idToken, b.ped); delete b.idToken; } else if (rota === '/entrar') { await adminHR(b.idToken); delete b.idToken; }
       const x = await env.OBRA.get(env.OBRA.idFromName('hr')).fetch('https://obra' + rota, { method: 'POST', body: JSON.stringify(b) }); return res(await x.json(), x.status);
@@ -68,14 +72,16 @@ export class Obra {
     return (await r.json().catch(() => ({}))).claude_code_session_url || '';
   }
   async limpa() {   // o que terminou some em 30 dias; o print, em 7
-    for (const m of await this.todos()) { const d = Date.now() - m.mexeu; if (ABERTO.includes(m.est) ? d > 30 * DIA : d > 7 * DIA) { await this.tiraPrints(m); await this.tiraVideo(m); } if (d > 30 * DIA) { await this.b.delete('m:' + m.id); if (m.ped) await this.b.delete('c:' + m.ped); } }
+    for (const m of await this.todos()) { const d = Date.now() - m.mexeu; if (ABERTO.includes(m.est) ? d > 30 * DIA : d > 7 * DIA) { await this.tiraPrints(m); await this.tiraVideo(m); await this.tiraFotos(m); } if (d > 30 * DIA) { await this.b.delete('m:' + m.id); if (m.ped) await this.b.delete('c:' + m.ped); } }
     for (const [k, v] of await this.b.list({ prefix: 's:' })) if (v < Date.now()) await this.b.delete(k); for (const k of (await this.b.list({ prefix: 'd:' })).keys()) if (k !== this.hoje()) await this.b.delete(k);
   }
   hoje = () => 'd:' + new Date(Date.now() - 3 * HORA).toISOString().slice(0, 10);
   async tiraPrints(m) { for (let i = 0; i < (m.prints || []).length; i++) { await this.b.delete(`p:${m.id}:${i}`); await this.b.delete(`a:${m.id}:${i}`); } if (m.prints?.length) { m.prints = []; m.antes = []; await this.b.put('m:' + m.id, m); } }
   async tiraVideo(m, de = 0) { for (const k of (await this.b.list({ prefix: `v:${m.id}:` })).keys()) if (+k.split(':')[2] >= de) await this.b.delete(k); if (!de && m.video?.n) { m.video.n = 0; await this.b.put('m:' + m.id, m); } }
+  async tiraFotos(m) { for (let i = 0; i < LIM.fotos; i++) await this.b.delete(`f:${m.id}:${i}`); }
+  async poeFotos(m, l) { await this.tiraFotos(m); for (const [i, d] of l.entries()) await this.b.put(`f:${m.id}:${i}`, d); }
   async conta() { const k = this.hoje(), n = await this.b.get(k) || 0; if (n >= LIM.dia) ruim(429, `Já foram ${LIM.dia} pedidos hoje. Continue amanhã`); return () => this.b.put(k, n + 1); }
-  recado = (m, tx) => JSON.stringify({ id: m.id, ramo: 'pedido/' + m.id, sistema: m.sis, rodada: m.rod, pedido: tx, ...(m.sis === 'video' ? { video: { para: m.video.para, segundos: m.video.dur, jeito: m.video.jeito, voz: m.video.voz }, regras: 'docs/VIDEO-PELO-SEXTA.md' } : {}), ...(m.rod > 1 ? { antes: m.falas.slice(0, -1) } : {}) });
+  recado = (m, tx, f) => JSON.stringify({ id: m.id, ramo: 'pedido/' + m.id, sistema: m.sis, rodada: m.rod, pedido: tx, ...(f?.l.length ? { prints: { n: f.l.length, chave: f.chave } } : {}), ...(m.sis === 'video' ? { video: { para: m.video.para, segundos: m.video.dur, jeito: m.video.jeito, voz: m.video.voz }, regras: 'docs/VIDEO-PELO-SEXTA.md' } : {}), ...(m.rod > 1 ? { antes: m.falas.slice(0, -1) } : {}) });
 
   async rota(r, b) {
     if (r === '/entrar') { const s = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join(''), ate = Date.now() + 12 * HORA; await this.b.put('s:' + await hash(s), ate); await this.limpa(); return { sessao: s, ate, ligado: !!(this.env.ROTINA_URL && this.env.ROTINA_CHAVE) }; }
@@ -86,13 +92,13 @@ export class Obra {
       const ja = b.id && await this.b.get('m:' + b.id); if (ja) return this.fora(ja);   // o mesmo toque mandado de novo não abre outra
       const tx = limpo(b.texto, LIM.texto), ped = /^p[a-z0-9]{8,30}$/.test(b.ped || '') ? b.ped : ''; if (!b.id) ruim(400, 'id'); if (ped) { const v = await this.b.get('m:' + await this.b.get('c:' + ped)); if (v && ABERTO.includes(v.est)) ruim(409, 'Esse pedido já está sendo feito'); } if (!Object.hasOwn(SISTEMAS, b.sis)) ruim(400, 'Esse sistema ainda não muda por aqui'); const vid = b.sis === 'video'; if (vid && ped) ruim(400, 'pedido'); if (tx.length < 8) ruim(400, 'Explique um pouco mais'); if (PROIBIDO.test(tx)) ruim(400, 'Senha, documento e cartão não vão no pedido');
       const ab = (await this.todos()).filter(m => ABERTO.includes(m.est)); if (ab.length >= LIM.abertos) ruim(409, `Já tem ${LIM.abertos} mudanças abertas. Publique ou desista de uma`); if (vid && ab.some(m => m.sis === 'video')) ruim(409, 'Já tem um vídeo sendo feito. Guarde ou desista dele antes');
-      const mais = await this.conta(), m = { id: b.id, sis: b.sis, est: 'enviado', passo: '', em: Date.now(), pedido: Date.now(), rod: 1, falas: [tx], prints: [], resumo: '', arvore: '', ...(ped ? { ped } : {}), ...(vid ? { video: doVideo(b.video) } : {}) }; m.tarefa = await this.chama('PEDIDO\n' + this.recado(m, tx)); await this.salva(m); if (ped) await this.b.put('c:' + ped, m.id); await mais(); return this.fora(m);
+      const ft = fotosDe(b), tr = ft.length ? await tranca(b.id, 1, ft) : null, mais = await this.conta(), m = { id: b.id, ...(tr ? { fotos: { n: ft.length } } : {}), sis: b.sis, est: 'enviado', passo: '', em: Date.now(), pedido: Date.now(), rod: 1, falas: [tx], prints: [], resumo: '', arvore: '', ...(ped ? { ped } : {}), ...(vid ? { video: doVideo(b.video) } : {}) }; m.tarefa = await this.chama('PEDIDO\n' + this.recado(m, tx, tr)); if (tr) await this.poeFotos(m, tr.l); await this.salva(m); if (ped) await this.b.put('c:' + ped, m.id); await mais(); return this.fora(m);
     }
     const m = await pega();
     if (r === '/print') { const p = Number.isInteger(b.i) && await this.b.get(`${b.antes ? 'a' : 'p'}:${m.id}:${b.i}`); return p ? { d: p } : ruim(404, 'sem print'); }
     if (r === '/ajustar') {
       if (b.rod !== m.rod) return this.fora(m); if (!['pronto', 'falhou'].includes(m.est) && !this.fora(m).atrasou) ruim(409, 'Espere ficar pronto para ajustar'); const tx = limpo(b.texto, LIM.texto); if (tx.length < 4) ruim(400, 'Diga o que ajustar'); if (PROIBIDO.test(tx)) ruim(400, 'Senha, documento e cartão não vão no pedido');
-      const mais = await this.conta(), n = { ...m, rod: m.rod + 1, falas: [...m.falas, tx].slice(-8) }; n.tarefa = await this.chama('PEDIDO\n' + this.recado(n, tx)); Object.assign(m, n, { est: 'enviado', apro: null, pedido: Date.now(), passos: [], arquivos: [], codigo: [], conta: [0, 0], porArq: [], passo: '', arvore: '', erro: '' }); await this.salva(m); await mais(); return this.fora(m);
+      const ft = fotosDe(b), tr = ft.length ? await tranca(m.id, m.rod + 1, ft) : null, mais = await this.conta(), n = { ...m, fotos: tr ? { n: ft.length } : null, rod: m.rod + 1, falas: [...m.falas, tx].slice(-8) }; n.tarefa = await this.chama('PEDIDO\n' + this.recado(n, tx, tr)); await this.poeFotos(m, tr?.l || []); Object.assign(m, n, { est: 'enviado', apro: null, pedido: Date.now(), passos: [], arquivos: [], codigo: [], conta: [0, 0], porArq: [], passo: '', arvore: '', erro: '' }); await this.salva(m); await mais(); return this.fora(m);
     }
     if (r === '/video') { const p = Number.isInteger(b.i) && b.i < (m.video?.n || 0) && await this.b.get(`v:${m.id}:${b.i}`); return p ? { d: p } : ruim(404, 'O vídeo não está mais guardado aqui'); }
     if (r === '/guardar') { if (m.sis !== 'video') ruim(400, 'não é vídeo'); if (m.est === 'publicado') return this.fora(m); if (m.est !== 'pronto') ruim(409, 'Ainda não está pronto'); Object.assign(m, { est: 'publicado', pub: Date.now(), passo: '', codigo: [] }); await this.salva(m); return this.fora(m); }
@@ -102,7 +108,7 @@ export class Obra {
       if (Date.now() - (m.espera || 0) > 6e4) await this.chama('ACORDAR\n' + JSON.stringify({ id: m.id, ramo: 'pedido/' + m.id }));   // o robô já parou de esperar: um envio vazio chama ele de volta
       m.est = 'publicando'; m.passo = ''; await this.salva(m); return this.fora(m);
     }
-    if (r === '/desistir') { if (['publicando', 'publicado'].includes(m.est)) ruim(409, 'Essa já foi para publicar'); m.est = 'desistiu'; m.codigo = []; if (m.ped) await this.b.delete('c:' + m.ped); await this.tiraPrints(m); await this.tiraVideo(m); await this.salva(m); return this.fora(m); }
+    if (r === '/desistir') { if (['publicando', 'publicado'].includes(m.est)) ruim(409, 'Essa já foi para publicar'); m.est = 'desistiu'; m.codigo = []; if (m.ped) await this.b.delete('c:' + m.ped); await this.tiraPrints(m); await this.tiraVideo(m); await this.tiraFotos(m); await this.salva(m); return this.fora(m); }
     ruim(404, 'rota');
   }
   // ---- cliente, pela página Funções novas: vê o que ficou pronto e responde. Erro interno, texto enviado e endereço da tarefa nunca saem daqui ----
@@ -119,6 +125,8 @@ export class Obra {
     if (r === 'video') {   // um pedaço do arquivo por vez
       if (m.sis !== 'video' || ['desistiu', 'publicado'].includes(m.est) || Number(b.rodada) !== m.rod) return { est: 'velha' }; if (!Number.isInteger(b.i) || b.i < 0 || b.i >= VIDEO.pedacos || typeof b.d !== 'string' || !b.d || b.d.length > VIDEO.pedaco || !/^[A-Za-z0-9+/]+=*$/.test(b.d)) ruim(400, 'pedaço'); await this.b.put(`v:${m.id}:${b.i}`, b.d); return { ok: 1 };
     }
+    if (r === 'fotos') { const n = m.fotos?.n || 0; if (!n || Number(b.rodada) !== m.rod || !ABERTO.includes(m.est)) return { l: [] }; const l = []; for (let i = 0; i < n; i++) { const d = await this.b.get(`f:${m.id}:${i}`); if (d) l.push(d); } return { l: l.length === n ? l : [] }; }   // já trancadas
+    if (r === 'fotosok') { if (Number(b.rodada) === m.rod && m.fotos) { m.fotos.foi = 1; await this.b.put('m:' + m.id, m); await this.tiraFotos(m); } return { ok: 1 }; }
     if (r === 'estado') {
       const velhos = []; if (m.sis === 'video') for (const x of await this.todos()) if (x.sis === 'video' && x.id !== m.id && ['desistiu', 'publicado'].includes(x.est) && !x.limpo) { velhos.push(x.id); x.limpo = 1; await this.b.put('m:' + x.id, x); }   // ramos que já podem sair
       if (['desistiu', 'publicado'].includes(m.est)) return { est: m.est }; if (Number(b.rodada) !== m.rod) return { est: 'velha' };   // envio de uma rodada que ele já mandou refazer
@@ -128,7 +136,7 @@ export class Obra {
       if (est === 'fazendo' && m.sis === 'video' && typeof b.previa === 'string' && b.previa.length <= LIM.print && /^[A-Za-z0-9+/]+=*$/.test(b.previa)) { await this.b.put(`p:${m.id}:0`, b.previa); m.prints = ['Prévia']; m.previa = (m.previa || 0) + 1; }
       if (est === 'pronto') { await this.tiraPrints(m); const l = (Array.isArray(b.prints) ? b.prints : []).filter(p => typeof p?.d === 'string' && /^[A-Za-z0-9+/]+=*$/.test(p.d) && p.d.length <= LIM.print * 4 / 3).slice(0, LIM.prints); const serve = d => typeof d === 'string' && /^[A-Za-z0-9+/]+=*$/.test(d) && d.length <= LIM.print * 4 / 3; for (const [i, p] of l.entries()) { await this.b.put(`p:${m.id}:${i}`, p.d); if (serve(p.antes)) await this.b.put(`a:${m.id}:${i}`, p.antes); } m.antes = l.map(p => serve(p.antes) ? 1 : 0); m.prints = l.map(p => limpo(p.leg, 80)); if (!l.length) Object.assign(m, { est: 'falhou', erro: 'Veio sem o print da tela', arvore: '' }); m.espera = Date.now(); }
       if (est === 'pronto' && m.sis === 'video' && m.est === 'pronto') { const n = Number(b.video?.n); let tem = Number.isInteger(n) && n > 0 && n <= VIDEO.pedacos; for (let i = 0; tem && i < n; i++) tem = !!await this.b.get(`v:${m.id}:${i}`); if (tem) { m.video = { ...m.video, n, mb: Math.round((Number(b.video.bytes) || 0) / 1e5) / 10 }; await this.tiraVideo(m, n); } else Object.assign(m, { est: 'falhou', erro: 'O arquivo do vídeo não chegou inteiro', arvore: '' }); }
-      await this.salva(m); return { est: m.est, ...(velhos.length ? { apaga: velhos } : {}) };
+      await this.salva(m); return { est: m.est, ...(m.fotos ? m.fotos.foi ? { trancado: 1 } : { fotos: m.fotos.n } : {}), ...(velhos.length ? { apaga: velhos } : {}) };
     }
     if (r === 'espera') { m.espera = Date.now(); await this.b.put('m:' + m.id, m); return { est: m.est === 'publicando' && arv && arv !== m.arvore ? 'velha' : m.est }; }
     if (r === 'publicado') { if (m.est !== 'publicando' || arv !== m.arvore) ruim(409, 'não estava aprovada'); Object.assign(m, { est: 'publicado', passo: '', codigo: [], pub: Date.now(), versao: limpo(b.versao, 40) }); await this.salva(m); return { ok: 1 }; }

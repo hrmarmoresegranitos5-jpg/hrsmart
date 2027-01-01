@@ -1,0 +1,8 @@
+// Abre os prints que o Hangel pôs no pedido. Uso, depois do primeiro envio com "fazendo": node ferramentas/mudancas/ver-print.mjs <id> <rodada> <n> <chave>
+// Eles chegam trancados no ramo anexo/<id> em cerca de 1 minuto. Saem em /tmp/prints-<id>/, fora do repositório: nunca os copie para cá.
+import { execFileSync as ex } from 'node:child_process'; import fs from 'node:fs'; import { createDecipheriv } from 'node:crypto';
+const [id, rod, n, chave] = process.argv.slice(2), dir = `/tmp/prints-${id}`, git = (...a) => ex('git', a, { encoding: 'utf8', maxBuffer: 3e7, stdio: ['ignore', 'pipe', 'ignore'] }); if (!/^m[a-z0-9]{10,20}$/.test(id || '') || !/^\d{1,2}$/.test(rod || '') || !/^[1-3]$/.test(n || '') || Buffer.from(chave || '', 'base64').length !== 32) { console.log('uso: ver-print.mjs <id> <rodada> <n> <chave>'); process.exit(2); }
+for (let t = 0; ; t++) {
+  try { git('fetch', '-q', '--no-tags', 'origin', `+refs/heads/anexo/${id}:refs/remotes/origin/anexo/${id}`); fs.mkdirSync(dir, { recursive: true }); for (let i = 0; i < +n; i++) { const b = Buffer.from(git('show', `origin/anexo/${id}:${rod}-${i}.txt`).trim(), 'base64'), d = createDecipheriv('aes-256-gcm', Buffer.from(chave, 'base64'), b.subarray(0, 12)); d.setAAD(Buffer.from(`${id}:${rod}:${i}`)); d.setAuthTag(b.subarray(-16)); fs.writeFileSync(`${dir}/${i + 1}.jpg`, Buffer.concat([d.update(b.subarray(12, -16)), d.final()])); console.log(`${dir}/${i + 1}.jpg`); } break; }
+  catch (e) { if (t * 10 >= +(process.env.ESPERA || 300)) { console.log('o print não chegou'); process.exit(1); } await new Promise(r => setTimeout(r, 1e4)); }
+}
