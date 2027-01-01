@@ -204,7 +204,8 @@ const FERR = {
     f() {
       const a = ativos(), mensal = a.reduce((t, c) => t + (+c.plano?.valor || 0), 0), dv = devendo(), at = dv.filter(x => x.d < 0);
       const aRec = dv.reduce((t, x) => t + x.v, 0);
-      return { fala: `Você tem ${a.length} cliente${a.length === 1 ? '' : 's'} ativo${a.length === 1 ? '' : 's'}, somando ${brl(mensal)} por mês. Falta receber ${brl(aRec)}${at.length ? `, com ${at.length} mensalidade${at.length === 1 ? '' : 's'} atrasada${at.length === 1 ? '' : 's'}` : ' e nada atrasado'}.`, clientes: a.length, mensal, aReceber: aRec, atrasadas: at.length };
+      const pg = a.filter(c => +c.plano?.valor > 0).length, sem = a.length - pg, quantos = !a.length ? 'Ainda não tem cliente cadastrado.' : !pg ? `Você tem ${a.length} cliente${a.length === 1 ? '' : 's'}, e nenhum paga mensalidade ainda.` : `Você tem ${pg} cliente${pg === 1 ? '' : 's'} pagando, ${brl(mensal)} por mês no total${sem ? `, e mais ${sem} que ainda não paga${sem === 1 ? '' : 'm'}` : ''}.`;
+      return { fala: `${quantos} Falta receber ${brl(aRec)}${at.length ? `, com ${at.length} mensalidade${at.length === 1 ? '' : 's'} atrasada${at.length === 1 ? '' : 's'}` : ' e nada atrasado'}.`, clientes: a.length, pagantes: pg, sem_pagar: sem, total_do_mes_ja_somado: mensal, aReceber: aRec, atrasadas: at.length };
     },
   },
   quem_esta_devendo: {
