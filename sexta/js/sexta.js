@@ -9,10 +9,10 @@ import { bomDia } from '../../painel/js/bomdia.js?v=1';
 import { acoes, agoraL } from './acoes.js?v=3';
 import { ordenar, CERTO, PROVAVEL } from './nomes.js?v=1';
 import { criarNucleo } from './nucleo.js?v=1';
-import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=4';
+import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=5';
 import { criarSigilo, AVISO_SIGILO } from './sigilo.js?v=1';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
-import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=4';
+import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=5';
 import { criarOuvido, certeza } from './ouvido.js?v=4';
 import { obras } from './obra.js?v=7';
 import { cara } from './cara.js?v=2';
@@ -461,20 +461,31 @@ ${memoriaTexto()}
 Aparelho agora: ${NATIVO ? 'celular Android (app)' : largo() ? 'computador' : 'celular, pelo navegador'}.
 Ajudante do PC: ${S.aj?.ok ? `ligado. Programas: ${S.aj.programas.join(', ') || 'nenhum'}. Pastas: ${S.aj.pastas.join(', ') || 'nenhuma'}.` : 'desligado.'}`;
 const declara = () => [{ functionDeclarations: Object.entries(FERR).map(([name, t]) => ({ name, description: t.d, ...(Object.keys(t.p).length ? { parameters: { type: 'OBJECT', properties: Object.fromEntries(Object.entries(t.p).map(([k, v]) => [k, { type: 'STRING', description: v }])), ...(t.req ? { required: t.req } : {}) } } : {}) })) }];
+// modelo lento não segura a resposta: passou de "espera", o próximo começa junto e vale quem responder primeiro
+function corrida(lista, f, espera) {
+  return new Promise((ok, no) => {
+    const ctls = []; let i = 0, vivos = 0, fim = false, ult, t = 0;
+    const acaba = (g, v) => { if (fim) return; fim = true; clearTimeout(t); ctls.forEach(c => c.abort()); g(v); };
+    const mais = () => {
+      clearTimeout(t); if (fim) return; if (i >= lista.length) { if (!vivos) acaba(no, ult || new Error('IA sem resposta')); return; }
+      const m = lista[i++], c = new AbortController(); ctls.push(c); vivos++; t = setTimeout(mais, espera);
+      f(m, c).then(v => acaba(ok, v), e => { vivos--; ult = e; if (e?.chave) acaba(no, e); else mais(); });
+    }; mais();
+  });
+}
 async function gemini(conteudo, preso) { // preso: no meio de um pedido continua com o mesmo modelo
-  const chave = ls.get(K.chave), lista = [preso, ...modelosJa()].filter((m, i, a) => m && a.indexOf(m) === i); let ult;
-  for (const m of lista) {
-    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 18000);
+  const chave = ls.get(K.chave), lista = [preso, ...modelosJa()].filter((m, i, a) => m && a.indexOf(m) === i);
+  return corrida(lista, async (m, ctl) => {
+    let ult; const to = setTimeout(() => ctl.abort(), 18000);
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: sigilo.esconde(sistema()) }] }, contents: sigilo.vai(conteudo), tools: declara(), generationConfig: { temperature: 0.3, maxOutputTokens: 4000 } }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { ult = Object.assign(new Error(j.error?.message || 'HTTP ' + r.status), { status: r.status }); descansa(m, r.status, JSON.stringify(j.error || '')); if (/api.?key/i.test(ult.message) && r.status !== 429) { ult.chave = 1; throw ult; } continue; }
-      const c = j.candidates?.[0]?.content; if (!c?.parts?.length) { ult = new Error('resposta vazia'); continue; }
+      if (!r.ok) { ult = Object.assign(new Error(j.error?.message || 'HTTP ' + r.status), { status: r.status }); descansa(m, r.status, JSON.stringify(j.error || '')); if (/api.?key/i.test(ult.message) && r.status !== 429) ult.chave = 1; throw ult; }
+      const c = j.candidates?.[0]?.content; if (!c?.parts?.length) throw new Error('resposta vazia');
       S.iaErro = ''; return { m, c: { role: 'model', parts: sigilo.volta(c.parts) } };
-    } catch (e) { if (e.chave) throw e; ult = e.name === 'AbortError' ? Object.assign(new Error('demorou'), { status: 504 }) : e; } finally { clearTimeout(to); }
-  }
-  throw ult || new Error('IA sem resposta');
+    } catch (e) { throw e.name === 'AbortError' ? Object.assign(new Error('demorou'), { status: 504 }) : e; } finally { clearTimeout(to); }
+  }, 5000);
 }
 async function rodar(nome, args) {
   const t = FERR[nome]; if (!t) return { erro: 'ferramenta desconhecida' };
@@ -561,12 +572,21 @@ async function comando(t) {
     if (n.split(/\s+/).length <= 2 && /^(nao|cancela|para|espera|deixa)/.test(n)) return confirmar(false, t);
   }
   if (of && Date.now() < of.ate && curta) { if (/^(sim|pode|quero|bora|vamos|vai|isso|claro|ok|comeca|manda)/.test(n)) { const r = (await of.f()).fala; registra(t, r); return responder(r); } if (/^(nao|agora nao|depois|deixa)/.test(n)) return responder('Tudo bem.'); }
+  const dh = !S.pend && dataHora(n); if (dh) { registra(t, dh); return responder(dh); }
   if (!S.pend) { let ob; try { ob = CARA.frase(t) || PROP.frase(t) || MEL.frase(t) || await OB.frase(t) || VID.frase(t); } catch (e) { ob = { fala: e.message }; } if (ob) { registra(t, ob.fala); return responder(ob.fala); } const vz = await VIS.frase(t); if (vz) { registra(t, vz.fala); return responder(vz.fala); } await carregou(4000); const at = ATALHOS.find(([re]) => re.test(n)); if (at) { const r = (await rodar(at[1], at[2] || {})).fala; registra(t, r); return responder(r); } }   // pedido comum e claro: responde na hora, sem gastar a IA
   const p = S.pend, ctx = p ? `${t}\n(contexto: a tela esperava o sim para "${p.titulo}"; se ele está corrigindo, chame a ferramenta de novo com o certo)` : t; let r; await carregou(4000);
   if (ls.get(K.chave)) try { r = await pensar(ctx); } catch (e) { console.warn('IA', e.status || '', e.message); S.iaErro = `${e.status || ''} ${e.message || e}`.trim().slice(0, 160); r = await semIA(t).catch(() => '') || motivoIA(e); if (S.pend || S.esc) registra(t, r); }
   else r = await semIA(t).catch(() => '') || 'Essa eu ainda não entendo sem a IA. Ligue a IA grátis em Ajustes e eu faço.';
   if (S.hist.length > 24) { let i = S.hist.length - 16; while (i < S.hist.length && !(S.hist[i].role === 'user' && S.hist[i].parts[0]?.text)) i++; S.hist = S.hist.slice(i); }
   if (r === ' ') return; responder(r || 'Pronto.');
+}
+// data e hora saem do próprio celular, na hora e até sem internet
+function dataHora(n) {
+  n = n.replace(/^(?:(?:sexta feira|sexta|chefe|ei|oi|por favor|me (?:diz|fala|diga)|sabe|voce sabe) )+/, '').replace(/(?: (?:por favor|agora|ai|chefe|mesmo))+$/, ''); const d = new Date();
+  if (/^(?:(?:sao )?que horas?(?: (?:sao|e|tem))?|(?:qual )?(?:e )?a hora)$/.test(n)) { const h = d.getHours(), m = d.getMinutes(), hh = h === 0 ? 'meia-noite' : h === 12 ? 'meio-dia' : `${h} hora${h > 1 ? 's' : ''}`; return `${h < 2 || h === 12 ? 'É' : 'São'} ${hh}${m ? ` e ${m} minuto${m > 1 ? 's' : ''}` : ' em ponto'}.`; }
+  const x = n.match(/^(?:hoje e que dia|(?:que|qual)(?: e)?(?: o)? dia(?: da semana| do mes)?(?: e| foi| vai ser| sera)?(?: (hoje|amanha|ontem|depois de amanha))?(?: e)?|(?:qual )?(?:e )?a data(?: de)?(?: (hoje|amanha))?)$/); if (!x) return '';
+  const q = x[1] || x[2] || 'hoje'; d.setDate(d.getDate() + ({ amanha: 1, 'depois de amanha': 2, ontem: -1 }[q] || 0)); const dm = d.getDate();
+  return `${{ amanha: 'Amanhã é', ontem: 'Ontem foi', 'depois de amanha': 'Depois de amanhã é' }[q] || 'Hoje é'} ${d.toLocaleDateString('pt-BR', { weekday: 'long' })}, ${dm === 1 ? 'primeiro' : dm} de ${d.toLocaleDateString('pt-BR', { month: 'long' })} de ${d.getFullYear()}.`;
 }
 const F0 = '^(?:sexta feira |sexta |chefe |ei |oi |por favor |me |mim )*', F1 = '(?: por favor| agora| hoje| ai| chefe| ja)*$', at = s => new RegExp(F0 + '(?:' + s + ')' + F1);
 const ATALHOS = [
@@ -946,17 +966,16 @@ window.sextaAudio = async b64 => {
 };
 async function transcrever(b64) {
   const chave = ls.get(K.chave), lista = [MODELOS[2], ...modelosJa()].filter((m, i, a) => a.indexOf(m) === i);   // sem a lista de clientes: quem acha o nome certo pelo som é o nomes.js, no aparelho
-  let st = 0; for (const m of lista) {
-    try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
+  return corrida(lista, async (m, ctl) => {
+    const to = setTimeout(() => ctl.abort(), 12000); try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: `Você transcreve pedidos falados ao assistente Sexta-feira, em português do Brasil. Escreva só o que a pessoa falou, sem comentar. Se não tiver fala, responda só: ???` }] },
           contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/wav', data: b64 } }, { text: 'Transcreva.' }] }], generationConfig: { temperature: 0, maxOutputTokens: 300 } }) });
-      const j = await r.json().catch(() => ({})); if (!r.ok) { st = r.status; descansa(m, r.status, JSON.stringify(j.error || '')); continue; }
+      const j = await r.json().catch(() => ({})); if (!r.ok) { descansa(m, r.status, JSON.stringify(j.error || '')); throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); }
       const t = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim().replace(/^["“]|["”]$/g, '');
       return /^\?{2,}/.test(t) ? '' : t.replace(/^sexta[\s-]*feira[\s,.!]*/i, '');
-    } catch (e) { console.warn(m, e); }
-  }
-  throw Object.assign(new Error('IA sem resposta'), { status: st });
+    } finally { clearTimeout(to); }
+  }, 3000);
 }
 
 // ======================================================= INÍCIO

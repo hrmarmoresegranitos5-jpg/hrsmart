@@ -87,7 +87,7 @@ export async function falarNatural(texto, { chave, voz = 'Charon', ...o }) {
   calarVoz(); const eu = vez, k = voz + '|' + texto; if (!await liberada()) return false; const ja = await guardada(k); if (eu !== vez) return true;
   if (ja) { const f = fluxo(eu, o); f.poe(ja, 24000); f.fecha(); return true; }
   for (const m of MODELOS) {
-    if (fora.has(m) || cheio[m] > Date.now()) continue; const ctl = new AbortController(); let to = setTimeout(() => ctl.abort(), 5000), f = null; const novo = /3\.8/.test(m);   // 5 s para a primeira sílaba
+    if (fora.has(m) || cheio[m] > Date.now()) continue; const ctl = new AbortController(); let to = setTimeout(() => ctl.abort(), vozPronta ? 3500 : 5000), f = null; const novo = /3\.8/.test(m);   // prazo para a primeira sílaba; com a voz própria já baixada, menos
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
         body: JSON.stringify({ contents: [{ role: 'user', parts: [novo ? { text: texto, speech_metadata: { style: JEITO } } : { text: `Diga em voz alta. ${JEITO}: ${texto}` }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: novo ? { voice: voz } : { prebuiltVoiceConfig: { voiceName: voz } } } } }) });
