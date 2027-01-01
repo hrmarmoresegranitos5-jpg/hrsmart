@@ -127,6 +127,17 @@
     "Você ajustar a minha escuta à sua voz e ver se eu atendo pelo nome.",
     "O primeiro vídeo pedido de verdade por aqui."
    ]
+  },
+  "pedidocerto": {
+   "feito": [
+    [
+     "2027-01-01",
+     "Registro de qual aparelho da equipe entrou no sistema, guardado por 6 meses."
+    ]
+   ],
+   "falta": [
+    "Ver no painel o registro de entrada de um aparelho de verdade da loja."
+   ]
   }
  },
  "aparte": {
