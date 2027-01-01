@@ -1,0 +1,30 @@
+// Antes e agora da mudança: uma foto grande por vez, já aproximada no pedaço que mudou. Tocar na foto (ou nos botões) troca entre antes e agora no mesmo lugar.
+import { esc } from '../../barbearia/js/core.js?v=72';
+const PARADO = matchMedia('(prefers-reduced-motion:reduce)');
+// compara as duas fotos em miniatura e devolve o retângulo que mudou, de 0 a 1; null = mudou quase tudo, mostra inteira
+export function achaTroca(a, b) {
+  const L = 120, H = Math.round(L * b.naturalHeight / b.naturalWidth), c = document.createElement('canvas'); c.width = L; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
+  const le = i => { x.fillStyle = '#000'; x.fillRect(0, 0, L, H); x.drawImage(i, 0, 0, L, L * i.naturalHeight / i.naturalWidth); return x.getImageData(0, 0, L, H).data; }, p = le(a), q = le(b), col = new Uint16Array(L), lin = new Uint16Array(H);
+  for (let i = 0; i < L * H; i++) if (Math.abs(p[i * 4] - q[i * 4]) + Math.abs(p[i * 4 + 1] - q[i * 4 + 1]) + Math.abs(p[i * 4 + 2] - q[i * 4 + 2]) > 60) { col[i % L]++; lin[Math.floor(i / L)]++; }
+  const ponta = l => { let i = l.findIndex(n => n > 1), f = l.length - 1; while (f > i && l[f] < 2) f--; return i < 0 ? null : [i, f + 1]; }, cx = ponta(col), ly = ponta(lin); if (!cx || !ly) return null;
+  // folga em volta e largura mínima: aproxima sem perder a noção de onde fica
+  const cresce = ([i, f], n, min) => { let t = Math.max(f - i + n * .08, min), m = (i + f) / 2, s = Math.max(0, Math.min(n - t, m - t / 2)); t = Math.min(t, n); return [Math.max(0, s), t]; };
+  const [x0, w] = cresce(cx, L, L * (H > L ? .7 : .42)), [y0, h] = cresce(ly, H, Math.min(H, w * .6)); if (w > L * .94 && h > H * .9) return null; return { x: x0 / L, y: y0 / H, w: w / L, h: h / H };
+}
+const ABA = (l, i) => /notebook|computador/i.test(l) ? 'Notebook' : /celular/i.test(l) ? 'Celular' : `Foto ${i + 1}`;
+export function trocas(m, grande, ini = 0) {
+  if (!m.prints?.length) return ''; let ab = m.prints.map(ABA); if (new Set(ab).size < ab.length) ab = ab.map((_, i) => `Foto ${i + 1}`);
+  return `<div class="tr${grande ? ' tr-g' : ''}" data-g="${m.id}">${ab.length > 1 ? `<div class="tr-ab" role="group" aria-label="Qual foto">${ab.map((t, i) => `<button data-act="trAba" data-i="${i}" aria-pressed="${i === ini}">${t}</button>`).join('')}</div>` : ''}${m.prints.map((l, i) => { const a = !!m.antes?.[i]; return `<figure class="tr-f${a ? '' : ' so'}" data-i="${i}" data-v="agora"${i === ini ? '' : ' hidden'}>${a ? `<div class="tr-s" role="group" aria-label="Comparar"><button data-act="trVe" data-v="antes" aria-pressed="false">Antes</button><button data-act="trVe" data-v="agora" aria-pressed="true">Agora</button></div>` : ''}<div class="tr-q"><button class="tr-p" data-act="${a ? 'trVe' : 'obVer'}" data-id="${m.id}" data-i="${i}" aria-label="${a ? 'Trocar entre antes e agora' : 'Ver a tela inteira'}: ${esc(l)}"><img data-ob="${m.id}:${i}" alt="Agora: ${esc(l)}">${a ? `<img class="tr-a" data-ob="${m.id}:${i}:a" alt="Antes: ${esc(l)}">` : ''}</button></div><figcaption><span>${a ? 'Toque na foto para trocar' : esc(l)}</span>${grande ? '' : `<button data-act="obVer" data-id="${m.id}" data-i="${i}">Ver a tela inteira</button>`}</figcaption></figure>`; }).join('')}</div>`;
+}
+const ve = (f, v) => { f.dataset.v = v; f.querySelectorAll('.tr-s button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); };
+export const ACT_TR = {
+  trVe: b => { const f = b.closest('.tr-f'); f._mexeu = 1; ve(f, b.dataset.v || (f.dataset.v === 'agora' ? 'antes' : 'agora')); },
+  trAba: b => { const t = b.closest('.tr'); t.querySelectorAll('.tr-ab button').forEach(x => x.setAttribute('aria-pressed', x === b)); t.querySelectorAll('.tr-f').forEach(f => { f.hidden = f.dataset.i !== b.dataset.i; }); },
+};
+// fotos abertas: enquadra no que mudou e mostra uma vez o antes virando agora
+document.addEventListener('load', e => {
+  const f = e.target.closest?.('.tr-f'); if (!f || f._ok) return; const im = [...f.querySelectorAll('img')]; if (!im.every(i => i.naturalWidth)) return; f._ok = 1; const [d, a] = im, q = f.querySelector('.tr-q'), R = d.naturalWidth / d.naturalHeight;
+  let c = null; if (a && !f.closest('.tr-g')) try { c = achaTroca(a, d); } catch { } c ||= { x: 0, y: 0, w: 1, h: 1 }; q.dataset.f = R > 1 ? 'note' : 'cel'; q.style.setProperty('--r', (R * c.w / c.h).toFixed(4));
+  im.forEach(i => { i.style.width = 100 / c.w + '%'; i.style.left = -c.x / c.w * 100 + '%'; i.style.top = -c.y / c.h * 100 + '%'; }); f.classList.add('ok');
+  if (a && !f.closest('.tr-g') && !PARADO.matches) { ve(f, 'antes'); setTimeout(() => f._mexeu || ve(f, 'agora'), 1500); }
+}, true);
