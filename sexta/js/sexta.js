@@ -6,7 +6,7 @@ import { DB } from '../../barbearia/js/db.js?v=201';
 import { $, $$, esc, brl, dataCurta, diasEntre, hoje, MES_LONGO, telLimpo, waLink, novoId, toast as avisar } from '../../barbearia/js/core.js?v=72';
 import { regras } from '../../painel/js/regras.js?v=1';
 import { bomDia } from '../../painel/js/bomdia.js?v=1';
-import { acoes, agoraL } from './acoes.js?v=2';
+import { acoes, agoraL } from './acoes.js?v=3';
 import { ordenar, CERTO, PROVAVEL } from './nomes.js?v=1';
 import { criarNucleo } from './nucleo.js?v=1';
 import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=4';
@@ -14,7 +14,7 @@ import { criarSigilo, AVISO_SIGILO } from './sigilo.js?v=1';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=4';
 import { criarOuvido } from './ouvido.js?v=2';
-import { obras } from './obra.js?v=6';
+import { obras } from './obra.js?v=7';
 import { cara } from './cara.js?v=2';
 import { proposta } from './proposta.js?v=1';
 import { melhorias } from './melhorias.js?v=1';
@@ -374,7 +374,7 @@ const CARA = cara({ S, demo: DEMO, sem, toast, render: () => render(), I, aoPain
 const PROP = proposta({ S, demo: DEMO, sem, toast, render: () => render(), I, marca: () => CARA.marca(), visita: VIS }); Object.assign(FERR, PROP.FERR);
 const MEL = melhorias({ S, DB: BD, demo: DEMO, sem, toast, render: () => render(), I, obras: () => OB.lista() }); Object.assign(FERR, MEL.FERR);
 const VID = videos({ S, demo: DEMO, sem, toast, render: () => render(), I, OB: () => OB }); Object.assign(FERR, VID.FERR);
-const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t) }); Object.assign(FERR, OB.FERR); OB.sala.aoMudar(x => aoPainel(x ? { cheia: 1 } : { normal: 1 }));
+const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t), achaCli: n => acharCliente(n) }); Object.assign(FERR, OB.FERR); OB.sala.aoMudar(x => aoPainel(x ? { cheia: 1 } : { normal: 1 }));
 const GRAVES = { fechar_janela: 'Fechar a janela aberta no notebook', suspender: 'Suspender o notebook', reiniciar: 'Reiniciar o notebook', desligar: 'Desligar o notebook' };
 const NOVAS = /^(proxima|anterior|brilho_|mostrar_|trocar_|tela_cheia|proximo_slide|slide_anterior|rolar_|estado|cancelar_)/;
 const ehSim = v => v === true || /^(sim|true|com)/i.test(String(v));
@@ -549,7 +549,7 @@ const motivoIA = e => e?.chave ? 'A chave da IA parou de funcionar. Crie outra e
 async function comando(t) {
   t = String(t || '').trim(); if (!t) return; const n = sem(t).replace(/[^a-z0-9]+/g, ' ').trim(), curta = n.split(/\s+/).length <= 4;
   if ((S.pend || S.esc) && !esperando()) limpaPerguntas(); const of = S.oferta; S.oferta = null;
-  addMsg({ quem: 'eu', html: esc(t) }); estado('pensa');
+  S.dito = t; addMsg({ quem: 'eu', html: esc(t) }); estado('pensa');
   if (S.esc) {
     if (curta && /^(nao|nenhum|cancela|deixa)/.test(n)) { limpaPerguntas(); return responder('Tudo bem, deixei para lá.'); }
     const o = ordenar(n, S.esc.ops.map((x, i) => ({ nomes: x.nomes, i }))), num = n.match(/^(?:o |a )?(primeir|segund|terceir|quart)/), k = num ? ['primeir', 'segund', 'terceir', 'quart'].indexOf(num[1]) : curta && o[0].n >= .75 && o[0].n - (o[1]?.n || 0) > .08 ? o[0].x.i : -1; if (S.esc.ops[k]) { S.msgs.pop(); $('#log')?.lastElementChild?.remove(); return escolha(k); }
