@@ -14,4 +14,8 @@ for k, (i, m, ia) in T.items():
 P = {k: (float(a), float(b), float(c)) for k, a, b, c in re.findall(r"(\w+): \['[^']+', '\w+', ([\d.]+), ([\d.]+), ([\d.]+)\]", open('sexta/js/proposta.js').read())}; NP = {**NOME, 'celulares': 'Loja de celulares', 'lanchonete': 'Pedido Certo (lanchonete)', 'bar': 'Pedido Certo (bar ou churrascaria)'}
 for k, n_ in NP.items():
     if P.get(k) != T[n_]: mal.append(f'proposta do Sexta-feira {k}: {P.get(k)}, tabela {T[n_]}')
+sv = re.search(r'SO_VALOR = \{ bar: \[([\d.]+), ([\d.]+)\]', open('painel/js/vender.js').read())
+if not sv or (float(sv[1]), float(sv[2])) != T[NP['bar']][:2]: mal.append('bar no painel diferente da tabela')
+for f in ('painel/js/vender.js', 'sexta/js/proposta.js'):
+    if 'MESES_GRATIS = 3' not in open(f).read() or '**metade da implantação e 3 meses grátis**' not in open('docs/PADRAO-ORCAMENTO-HR.md').read(): mal.append('promoção de primeiro cliente ' + f)
 print(len(T), 'sistemas na tabela'); [print('ERRO', x) for x in mal]; print('problemas:', len(mal)); sys.exit(bool(mal))

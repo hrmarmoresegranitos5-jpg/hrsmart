@@ -3,7 +3,7 @@ import { DB } from '../../barbearia/js/db.js?v=201';
 import { $, esc, brl, pad, ymd, parseYmd, addDays, hoje, MES, MES_LONGO, dataCurta, diasEntre, telLimpo, telBonito, waLink, novoId, toast, LS } from '../../barbearia/js/core.js?v=72';
 import { pixCopiaCola } from './pix.js?v=1';
 import { qrSvg } from './qr.js?v=1';
-import { vender } from './vender.js?v=6';
+import { vender } from './vender.js?v=7';
 import { erros } from './erros.js?v=2';
 import { acessos } from './acessos.js?v=2';
 import { conversas } from './conversas.js?v=9';
@@ -1356,7 +1356,7 @@ const SEGMENTOS = {
   construcao: { nome: 'Material de construção', demo: n => `../mercadinho/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema de caixa e estoque' },
   farmacia: { nome: 'Farmácia', demo: n => `../mercadinho/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema de caixa e estoque' },
   roupas: { nome: 'Loja de roupas', demo: () => '../site/', sistema: 'Loja online + caixa' },
-  bar: { nome: 'Bar / lanchonete', demo: n => `../mercadinho/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema de caixa' },
+  bar: { nome: 'Bar / lanchonete', demo: n => `../mercadinho/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema para bar e lanchonete' },
   unhas: { nome: 'Estúdio de unhas', demo: n => `../unhas/index.html?demo&loja=${encodeURIComponent(n)}`, sistema: 'Sistema do estúdio de unhas' },
   olhar: { nome: 'Sobrancelhas e cílios', demo: n => `../unhas/olhar.html?loja=${encodeURIComponent(n)}`, sistema: 'Sistema de sobrancelhas e cílios' },
   completo: { nome: 'Unhas, sobrancelhas e cílios', demo: n => `../unhas/completo.html?loja=${encodeURIComponent(n)}`, sistema: 'Sistema de unhas, sobrancelhas e cílios' },
