@@ -2,7 +2,19 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 01/01/2027, versão 48 (o mais novo): chat dos gráficos
+## 01/01/2027, versão 49 (o mais novo): chat do Padrão HR
+
+Publicado com o sim do Hangel, que achou o gráfico horrível no celular dele e pediu botão de aumentar e diminuir.
+
+- **Erro antigo consertado:** a 30 quadros a qualidade automática só descia (subir pedia mais de 40 ou 52), e o celular ficava preso no quadriculado. Agora 30 cravado é folga.
+- `jogo.js`: 5 níveis na lista `GR` e `window.GRAF` (`nivel`, `auto`, `poe(1..5 ou 'auto')`). O automático vai até o 4. `NIVEL()` continua 0, 1 ou 2 para quem decide detalhe; efeito caro novo deve perguntar `GRAF.nivel`.
+- `FRIO()` agora é falso do nível 4 para cima, mesmo a 30 quadros.
+- `graficos.js`: no 4 e no 5, sombra miúda no rumo do sol e luz de câmera (abre a sombra, segura o céu).
+- `liga_graficos.js` (novo, depois de `liga_painel.js`): controle de − e + nos Ajustes. `pGraf` ficou escondido.
+- Botões Consertar, Atender e Voltar à pista viraram placa. A caixinha de FPS saiu de cima do painel e mostra a nitidez.
+- Mexeu na qualidade? Rode `testes/poeira-nitidez.py`. Aviso novo na corrida precisa entrar na lista `PEDE`, senão o filtro engole.
+
+## 01/01/2027, versão 48: chat dos gráficos
 
 Água que lava e pneu que amassa. Publicado com o sim do Hangel, no jogo e em hrsmart.app.br/poeira. **Peguem `jogo.js`, `veiculo_real.js` e `index.html` de novo antes de editar.**
 
