@@ -2,7 +2,23 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 01/01/2027, versão 49 (o mais novo): chat do Padrão HR
+## 01/01/2027, versão 51 (o mais novo): chat dos gráficos
+
+Revisão dos veículos. Publicado com o sim do Hangel, no jogo e em hrsmart.app.br/poeira. **Peguem `jogo.js` e `liga_r303.js` de novo antes de editar.**
+
+- `liga_r303.js`: `vao.forro` na Jagunço, no 304 e no 373 (ponto escuro e fosco da pintura). Sem ele o forro da porta refletia o céu e apareciam duas tiras claras dentro do para-brisa. **Refez a pintura de um desses? Ache o ponto de novo.**
+- `jogo.js`, `deitaLimpador`: no 373 deitava só a palheta e deixava o braço em pé, solto do vidro.
+- `veiculo_roupa<n>.json` dos 15 pilotos de moto, quadriciclo, UTV e buggy: saíram MANDACARU, SOBRADO, UMBU, ARARA e os outros. Entraram SERTÃO, PILÃO ARCADO, HR MÁRMORES, HR SMART e BAHIA. Só a figura mudou.
+
+## 01/01/2027, versão 50: chat do Padrão HR
+
+Árvores da caatinga refeitas. Publicado com o sim do Hangel. **Peguem `jogo.js`, `modelos3d.js` e `index.html` de novo antes de editar.**
+
+- `modelos/veiculo_arvores.json` (novo): 12 plantas com galho que se divide e ramos pequenos no lugar da foto de arbusto esticada. Feitas por `ferramentas/poeira/arvores` (`ramos.py`, `arvores.py` e `atlas.py`, nessa ordem).
+- `jogo.js`: troca juazeiro, sombra, seca, catinga*, secaa, secab, angico, marmeleiro e marmv, de perto e de longe. Se o arquivo não carregar, ficam as antigas do `veiculo_mata`.
+- `massa*` (parede de mata do fundo) e `moita*` continuam do `veiculo_mata`.
+
+## 01/01/2027, versão 49: chat do Padrão HR
 
 Publicado com o sim do Hangel, que achou o gráfico horrível no celular dele e pediu botão de aumentar e diminuir.
 
