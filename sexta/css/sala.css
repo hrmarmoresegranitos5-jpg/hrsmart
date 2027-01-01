@@ -31,5 +31,4 @@ html.na-sala{overflow:hidden}
 @keyframes slab{from{opacity:0;transform:translateY(14px)}}@keyframes slp{50%{box-shadow:0 0 0 8px #43d6ff12}}@keyframes slr{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}@keyframes sll{from{top:0;opacity:1}90%{opacity:1}to{top:100%;opacity:0}}@keyframes slk{from{transform:scale(.5);opacity:0}}@keyframes sld{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.sala,.sala *,.sala *::after{animation:none!important;transition:none!important}}
 .ob-c pre,.sala{font-variant-ligatures:none}.sala .ob-c header b{display:none}
-.sl-foto .cmp img{max-height:calc(100cqh - 26px)!important;max-width:calc(100cqw - 26px)!important}.sl-foto .mold.cmp::after{display:none}.sl-foto .mold.cmp[data-f=cel]{border-radius:30px}.sl-foto .mold.cmp{animation:none}.sl-foto .mold.cmp.ok.mostra{animation:cmpx 2.6s .5s cubic-bezier(.45,0,.2,1) both}.sl-foto .cmp-l{top:12px;left:12px}.sl-foto .cmp-l.d{left:auto;right:12px}
 .sl-nota{max-width:34ch;font-size:14.5px;line-height:1.45;color:var(--tx2);text-align:center;text-wrap:balance}.sl-nota span{display:block}

@@ -373,7 +373,7 @@ function abrirCob(id) {
 
 // ======================================================= AÇÕES
 const ACT = {}, IN = {};
-ACT.apEntra = async () => { try { const o = await import('../../sexta/js/obra.js?v=11'); o.comecaApresentacao(); await Promise.race([o.abreSessao(DB), new Promise(r => setTimeout(r, 4000))]); } catch (e) { console.warn('mudanças', e.message); } try { localStorage.setItem('hr_apresenta', '1'); } catch { } if (localStorage.getItem('hr_apresenta') !== '1') return toast('Este navegador não deixou ligar', 'erro'); location.replace(location.pathname + '?demo'); };
+ACT.apEntra = async () => { try { const o = await import('../../sexta/js/obra.js?v=12'); o.comecaApresentacao(); await Promise.race([o.abreSessao(DB), new Promise(r => setTimeout(r, 4000))]); } catch (e) { console.warn('mudanças', e.message); } try { localStorage.setItem('hr_apresenta', '1'); } catch { } if (localStorage.getItem('hr_apresenta') !== '1') return toast('Este navegador não deixou ligar', 'erro'); location.replace(location.pathname + '?demo'); };
 ACT.apSair = () => sheet(`${shTop('Sair da apresentação?', 'Os dados dos seus clientes voltam para a tela')}<div class="sh-foot col"><button class="btn pri" data-act="fechar">Continuar apresentando</button><button class="btn" data-act="apSaiJa">Sair e abrir o painel real</button></div>`);
 ACT.apSaiJa = () => { localStorage.removeItem('hr_apresenta'); location.replace(location.pathname); };
 ACT.entrar = async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } };
