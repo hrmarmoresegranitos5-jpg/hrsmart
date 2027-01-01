@@ -12,7 +12,7 @@ Comece por `docs/HANDOFF.md` (onde paramos). Depois só o que a tarefa exige.
 4. Implemente, valide (node --check, Playwright ou navegador), depois atualize só os docs afetados.
    No `docs/HANDOFF.md`, trabalho que ficou no meio leva também: arquivos em uso, **o que foi tentado e não deu certo (e por quê)** e o próximo passo. Assim outro chat não repete o erro.
    Publicou algo que o cliente percebe? Acrescente uma linha em `sexta/js/melhorias-dados.js` (tela Melhorias, que o Hangel manda ao cliente todo mês).
-   **Terminou, publicou ou deixou algo esperando? Atualize `sexta/andamento.json`** (regras em `docs/ANDAMENTO.md`): é de lá que o Sexta-feira conta ao Hangel o que foi feito e o que falta.
+   **Terminou, publicou ou deixou algo esperando? Atualize `sexta/andamento.json`** (regras em `docs/ANDAMENTO.md`): é de lá que o Sexta-feira conta ao Hangel o que foi feito e o que falta. **E anote a conversa no diário** (`node ferramentas/diario.mjs`, mesma página).
 5. Respostas curtas no formato: Implementado / Arquivos alterados / Validação / Pendências.
 6. Sistema novo, demonstração de cliente ou função grande: fechar com o **orçamento** (`docs/PADRAO-ORCAMENTO-HR.md`), sem o Hangel precisar pedir.
 

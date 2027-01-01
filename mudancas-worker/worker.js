@@ -15,6 +15,9 @@ const limpo = (x, n) => String(x ?? '').replace(/[<>]/g, '').replace(/\s+/g, ' '
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
 const fotosDe = b => { if (b.fotos === undefined) return []; if (!Array.isArray(b.fotos) || b.fotos.length > LIM.fotos || b.fotos.some(f => typeof f !== 'string' || !f.startsWith('/9j/') || f.length > LIM.print || !/^[A-Za-z0-9+/]+=*$/.test(f))) ruim(400, 'Um dos prints não serviu. Tire de novo'); return b.fotos; };
 async function tranca(id, rod, l) { const k = crypto.getRandomValues(new Uint8Array(32)), ck = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['encrypt']), o = []; for (const [i, f] of l.entries()) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(`${id}:${rod}:${i}`) }, ck, Uint8Array.from(atob(f), x => x.charCodeAt(0)))), j = new Uint8Array(12 + c.length); j.set(iv); j.set(c, 12); o.push(b64(j)); } return { chave: b64(k), l: o }; }
+// diário do Hangel: cada conversa escreve com a chave pública (ferramentas/diario.mjs); a chave que abre nasce aqui, nunca sai, e o texto só volta com a sessão dele. No GitHub (ramo diario) fica tudo trancado
+const DIARIO = `https://raw.githubusercontent.com/${REPO}/diario/diario.txt`, EC = { name: 'ECDH', namedCurve: 'P-256' };
+async function abreLinha(priv, l) { const u = Uint8Array.from(atob(l), c => c.charCodeAt(0)), e = await crypto.subtle.importKey('raw', u.subarray(0, 65), EC, false, []), s = await crypto.subtle.deriveBits({ name: 'ECDH', public: e }, priv, 256), h = await crypto.subtle.importKey('raw', s, 'HKDF', false, ['deriveKey']), k = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: u.slice(0, 65), info: new TextEncoder().encode('diario-hr-1') }, h, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(65, 77) }, k, u.subarray(77)))); }
 const hash = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 // o cliente: só vê a mudança ligada a um pedido que o login dele consegue ler no banco. Quem decide é a regra do Firestore, não este servidor
@@ -45,7 +48,7 @@ async function doGitHub(req, id) {
 export default {
   async fetch(req, env) {
     const org = req.headers.get('Origin') || '', cors = { 'Access-Control-Allow-Origin': new URL(req.url).pathname.startsWith('/cliente/') ? '*' : ORIGENS.includes(org) ? org : ORIGENS[0], 'Access-Control-Allow-Methods': 'POST,OPTIONS', 'Access-Control-Allow-Headers': 'content-type,authorization', 'Vary': 'Origin', 'Cache-Control': 'no-store' }, res = (o, s = 200) => Response.json(o, { status: s, headers: cors });
-    if (req.method === 'OPTIONS') return new Response(null, { headers: cors }); if (req.method !== 'POST') return res({ erro: 'só POST' }, 405);
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors }); if (req.method === 'GET' && new URL(req.url).pathname === '/diario/chave') { const x = await env.OBRA.get(env.OBRA.idFromName('hr')).fetch('https://obra/diario/chave', { method: 'POST', body: '{}' }); return res(await x.json(), x.status); } if (req.method !== 'POST') return res({ erro: 'só POST' }, 405);
     try {
       const rota = new URL(req.url).pathname, robo = rota.startsWith('/robo/'), cli = rota.startsWith('/cliente/'); if (cli) cors['Access-Control-Allow-Origin'] = '*'; if (!robo && !cli && !ORIGENS.includes(org)) ruim(403, 'origem');
       if (+req.headers.get('content-length') > (robo ? 11e6 : rota === '/novo' || rota === '/ajustar' ? 3e6 : 2e4)) ruim(413, 'grande demais'); const b = await req.json().catch(() => ruim(400, 'pedido estragado')); if (!b || typeof b !== 'object') ruim(400, 'pedido estragado');
@@ -83,10 +86,19 @@ export class Obra {
   async conta() { const k = this.hoje(), n = await this.b.get(k) || 0; if (n >= LIM.dia) ruim(429, `Já foram ${LIM.dia} pedidos hoje. Continue amanhã`); return () => this.b.put(k, n + 1); }
   recado = (m, tx, f) => JSON.stringify({ id: m.id, ramo: 'pedido/' + m.id, sistema: m.sis, rodada: m.rod, pedido: tx, ...(f?.l.length ? { prints: { n: f.l.length, chave: f.chave } } : {}), ...(m.sis === 'video' ? { video: { para: m.video.para, segundos: m.video.dur, jeito: m.video.jeito, voz: m.video.voz }, regras: 'docs/VIDEO-PELO-SEXTA.md' } : {}), ...(m.rod > 1 ? { antes: m.falas.slice(0, -1) } : {}) });
 
+  async chaveD() { let d = await this.b.get('dk'); if (!d) { const p = await crypto.subtle.generateKey(EC, true, ['deriveBits']); d = { priv: await crypto.subtle.exportKey('jwk', p.privateKey), pub: b64(new Uint8Array(await crypto.subtle.exportKey('raw', p.publicKey))) }; await this.b.put('dk', d); } return d; }
+  async diario() {
+    if (this.dia && Date.now() - this.dia.em < 6e4) return this.dia; const x = await fetch(DIARIO + '?' + Math.floor(Date.now() / 6e4)); if (x.status === 404) return { l: [] }; if (!x.ok) ruim(502, 'O diário não abriu agora'); const d = await this.chaveD(), k = await crypto.subtle.importKey('jwk', d.priv, EC, false, ['deriveBits']), m = new Map();
+    for (const l of (await x.text()).split('\n').filter(l => l.length > 120 && l.length < 2e4).slice(-600)) try { const e = await abreLinha(k, l), a = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map(t => limpo(t, 220)).filter(Boolean); if (!/^[\w-]{3,60}$/.test(e.id || '') || !/^20\d\d-\d\d-\d\d$/.test(e.dia || '')) continue; m.set(e.id, { id: e.id, dia: e.dia, assunto: limpo(e.assunto, 90), cliente: limpo(e.cliente, 60), feito: a(e.feito, 12), falta: a(e.falta, 8), decidiu: a(e.decidiu, 8) }); } catch { }   // linha estragada ou de outra chave: pula
+    return this.dia = { em: Date.now(), l: [...m.values()].sort((a, c) => c.dia.localeCompare(a.dia)).slice(0, 200) };
+  }
+
   async rota(r, b) {
+    if (r === '/diario/chave') return { chave: (await this.chaveD()).pub };
     if (r === '/entrar') { const s = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join(''), ate = Date.now() + 12 * HORA; await this.b.put('s:' + await hash(s), ate); await this.limpa(); return { sessao: s, ate, ligado: !!(this.env.ROTINA_URL && this.env.ROTINA_CHAVE) }; }
     if (r.startsWith('/cliente/')) return this.cliente(r.slice(9), b); if (r.startsWith('/robo/')) return this.robo(r.slice(6), b);
     await this.sessao(b.sessao); const pega = async () => await this.b.get('m:' + b.id) || ruim(404, 'Não achei essa mudança');
+    if (r === '/diario') return { l: (await this.diario()).l };
     if (r === '/lista') return { l: (await this.todos()).sort((a, c) => c.em - a.em).slice(0, 30).map(this.fora), ligado: !!(this.env.ROTINA_URL && this.env.ROTINA_CHAVE) };
     if (r === '/novo') {
       const ja = b.id && await this.b.get('m:' + b.id); if (ja) return this.fora(ja);   // o mesmo toque mandado de novo não abre outra

@@ -14,9 +14,10 @@ import { criarSigilo, AVISO_SIGILO } from './sigilo.js?v=1';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=5';
 import { criarOuvido, certeza } from './ouvido.js?v=4';
-import { andamento } from './andamento.js?v=2';
+import { andamento } from './andamento.js?v=3';
 import { vitrine } from './vitrine.js?v=1';
-import { obras } from './obra.js?v=8';
+import { diario } from './diario.js?v=1';
+import { obras } from './obra.js?v=9';
 import { cara } from './cara.js?v=2';
 import { proposta } from './proposta.js?v=1';
 import { melhorias } from './melhorias.js?v=1';
@@ -380,8 +381,9 @@ const CARA = cara({ S, demo: DEMO, sem, toast, render: () => render(), I, aoPain
 const PROP = proposta({ S, demo: DEMO, sem, toast, render: () => render(), I, marca: () => CARA.marca(), visita: VIS }); Object.assign(FERR, PROP.FERR);
 const MEL = melhorias({ S, DB: BD, demo: DEMO, sem, toast, render: () => render(), I, obras: () => OB.lista() }); Object.assign(FERR, MEL.FERR);
 const VID = videos({ S, demo: DEMO, sem, toast, render: () => render(), I, OB: () => OB }); Object.assign(FERR, VID.FERR);
+const DIA = diario({ S, sem, esc, demo: DEMO, apresenta: APRESENTA, api: r => OB.api(r), addMsg: m => addMsg(m) }); Object.assign(FERR, DIA.FERR);
 const VIT = vitrine({ S, sem, esc, I, apresenta: APRESENTA, achaCli: n => acharCliente(n), addMsg: m => addMsg(m), abre: u => { if (NATIVO) return NATIVO.abrir(u); if (S.aj?.ok && /^https:/.test(u)) return aj('abrir_url', { url: u }); const w = window.open(u, '_blank'); if (w) try { w.opener = null; } catch { } }, apresentar: k => comecarApresentacao({ sistema: k, loja: '', preco: false }) }); Object.assign(FERR, VIT.FERR);
-const ANDA = andamento({ S, sem, esc, demo: DEMO, apresenta: APRESENTA, achaCli: n => acharCliente(n), obras: () => OB.lista(), addMsg: m => addMsg(m) }); Object.assign(FERR, ANDA.FERR);
+const ANDA = andamento({ S, sem, esc, demo: DEMO, apresenta: APRESENTA, achaCli: n => acharCliente(n), obras: () => OB.lista(), addMsg: m => addMsg(m), diario: n => DIA.conta({ assunto: n }) }); Object.assign(FERR, ANDA.FERR);
 const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t), achaCli: n => acharCliente(n), paraVisita: l => VIS.poeFotos(l) }); Object.assign(FERR, OB.FERR); OB.sala.aoMudar(x => aoPainel(x ? { cheia: 1 } : { normal: 1 }));
 const GRAVES = { fechar_janela: 'Fechar a janela aberta no notebook', suspender: 'Suspender o notebook', reiniciar: 'Reiniciar o notebook', desligar: 'Desligar o notebook' };
 const NOVAS = /^(proxima|anterior|brilho_|mostrar_|trocar_|tela_cheia|proximo_slide|slide_anterior|rolar_|estado|cancelar_)/;
@@ -581,7 +583,7 @@ async function comando(t) {
   }
   if (of && Date.now() < of.ate && curta) { if (/^(sim|pode|quero|bora|vamos|vai|isso|claro|ok|comeca|manda)/.test(n)) { const r = (await of.f()).fala; registra(t, r); return responder(r); } if (/^(nao|agora nao|depois|deixa)/.test(n)) return responder('Tudo bem.'); }
   const dh = !S.pend && dataHora(n); if (dh) { registra(t, dh); return responder(dh); }
-  if (!S.pend) { let ob; try { ob = await ANDA.frase(t) || VIT.frase(t) || CARA.frase(t) || PROP.frase(t) || MEL.frase(t) || await OB.frase(t) || VID.frase(t); } catch (e) { ob = { fala: e.message }; } if (ob) { registra(t, ob.fala); return responder(ob.fala); } const vz = await VIS.frase(t); if (vz) { registra(t, vz.fala); return responder(vz.fala); } await carregou(4000); const at = ATALHOS.find(([re]) => re.test(n)); if (at) { const r = (await rodar(at[1], at[2] || {})).fala; registra(t, r); return responder(r); } }   // pedido comum e claro: responde na hora, sem gastar a IA
+  if (!S.pend) { let ob; try { ob = await DIA.frase(t) || await ANDA.frase(t) || VIT.frase(t) || CARA.frase(t) || PROP.frase(t) || MEL.frase(t) || await OB.frase(t) || VID.frase(t); } catch (e) { ob = { fala: e.message }; } if (ob) { registra(t, ob.fala); return responder(ob.fala); } const vz = await VIS.frase(t); if (vz) { registra(t, vz.fala); return responder(vz.fala); } await carregou(4000); const at = ATALHOS.find(([re]) => re.test(n)); if (at) { const r = (await rodar(at[1], at[2] || {})).fala; registra(t, r); return responder(r); } }   // pedido comum e claro: responde na hora, sem gastar a IA
   const p = S.pend, ctx = p ? `${t}\n(contexto: a tela esperava o sim para "${p.titulo}"; se ele está corrigindo, chame a ferramenta de novo com o certo)` : t; let r; await carregou(4000);
   if (ls.get(K.chave)) try { r = await pensar(ctx); } catch (e) { console.warn('IA', e.status || '', e.message); S.iaErro = `${e.status || ''} ${e.message || e}`.trim().slice(0, 160); r = await semIA(t).catch(() => '') || motivoIA(e); if (S.pend || S.esc) registra(t, r); }
   else r = await semIA(t).catch(() => '') || 'Essa eu ainda não entendo sem a IA. Ligue a IA grátis em Ajustes e eu faço.';
