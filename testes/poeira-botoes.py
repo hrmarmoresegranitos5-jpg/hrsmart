@@ -10,7 +10,7 @@ async def main():
       for _ in range(60):
         await g.wait_for_timeout(2000)
         if await g.evaluate("!document.getElementById('ab')"): break
-      if w<h: await g.evaluate("document.getElementById('lGira').click()");await g.wait_for_timeout(2500)
+      await g.wait_for_timeout(2500)
       if w>h:
         t=lambda s:g.evaluate("s=>{const r=document.querySelector(s).getBoundingClientRect(),o={bubbles:true,cancelable:true,pointerType:'touch',pointerId:5,clientX:r.x+9,clientY:r.y+9};document.querySelector(s).dispatchEvent(new PointerEvent('pointerdown',o));document.querySelector(s).dispatchEvent(new PointerEvent('pointerup',o))}",s)
         await g.touchscreen.tap(700,350);await g.wait_for_timeout(1500);await g.evaluate("iJogar.click();document.querySelectorAll('.topo button').forEach(b=>b.offsetParent&&b.click())");await g.wait_for_timeout(2500)

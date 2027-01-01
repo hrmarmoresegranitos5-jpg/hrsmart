@@ -17,7 +17,6 @@ async def main():
       for _ in range(60):
         await g.wait_for_timeout(2000)
         if await g.evaluate("!document.getElementById('ab')"): break
-      if k=='em-pe': await g.evaluate("document.getElementById('lGira').click()");await g.wait_for_timeout(2000)
       if t: await g.evaluate("([d,a,l])=>{document.getElementById('iCtl').click();const q=(i,t)=>[...document.querySelectorAll('#ct-'+i+' button')].find(e=>e.textContent.trim()==t)?.click();q('dir',d);q('acel',a);q('lado',l);document.getElementById('ctSai').click()}",[d,a,l])
       await g.wait_for_timeout(2500)
       for _ in range(3):
