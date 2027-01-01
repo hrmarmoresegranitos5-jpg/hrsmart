@@ -3,12 +3,12 @@
  "taxa": "+15%",
  "tom": "+7Hz",
  "falas": [
-  ["abre", "Tem padaria? Olha cinco coisas que este sistema faz por você!"],
-  ["vende", "Um! Tocou na foto, vendeu! E o troco sai calculado!"],
-  ["comanda", "Dois! A atendente anota no celular, e a comanda aparece no caixa!"],
-  ["producao", "Três! Ele diz quanto fazer amanhã, e você joga menos pão fora!"],
-  ["fiado", "Quatro! O fiado sai do caderno, e você vê quem deve!"],
-  ["lucro", "Cinco! Quanto vendeu e quanto sobrou, no seu celular!"],
+  ["abre", "Tem padaria? Olha cinco coisas que este sistema faz por você, no computador e no celular!"],
+  ["vende", "Um! Tocou na foto, vendeu! O troco sai calculado, e o estoque baixa sozinho!"],
+  ["comanda", "Dois! A atendente anota no celular, e na mesma hora a comanda aparece no caixa!"],
+  ["producao", "Três! Ele olha o que vendeu, diz quanto fazer amanhã, e você joga menos pão fora!"],
+  ["fiado", "Quatro! O fiado sai do caderno! Você vê quem deve, e cobra pelo WhatsApp!"],
+  ["lucro", "Cinco! Quanto vendeu, quanto gastou e quanto sobrou, tudo no seu celular!"],
   ["fim", "Quer testar grátis? Chama a Agá Érre Smart!"]
  ]
 }

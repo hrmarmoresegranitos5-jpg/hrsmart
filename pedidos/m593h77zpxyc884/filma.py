@@ -14,13 +14,14 @@ PG=lambda p:f"document.querySelector('[data-pag={p}]').click()"
 RAP=lambda n,a='rap':f"[...document.querySelectorAll('[data-{a}]')].find(e=>e.innerText.includes({json.dumps(n)}))"
 # o celular gravou na cópia deste aparelho; na loja quem avisa o computador é a nuvem, aqui é esta linha
 CHEGA="import(new URL('js/db.js?v=7',location.href).href).then(m=>m.DB._lwrite('comandas',m.DB._lread('comandas')))"
+SEMTEL="(w=>{for(let n;n=w.nextNode();)if(/\\(\\d\\d\\) ?\\d{4,5}-/.test(n.data))n.data='(00) 00000-0000'})(document.createTreeWalker(document.body,4))"   # nem o telefone de exemplo aparece
 NOVA="document.querySelector('#cmdNova').click();setTimeout(()=>{document.querySelector('#f_nome').value='Mesa 3';document.querySelector('[data-ok]').click()},150)"
 C={
 'abre':dict(ap='alto',at2=.05,r='n',r2='dono',tit='5 funções que ajudam o dono da padaria'),
-'vende':dict(ap='note',cap=0,tit='Tocou na foto, vendeu',r='n',cam=[(.02,1.6,'#rapidos'),(.52,1.6,'.res')],ev=[(.2,'tap',RAP('Café com leite')),(.34,'tap',RAP('Café expresso')),(.47,'js',"document.querySelector('#btFin').click()"),(.66,'tap',"[...document.querySelectorAll('#notas button')].find(e=>/20/.test(e.innerText))")],selo=(.78,'Troco calculado',1,1440)),
-'comanda':dict(ap='alto',cap=1,tit='Anotou, caiu no caixa',r='n',r2='n',prep=PG('comandas'),prep2=PG('comandas')+';'+NOVA,ev=[(.16,'tap2',RAP('Café com leite','cr')),(.32,'tap2',RAP('Coxinha','cr')),(.58,'js',CHEGA)],selo=(.66,'Chegou no caixa!',1,1010,1)),
+'vende':dict(ap='note',cap=0,tit='Tocou na foto, vendeu',r='n',cam=[(.02,1.6,'#rapidos'),(.46,1.5,'.res')],ev=[(.19,'tap',RAP('Bolo de chocolate')),(.33,'tap',RAP('Bolo de milho')),(.43,'js',"document.querySelector('#btFin').click()"),(.56,'tap',"[...document.querySelectorAll('#notas button')].find(e=>/50/.test(e.innerText))"),(.86,'tap',"document.querySelector('#btConf')")],selo=(.63,'Troco calculado',1,1440)),
+'comanda':dict(ap='alto',cap=1,tit='Anotou, caiu no caixa',r='n',r2='n',prep=PG('comandas'),prep2=PG('comandas')+';'+NOVA,cam=[(.62,1.55,'.fp-l')],ev=[(.16,'tap2',RAP('Café com leite','cr')),(.32,'tap2',RAP('Coxinha','cr')),(.58,'js',CHEGA)],selo=(.72,'Chegou no caixa!',1,1470,1)),
 'producao':dict(ap='note',cap=2,tit='Quanto fazer amanhã',r='n',prep=PG('producao'),cam=[(.1,1.7,'.tl-prd:nth-child(4)>:last-child')],selo=(.5,'Menos pão jogado fora',1,1440)),
-'fiado':dict(cap=3,tit='O fiado fora do caderno',r='n',prep=PG('fiado'),ev=[(.1,'rola','210',.6),(.56,'tap',"document.querySelector('#cLista [data-id]')")],selo=(.3,'Quem deve e quanto',0,1480)),
+'fiado':dict(cap=3,tit='O fiado fora do caderno',r='n',prep=PG('fiado'),ev=[(.1,'rola','210',.6),(.52,'tap',"document.querySelector('#cLista [data-id]')"),(.53,'js',SEMTEL),(.57,'js',SEMTEL),(.82,'tap',"[...document.querySelectorAll('.fundo button')].find(e=>/Cobrar/.test(e.innerText))")],selo=(.3,'Quem deve e quanto',0,1560,1)),
 'lucro':dict(cap=4,tit='O lucro no seu celular',r='dono',ev=[(.4,'tap',"[...document.querySelectorAll('button')].find(e=>e.innerText.trim()==='7 dias')")],selo=(.5,'Quanto sobrou',1,1380)),
 'fim':dict()}
 URL={'n':'hr/mercadinho/index.html?demo&tipo=padaria','dono':'hr/mercadinho/dono/index.html?demo&tipo=padaria'}
