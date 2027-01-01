@@ -13,7 +13,7 @@ export function sextaNoPainel({ demo, ir, telas }) {
     if (quadro) return; quadro = document.createElement('iframe'); quadro.title = 'Sexta-feira'; quadro.allow = 'microphone; autoplay; clipboard-read; clipboard-write';
     quadro.src = '../sexta/index.html?painel' + (demo ? '&demo' : ''); cx.append(quadro);
   }
-  function abrir(foco = true) { carregar(); aberta = true; cx.inert = false; cx.classList.add('on'); bola.classList.add('some'); bola.setAttribute('aria-expanded', 'true'); if (foco) document.getElementById('sxFecha').focus({ preventScroll: true }); }
+  function abrir(foco = true) { carregar(); aberta = true; cx.inert = false; cx.classList.add('on'); bola.classList.add('some'); bola.setAttribute('aria-expanded', 'true'); if (foco) (cx.classList.contains('junto') ? quadro : document.getElementById('sxFecha')).focus({ preventScroll: true }); }
   function fechar() { if (!aberta) return; aberta = false; cx.inert = true; cx.classList.remove('on'); bola.classList.remove('some'); bola.setAttribute('aria-expanded', 'false'); bola.focus({ preventScroll: true }); }
   bola.onclick = () => abrir(); document.getElementById('sxFecha').onclick = fechar;
   addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
@@ -25,6 +25,7 @@ export function sextaNoPainel({ demo, ir, telas }) {
       document.getElementById('sxEst').textContent = est === 'dorme' && !d.ligada ? 'microfone desligado' : NOMES[est];
       if (est === 'ouve' && !aberta) abrir(false);   // chamou pelo nome com a janela fechada
     }
+    if (d.barra) cx.classList.add('junto');   // ele já traz o nome, o menu e o fechar: um cabeçalho só
     if (d.fechar) fechar();
     if (d.abrir && !aberta) abrir(false);   // lembrete na hora marcada
     if (d.cheia) { abrir(false); cx.classList.add('cheia'); } if (d.normal) cx.classList.remove('cheia');   // apresentação: tela toda
