@@ -5168,7 +5168,23 @@ function somaServ(s, txt) {
   const c = svDaFrase(`${norm(s.nome)} ${x}`); if (c && c.id !== s.id && norm(c.nome).includes(norm(s.nome).split(' ')[0])) return c;
   const o = svDaFrase(x); return o && o.id !== s.id && !String(s.id).split('+').includes(o.id) ? svDe(`${s.id}+${o.id}`) : null;
 }
-const barbDaFrase = x => { x = norm(x); if (/\b(tanto faz|qualquer|o primeiro|primeiro que|quem tiver|quem estiver|qualquer um)\b/.test(x)) return 'qualquer'; const b = ativosB().find(v => new RegExp(`\\b${norm(curto(v.nome))}\\b`).test(x)); return b ? b.id : ''; };
+// cliente com nome de barbeiro ("aqui é o Hugo, quero cortar com o Cássio"): o nome dele não é escolha. Vale primeiro quem vem depois de "com o", "pelo", "barbeiro"
+const SOU = /(?:\b(?:aqui (?:quem fala )?(?:e|eh)|quem fala (?:e|eh|aqui e)|sou|me chamo|(?:meu )?nome:?(?: (?:e|eh|d[eoa]))?|n[oa] nome d[eoa]|(?:meu|minha|pro meu|pra minha) (?:filho|filha|irmao|irma|pai|sobrinho|neto|marido|esposo|amigo|primo))\s+(?:[oa] )?)$/;
+const SEM = /\b(?:nao (?:quero|gosto|gostei|e|eh|seja)(?: (?:com|d[eo]|ser com|mais com))?|sem ser(?: com)?|menos(?: com)?|exceto|em vez d[eo]|no lugar d[eo])\s+(?:[oa] )?$/;
+const COM = /\b(?:com|pel[oa]|barbeir[oa]:?|horarios? d[oe]|vagas? d[oe]|agenda d[oe]|cadeira d[oe]|prefiro|escolho|quero)\s+(?:[oa] )?[*_]*$/;
+function barbNaFrase(x, soNome = false) {
+  const achou = []; x = norm(x).replace(/[ \t]+/g, ' ');
+  for (const v of ativosB()) for (const m of x.matchAll(new RegExp(`\\b${norm(curto(v.nome))}\\b`, 'g'))) {
+    const a = x.slice(0, m.index), d = x.slice(m.index + m[0].length);
+    if (SOU.test(a) || /^ (?:aqui|falando)\b/.test(d) && !COM.test(a) || SEM.test(a)) continue;
+    achou.push({ id: v.id, com: COM.test(a), nao: /\bnao (?:com )?(?:[oa] )?$/.test(a) });
+  }
+  const pode = achou.some(a => !a.nao) ? achou.filter(a => !a.nao) : achou, certo = pode.find(a => a.com);
+  return (certo || (soNome ? null : pode[0]))?.id || '';
+}
+// perguntou o nome e ele respondeu "Hugo": é o nome dele, a não ser que diga "com o Hugo"
+const esperaNome = () => /(?:qual|so falta) (?:o |e o )?(?:seu |o )?(?:nome|sobrenome)|nome da outra pessoa|se chama\b|seu sobrenome|com quem (?:eu )?falo/.test(norm(W.ultBot || ''));
+const barbDaFrase = x => { x = norm(x); if (/\b(tanto faz|qualquer|o primeiro|primeiro que|quem tiver|quem estiver|qualquer um)\b/.test(x)) return 'qualquer'; return barbNaFrase(x, esperaNome()); };
 // "antes das 11", "depois das 16h", "entre 14 e 16": vira um período próprio (fx:ini-fim, em minutos)
 function faixaDaFrase(x) {
   const H = '(\\d{1,2})(?:[:h](\\d{2})?)?(?:hrs?|horas?)?', v = (h, m) => toMin(horaLoja(`${pad(+h)}:${m || '00'}`));
@@ -5828,7 +5844,7 @@ async function zSemIA(txt, hist, rasc0) {
   if (!h && !d && !sv) return null;
   if (h) r.hora = h; if (d) r.data = d; if (sv) r.servicoId = sv.id;
   if (!dataIA(r.data)) r.data = dataIA(norm(ultBot)) || (r.hora ? hoje() : '');
-  if (!barbIA(r.barbeiroId)) { const b = ativosB().find(v => new RegExp(`\\b${norm(curto(v.nome))}\\b`).test(norm(ultBot))); if (b) r.barbeiroId = b.id; }
+  if (!barbIA(r.barbeiroId)) { const b = barbNaFrase(ultBot); if (b) r.barbeiroId = b; }
   W.ia = r;
   return passo(r, txt);
   const s = svDe(r.servicoId), data = dataIA(r.data), hora = horaIA(r.hora), bid = barbIA(r.barbeiroId) || 'qualquer';
@@ -5922,7 +5938,7 @@ function rascDoResumo(r, t) {
   if (!t || jaFechou(t) || /já tem horário|^vou confirmar essa/i.test(t) || !/confirm|confere|certo\?|pode ser\?|fechado/i.test(t)) return r;
   const x = norm(t);
   if (!svDe(r.servicoId)) { const s = [...ativosS()].sort((a, b) => b.nome.length - a.nome.length).find(v => x.includes(norm(v.nome))); if (s) r.servicoId = s.id; }
-  if (!r.barbeiroId) { const b = ativosB().find(v => new RegExp(`\\b${norm(curto(v.nome))}\\b`).test(x)); if (b) r.barbeiroId = b.id; }
+  if (!r.barbeiroId) { const b = barbNaFrase(x); if (b) r.barbeiroId = b; }
   { const m = x.match(/(\d{1,2})\s*[:h]\s*(\d{2})|\bas\s+(\d{1,2})\s*h?\b/); if (m) r.hora = horaIA(m[1] ? `${m[1]}:${m[2]}` : m[3]) || r.hora; } // o cliente confirma o que leu
   r.data = dataIA(x) || dataIA(r.data) || (r.hora ? hoje() : '');
   return r;
