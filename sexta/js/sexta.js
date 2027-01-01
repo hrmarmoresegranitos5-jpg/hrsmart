@@ -13,7 +13,7 @@ import { apresentar, linkApresentacao, emApresentacao } from './apresenta.js?v=4
 import { criarSigilo, AVISO_SIGILO } from './sigilo.js?v=1';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=4';
-import { criarOuvido } from './ouvido.js?v=3';
+import { criarOuvido, certeza } from './ouvido.js?v=4';
 import { obras } from './obra.js?v=7';
 import { cara } from './cara.js?v=2';
 import { proposta } from './proposta.js?v=1';
@@ -30,7 +30,7 @@ const VERSAO = 'v4';
 const NATIVO = window.SextaNativo || null, SERVICO = /[?&]servico=1/.test(location.search);
 if (NATIVO) window.open = u => { try { return NATIVO.abrir(new URL(String(u), location.href).href) ? {} : null; } catch { return null; } };
 const nst = () => { try { return JSON.parse(NATIVO.status()); } catch { return {}; } };
-const K = { chave: 'sx_ia_chave', modelo: 'sx_ia_modelo', voz: 'sx_voz', vel: 'sx_vel', ajTok: 'sx_aj_tok', notas: 'sx_notas', posts: 'sx_posts', ouvir: 'sx_ouvir', ajuda: 'sx_ajuda_', memoria: 'sx_memoria', vozIA: 'sx_voz_ia', central: 'sx_voz_central', apelidos: 'sx_apelidos', avisados: 'sx_avisados', nome: 'sx_nome', ouvidoOk: 'sx_ouvido_ok' };
+const K = { chave: 'sx_ia_chave', modelo: 'sx_ia_modelo', voz: 'sx_voz', vel: 'sx_vel', ajTok: 'sx_aj_tok', notas: 'sx_notas', posts: 'sx_posts', ouvir: 'sx_ouvir', ajuda: 'sx_ajuda_', memoria: 'sx_memoria', vozIA: 'sx_voz_ia', central: 'sx_voz_central', apelidos: 'sx_apelidos', limiar: 'sx_limiar', avisados: 'sx_avisados', nome: 'sx_nome', ouvidoOk: 'sx_ouvido_ok' };
 // a demonstração e o modo apresentação têm anotações, memória e apelidos só delas: nada do uso real aparece
 if (/[?&]demo\b/.test(location.search)) ['notas', 'posts', 'memoria', 'apelidos', 'avisados'].forEach(k => { K[k] += '_demo'; });
 const ls = { get: (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } }, del: k => { try { localStorage.removeItem(k); } catch { } } };
@@ -634,6 +634,7 @@ let rec = null, recOn = false, quer = false, modoCmd = 0;
 const TOQUE = () => !NATIVO && !!ls.get(K.chave) && !!navigator.mediaDevices?.getUserMedia && (/Android|iPhone|iPad/i.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1));
 const peloNome = () => ls.get(K.nome, '1') === '1';
 const ouv = criarOuvido({
+  limite: () => +ls.get(K.limiar) || .6,
   aoChamar: () => { bip(); aoPainel({ abrir: 1 }); estado('ouve'); }, aoNivel: n => nucleo.voz(n), aoNada: () => { if (S.estado === 'ouve') estado('dorme'); fechaMic(); },
   aoCair: () => { if (quer) volta(); },
   aoPedido: (p, hz) => { fechaMic(); window.sextaAudio(wav16(p, hz)); },
@@ -649,7 +650,7 @@ function religa() {
   navigator.permissions?.query({ name: 'microphone' }).then(p => { if (p.state === 'granted' && !quer && !document.hidden && (ls.get(K.ouvidoOk) || navigator.connection?.type !== 'cellular')) return ligarOuvido(true).then(() => { estado(S.estado); $$('.chips').forEach(c => { c.outerHTML = chips(); }); }); }).catch(() => { });
 }
 async function ligarOuvido(sempre) {
-  try { await ouv.ligar(false); clearTimeout(tVolta); nVolta = 0; ocupado = false; } catch (e) { if (sempre && /NotReadable|Abort|InvalidState/.test(e.name)) { quer = true; volta(); return false; } ocupado = false; quer = false; estado('dorme'); render(); toast(e.name === 'NotFoundError' ? 'Não achei microfone neste aparelho' : 'Libere o microfone no cadeado da barra de endereço', 'erro'); return false; }
+  try { await ouv.ligar(false); ouv.calar(falando); clearTimeout(tVolta); nVolta = 0; ocupado = false; } catch (e) { if (sempre && /NotReadable|Abort|InvalidState/.test(e.name)) { quer = true; volta(); return false; } ocupado = false; quer = false; estado('dorme'); render(); toast(e.name === 'NotFoundError' ? 'Não achei microfone neste aparelho' : 'Libere o microfone no cadeado da barra de endereço', 'erro'); return false; }
   quer = true; if (sempre && !ouv.pronto) { S.semOuvido = false; if (!ls.get(K.ouvidoOk)) toast('Baixando o ouvido do Sexta-feira, 37 MB, uma vez só'); ouv.ligar(true).then(() => { ls.set(K.ouvidoOk, '1'); estado(S.estado); }).catch(e => { console.warn('ouvido', e); S.semOuvido = true; estado(S.estado); }); } return true;
 }
 async function falarAgora() { // tocou: já grava o pedido
@@ -658,6 +659,25 @@ async function falarAgora() { // tocou: já grava o pedido
 }
 document.addEventListener('visibilitychange', () => { if (!TOQUE()) return; if (!quer) return document.hidden ? 0 : religa(); if (document.hidden) ouv.desligar(); else ligarOuvido(true).then(() => estado(S.estado)); });
 addEventListener('pointerdown', e => { if (!e.target.closest?.('[data-act=mic],[data-act=falarJa],[data-act=ligaNome],[data-in=ouvir]')) religa(); if (ouv.ligado && !ouv.rodando) { ouv.acordar(); setTimeout(() => estado(S.estado), 250); } }, { passive: true });
+// ele fala o nome três vezes; a certeza mínima passa a ser a da voz dele, neste aparelho e neste microfone. Nada é gravado nem sai do celular
+async function testarNome() {
+  ls.set(K.nome, '1'); if (!await ligarOuvido(true)) return; ouv.acordar(); const d = document.createElement('dialog'); d.id = 'tn'; d.className = 'tn'; d.setAttribute('aria-labelledby', 'tnT');
+  d.innerHTML = `<h2 id="tnT">Ajustar à sua voz</h2><p id="tnP" role="status">Preparando o ouvido…</p><div class="tn-b"><i></i><i></i><i></i></div><div class="tn-n" aria-hidden="true"><u></u></div><ol id="tnL"></ol><small id="tnD"></small><div class="tn-r"><button class="btn" data-act="tnFecha">Fechar</button></div>`;
+  const q = s => d.querySelector(s), c = [], tx = l => l.map(w => w.word === '[unk]' ? 'outra coisa' : w.word).join(' '), passo = t => { q('#tnP').textContent = t; }; let n = 0, som = 0, tm = 0, maior = 0, fim = false;
+  const acaba = (t, ok) => { fim = true; clearTimeout(tm); ouv.provar(null); passo(t); q('.tn-n u').style.width = 0; q('.tn-r').innerHTML = `<button class="btn" data-act="tnFecha">Fechar</button><button class="btn pri" data-act="${ok ? 'tnFecha' : 'tnDeNovo'}">${ok ? 'Pronto' : 'Tentar de novo'}</button>`; q('.tn-r .pri').focus({ preventScroll: true }); };
+  const detalhe = () => { q('#tnD').textContent = `Som ${Math.round(maior * 1000)} · ${ouv.taxaMic} Hz · ${ouv.rodando ? 'andando' : 'parado'}`; };
+  d.onclose = () => { clearTimeout(tm); ouv.provar(null); d.remove(); estado(S.estado); }; document.body.append(d); d.showModal(); pararFala();
+  for (let i = 0; i < 300 && !ouv.pronto && d.isConnected; i++) await new Promise(r => setTimeout(r, 200)); if (!d.isConnected) return; if (!ouv.pronto) return acaba('O ouvido não baixou. Confira a internet e tente de novo.');
+  passo('Fale “Sexta-feira” e espere um pouco.'); detalhe();
+  tm = setTimeout(() => { detalhe(); if (!n) acaba(som ? 'Ouvi barulho, mas não a sua voz. Fale mais perto do celular.' : 'Não chegou som do microfone. Feche outros aplicativos que usam o microfone e tente de novo.'); }, 15000);
+  ouv.provar({ nivel: v => { if (v > .03) som = 1; q('.tn-n u').style.width = `${Math.round(Math.min(1, v * 2) * 100)}%`; }, ouviu: (l, alto) => {
+    if (fim) return; n++; clearTimeout(tm); maior = Math.max(maior, alto); detalhe(); const k = certeza(l), ok = k >= .3; q('#tnL').insertAdjacentHTML('beforeend', `<li class="${ok ? 'ok' : ''}"><span>${esc(tx(l).slice(0, 60))}</span><b>${ok ? Math.round(k * 100) + '%' : 'não era o nome'}</b></li>`);
+    if (ok) { c.push(k); d.querySelectorAll('.tn-b i')[c.length - 1].classList.add('on'); bip(); }
+    if (c.length === 3) { ls.set(K.limiar, String(Math.round(Math.max(.3, Math.min(.75, Math.min(...c) - .1)) * 100) / 100)); return acaba('Pronto. Agora ele conhece o seu jeito de chamar.', 1); }
+    if (n >= 8) return acaba('Ainda não entendi bem. Tire um print desta tela para eu acertar o ouvido.'); passo(ok ? c.length === 1 ? 'Ouvi. Fale mais duas vezes.' : 'Ouvi. Só mais uma.' : 'Não entendi. Fale de novo, sem pressa.');
+  } });
+}
+const pararFala = () => { if (falando) { vezFala++; calarVoz(); nucleo.som(null); sintese?.cancel(); falando = false; estado('dorme'); } };
 // som gravado → WAV de 16 mil amostras, em texto (é o que a IA recebe)
 function wav16(p, hz) {
   const n = p.reduce((a, b) => a + b.length, 0), t = new Float32Array(n); let i = 0; for (const x of p) { t.set(x, i); i += x.length; } const k = hz / 16000, m = Math.floor(n / k), b = new DataView(new ArrayBuffer(44 + m * 2)), w = (o, s) => [...s].forEach((c, j) => b.setUint8(o + j, c.charCodeAt(0)));
@@ -704,7 +724,7 @@ function bip() { try { navigator.vibrate?.(35); } catch { } }
 const ESTADOS = { dorme: () => TOQUE() ? !quer ? 'Não estou ouvindo' : ocupado ? 'Microfone ocupado. Já tento de novo' : S.semOuvido ? 'O ouvido não baixou. Toque no microfone e fale' : !ouv.pronto ? 'Preparando o ouvido…' : quer && ouv.ligado && !ouv.rodando ? 'Toque na tela uma vez para eu ouvir' : quer && ouv.pronto ? 'Diga “Sexta-feira” ou toque e fale' : 'Toque no microfone e fale' : quer ? (NATIVO ? 'Diga “Sexta-feira”, até com a tela apagada' : 'Diga “Sexta-feira”') : 'Toque no microfone pra eu ouvir', ouve: () => TOQUE() ? 'Pode falar. Toque na esfera para terminar' : 'Pode falar…', pensa: () => 'Pensando…', fala: () => 'Falando…' };
 function estado(e) {
   S.estado = e; nucleo.estado(e, quer); aoPainel({ estado: e, ligada: quer }); const o = $('#orb'); if (!o) return;
-  o.className = 'orb ' + e + (quer ? ' on' : ''); const l = $('#orbTx'); if (l) { l.textContent = ESTADOS[e](); $('#orbIc').innerHTML = quer || e !== 'dorme' ? I.mic : I.micOff; const b = $('#ligaNome'); if (b) b.hidden = !(TOQUE() && !quer && e === 'dorme'); }
+  o.className = 'orb ' + e + (quer ? ' on' : ''); const l = $('#orbTx'); if (l) { l.textContent = ESTADOS[e](); $('#orbIc').innerHTML = quer || e !== 'dorme' ? I.mic : I.micOff; const b = $('#ligaNome'); if (b) b.hidden = !(TOQUE() && !quer && e === 'dorme'); const c = $('#testaNome'); if (c) c.hidden = !(TOQUE() && quer && ouv.pronto && e === 'dorme' && !ls.get(K.limiar)); }
 }
 function parcial(t) { if (t) nucleo.voz(.4); const p = $('#parcial'); if (p) { p.textContent = t; p.classList.toggle('vis', !!t); } }
 function addMsg(m) {
@@ -759,7 +779,7 @@ function telaSexta() {
   ${ajudaCard('sexta', 'Fale com o Sexta-feira', ['Toque no microfone uma vez e deixe a tela aberta.', 'Diga <b>“Sexta-feira, quem está devendo?”</b> e ele responde falando.', 'Conte o que aconteceu: <b>“o Paulo pagou a mensalidade”</b>. Ele dá baixa depois do seu <b>sim</b>.', 'Errou o nome? Ele mostra os parecidos e aprende o certo.'])}
   <section class="palco${S.msgs.length ? ' conversando' : ''}">${placas()}
     <div class="centro"><button class="orb ${S.estado}${quer ? ' on' : ''}" id="orb" data-act="mic" aria-label="${quer ? 'Desligar microfone' : 'Ligar microfone'}"></button>
-    <div class="onda" id="onda"></div><p class="orb-tx"><i id="orbIc"></i><span id="orbTx">${ESTADOS[S.estado]()}</span><button class="btn lig-n" id="ligaNome" data-act="ligaNome" hidden><span class="lg">Atender pelo nome</span><span class="ct">Ligar</span></button></p><p class="parcial" id="parcial"></p></div></section>
+    <div class="onda" id="onda"></div><p class="orb-tx"><i id="orbIc"></i><span id="orbTx">${ESTADOS[S.estado]()}</span><button class="btn lig-n" id="ligaNome" data-act="ligaNome" hidden><span class="lg">Atender pelo nome</span><span class="ct">Ligar</span></button></p><p class="parcial" id="parcial"></p><button class="btn testa-n" id="testaNome" data-act="testaNome" hidden>Ajustar à minha voz</button></div></section>
   ${DEMO() ? `<div class="sug prova"><span class="mut">Ver a esfera:</span>${[['desligado', 'Desligada'], ['dorme', 'Esperando'], ['ouve', 'Ouvindo'], ['pensa', 'Pensando'], ['fala', 'Falando'], ['ok', 'Deu certo'], ['erro', 'Erro']].map(([k, n]) => `<button class="chip-s" data-act="prova" data-v="${k}">${n}</button>`).join('')}</div>` : ''}
   <section class="log" id="log">${S.msgs.length ? S.msgs.map(bolha).join('') : `<div class="vazio" id="vazio"><p class="mut">Experimente:</p><div class="sug">${SUG.map(s => `<button class="chip-s" data-act="sug">${esc(s)}</button>`).join('')}</div></div>`}</section>
   <form class="barra" data-act="enviar"><input id="txt" autocomplete="off" placeholder="Ou escreva aqui…" enterkeyhint="send">${NATIVO ? '' : `<label class="ib vis-ar" title="Pôr foto ou print na visita">${I.foto}<input type="file" accept="image/*" multiple data-vis-f aria-label="Pôr foto ou print na visita"></label>`}<button type="button" class="ib ${quer ? 'on' : ''}" data-act="falarJa" aria-label="Falar agora">${I.mic}</button><button class="ib pri" aria-label="Enviar">${I.send}</button></form>`;
@@ -786,7 +806,7 @@ function telaAjustes() {
     <div class="linha fim">${tem ? '<button class="btn ghost" data-act="tirarChave">Tirar a chave</button>' : '<a class="btn ghost" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Abrir a página da chave</a>'}<button class="btn pri" data-act="salvarChave">Salvar</button></div>
     ${S.iaErro ? `<p class="erro-n">⚠ Último erro da IA: ${esc(S.iaErro)}</p>` : ''}<small class="mut">No plano grátis o Google pode usar o que você fala pra melhorar a IA. Não dite CPF, senha ou dados de cartão.</small></section>`}
   ${NATIVO ? cardCelular() : `<section class="card"><h2>🎙️ Voz</h2>
-    <label class="sw"><input type="checkbox" data-in="ouvir" ${TOQUE() ? peloNome() ? 'checked' : '' : quer ? 'checked' : ''}><i></i><span><b>Ficar ouvindo “Sexta-feira”</b><small class="mut">${TOQUE() ? 'Com esta tela aberta. Com a tela apagada, use o app do Sexta-feira' : 'Deixe a janela aberta (pode minimizar o resto)'}</small></span></label>
+    <label class="sw"><input type="checkbox" data-in="ouvir" ${TOQUE() ? peloNome() ? 'checked' : '' : quer ? 'checked' : ''}><i></i><span><b>Ficar ouvindo “Sexta-feira”</b><small class="mut">${TOQUE() ? 'Com esta tela aberta. Com a tela apagada, use o app do Sexta-feira' : 'Deixe a janela aberta (pode minimizar o resto)'}</small></span></label>${TOQUE() ? '<button class="btn full" data-act="testaNome">Ajustar à minha voz</button>' : ''}
     ${escolheVoz()}
     <label class="fld"><span>Voz do aparelho</span><select id="voz" data-in="voz"><option>Carregando vozes…</option></select></label>
     <label class="fld"><span>Velocidade da fala</span><div class="passo"><button class="ib" data-act="vel" data-d="-1">−</button><b id="velTx">${(+ls.get(K.vel, '1.08')).toFixed(2).replace('.', ',')}×</b><button class="ib" data-act="vel" data-d="1">+</button><button class="btn sm" data-act="testarVoz">Ouvir</button></div></label></section>`}
@@ -818,6 +838,7 @@ const ACT = {
   ir: el => { S.menu = false; if (el.dataset.v === 'proposta') return PROP.ACT.ppAbre(el); if (el.dataset.v === 'melhorias') return MEL.abre(''); S.view = el.dataset.v; render(); scrollTo(0, 0); },
   mic: () => { if (TOQUE()) return falarAgora(); return quer ? ouvirDesligar() : ouvirLigar(); },
   ligaNome: async () => { ls.set(K.nome, '1'); if (await ligarOuvido(true)) toast('Agora é só dizer “Sexta-feira”', 'ok'); render(); },
+  testaNome: () => testarNome(), tnFecha: () => $('#tn')?.close(), tnDeNovo: () => { $('#tn')?.close(); testarNome(); },
   falarJa: () => { if (NATIVO) return ouvirLigar(); if (TOQUE()) return falarAgora(); if (!quer && !ouvirLigar(false)) return; bip(); modoCmd = Date.now() + 9000; estado('ouve'); },
   prova: el => { // só na demonstração: mostra cada estado da esfera
     const v = el.dataset.v; if (v === 'ok' || v === 'erro') return nucleo.pulso(v);

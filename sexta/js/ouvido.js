@@ -6,10 +6,12 @@ const carrega = () => modelo ||= (async () => {
   if (!window.Vosk) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = AQUI + 'vosk.js?v=1'; s.onload = ok; s.onerror = () => no(new Error('sem o ouvido')); document.head.append(s); });
   return window.Vosk.createModel(AQUI + 'pt.tar.gz', -1);
 })().catch(e => { modelo = null; throw e; });
-// "sexta" seguida de "feira", as duas com certeza alta
-export const chamou = (l, min = .9) => (l || []).some((w, i) => w.word === 'sexta feira' ? w.conf >= min : w.word === 'feira' && l[i - 1]?.word === 'sexta' && Math.min(w.conf, l[i - 1].conf) >= min);
+// "sexta" seguida de "feira". A certeza mínima é a da voz do dono (teste do nome, em Ajustes); sem teste, 0,6: com 0,9 uma em cada quatro chamadas se perdia
+export const certeza = l => (l || []).reduce((m, w, i) => Math.max(m, w.word === 'sexta feira' ? w.conf : w.word === 'feira' && l[i - 1]?.word === 'sexta' ? Math.min(w.conf, l[i - 1].conf) : 0), 0);
+export const chamou = (l, min = .6) => certeza(l) >= min;
 
-export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada, aoCair }) {
+export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada, aoCair, limite = () => .6 }) {
+  let prova = null, alto = 0;
   let ctx = null, mic = null, no = null, rec = null, ligando = null, modo = 'espera', mudo = false, resto = new Float32Array(0), k = 1, chao = .008, anel = [], fala = [], resta = 0, silencio = 0, voz = 0, tempo = 0, conferindo = 0, nome = false, suave = 0, baixos = [], pico = 0;
   const zera = () => { fala = []; voz = 0; silencio = 0; tempo = 0; };
   const muda = m => { modo = m; zera(); resta = 0; anel = []; pico = 0; };
@@ -26,7 +28,8 @@ export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada, aoCair }) {
     // barulho do lugar: o ponto mais baixo do último 1,6 s (entre uma palavra e outra a voz cai até ele). Assim ele se acostuma logo com festa, rua e ventilador
     suave = suave * .6 + r * .4; baixos.push(suave); if (baixos.length > 50) baixos.shift(); const baixo = Math.min(...baixos); chao = r < chao ? chao * .9 + r * .1 : chao * .998 + Math.min(r, .1) * .002;
     if (modo === 'pedido') pico = Math.max(pico * .9985, suave);
-    const temVoz = modo === 'pedido' ? suave > Math.max(.0045, Math.min(chao * 2.2, .02), baixo * 1.9, pico * .3) : r > Math.max(.0045, chao * 2.2);
+    const temVoz = modo === 'pedido' ? suave > Math.max(.0045, Math.min(chao * 2.2, .02), baixo * 1.9, pico * .3) : r > Math.max(.0018, chao * 2.2);   // microfone fraco também conta
+    if (prova) { alto = Math.max(alto, r); prova.nivel(Math.min(1, r * 9)); }
     if (modo === 'pedido') {
       aoNivel?.(Math.min(1, r * 9)); fala.push(f); tempo++; if (temVoz) { voz++; silencio = 0; } else silencio++;
       if ((voz >= 4 && silencio > 32) || (nome && voz < 4 && silencio > 20) || tempo > 625) entrega(); else if (voz < 4 && tempo > 250) { muda('espera'); aoNada?.(); }
@@ -42,7 +45,7 @@ export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada, aoCair }) {
     const o = new Float32Array(n); for (let j = 0; j < n; j++) { const a = Math.floor(j * k), z = Math.max(a + 1, Math.floor((j + 1) * k)); let s = 0; for (let q = a; q < z; q++) s += t[q]; o[j] = s / (z - a); }
     resto = t.slice(Math.floor(n * k)); for (let j = 0; j < n; j += 512) quadro(o.slice(j, j + 512));
   }
-  function desliga() { nome = false; muda('espera'); mic?.getTracks().forEach(x => { x.onended = null; x.stop(); }); no?.disconnect(); ctx?.close().catch(() => { }); mic = ctx = no = null; resto = new Float32Array(0); }
+  function desliga() { nome = false; mudo = false; muda('espera'); mic?.getTracks().forEach(x => { x.onended = null; x.stop(); }); no?.disconnect(); ctx?.close().catch(() => { }); mic = ctx = no = null; resto = new Float32Array(0); }
   async function microfone() {
     if (mic) return; mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });   // com cancelamento de eco o Android piora a voz que ele fala
     mic.getTracks().forEach(x => { x.onended = () => { desliga(); aoCair?.(); }; });   // o celular tirou o microfone (ligação, outro aplicativo)
@@ -51,8 +54,8 @@ export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada, aoCair }) {
   }
   async function reconhecedor() {
     if (rec) return; const m = await carrega(); if (rec) return; rec = new m.KaldiRecognizer(HZ, FRASES); rec.setWords(true);
-    rec.on('result', e => { conferindo = 0; if (modo === 'espera' && !mudo && chamou(e.result?.result)) achou(); });
-    rec.on('partialresult', e => { if (modo === 'espera' && !conferindo && /sexta feira/.test(e.result?.partial || '')) conferindo = 6; });   // espera a palavra acabar (0,2 s) antes de conferir
+    rec.on('result', e => { conferindo = 0; const l = e.result?.result || []; if (prova) { if (l.length) prova.ouviu(l, alto); alto = 0; return; } if (modo === 'espera' && !mudo && chamou(l, limite())) achou(); });
+    rec.on('partialresult', e => { if (modo === 'espera' && !prova && !conferindo && /sexta feira/.test(e.result?.partial || '')) conferindo = 6; });   // espera a palavra acabar (0,2 s) antes de conferir
   }
   return {
     // sempre: fica esperando o nome; sem isso só grava o pedido de agora
@@ -61,7 +64,7 @@ export function criarOuvido({ aoChamar, aoPedido, aoNivel, aoNada, aoCair }) {
     terminar() { if (modo === 'pedido') { nome = false; entrega(); } },
     calar(v) { if (mudo === v) return; mudo = v; resto = new Float32Array(0); if (v && modo === 'espera') muda('espera'); },   // enquanto ele fala, não se ouve
     espera() { nome = false; muda('espera'); }, acordar() { ctx?.resume?.().catch(() => { }); },
-    desligar: desliga,
+    desligar: desliga, provar(f) { prova = f; alto = 0; if (f) { mudo = false; muda('espera'); } }, get taxaMic() { return ctx?.sampleRate || 0; },
     get ligado() { return !!mic; }, get rodando() { return ctx?.state === 'running'; }, get modo() { return modo; }, get pronto() { return !!rec; },
     som, taxa(v) { k = v; }, reconhecedor,   // usados por testes/sexta-ouvido.py
   };
