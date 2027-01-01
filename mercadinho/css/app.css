@@ -710,3 +710,10 @@ body.modo-pdv .conteudo{gap:10px}body.modo-pdv .pdv-esq{gap:10px}
 .tm-l{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:14px}.tm-l li{display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:1.45}.tm-l svg{width:20px;height:20px;flex:none;margin-top:2px;color:var(--verde-tx,#2fa36b)}.tm-l b{display:block}
 #tmDepois,#tmAceita{min-height:48px}
 .tm-k{margin:0 0 10px;font-size:15px;line-height:1.5}.tm-k a{color:inherit;font-weight:700;text-underline-offset:3px}.tm-ok{margin:0;padding:12px 14px;border-radius:12px;border:1px solid var(--borda)}
+/* Botões de vender no tamanho grande (Ajustes › Botões de vender) */
+.apa.bv-tam{grid-template-columns:1fr 1fr}
+#rapidos.grandes .rap{width:184px;padding-bottom:12px}#rapidos.grandes .rap .mini{height:112px!important;margin-bottom:9px}
+#rapidos.grandes .rap span:not(.mini){font-size:17px}#rapidos.grandes .rap small{font-size:20px}#rapidos.grandes .rap small u{font-size:14px}
+#rapidos.grandes .rap-q{min-width:34px;padding:8px 9px;font-size:17px}#rapidos.grandes .rap-selo{font-size:12.5px}
+@media (max-width:760px){#rapidos.grandes .rap{width:158px}#rapidos.grandes .rap .mini{height:104px!important}}
+@media (min-width:901px) and (max-height:860px){body.modo-pdv #rapidos.grandes .rap .mini{height:76px!important;margin-bottom:6px}body.modo-pdv #rapidos.grandes .rap{padding-bottom:8px}body.modo-pdv #rapidos.grandes .rap span:not(.mini){font-size:16px}body.modo-pdv #rapidos.grandes .rap small{font-size:19px}}

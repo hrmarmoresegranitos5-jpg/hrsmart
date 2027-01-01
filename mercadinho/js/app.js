@@ -2,7 +2,7 @@
 // Mesmo Firebase e mesmo padrão da barbearia: login Google, /acessos/{email}, convite do painel, licença (/licencas/{bid}).
 // Dados de cada mercadinho em /mercadinhos/{bid}/...
 import { DB, LS, pendentes, aoMudarPendentes } from './db.js?v=7';
-import { NOVAS } from './novas.js?v=1';
+import { NOVAS } from './novas.js?v=2';
 import { qrSvg } from './qr.js?v=2';
 import { registraAcesso } from '../../kit/acesso/acesso.js?v=1';
 import * as TERMOS from '../../kit/termos/termos.js?v=2';
@@ -1242,6 +1242,7 @@ function pintarRapidos() {
   const el = $('#rapidos'); if (!el) return;
   const ct = contRapidos(), h = new Date().getHours(), qt = quentes();
   const todos = S.produtos.filter(p => p.ativo !== false && !p.codigo).sort((a, b) => (ct[b.id] || 0) - (ct[a.id] || 0) || (ehPadaria() ? pesoHora(b, h) - pesoHora(a, h) : 0) || a.nome.localeCompare(b.nome));
+  el.classList.toggle('grandes', cfg().botoesVenda === 'grande');   // Ajustes › Botões de vender (sem escolha = tamanho normal)
   el.hidden = !todos.length; if (!todos.length) { el.innerHTML = ''; return; }
   const cats = [...new Set(todos.map(p => (p.categoria || '').trim()).filter(Boolean))], temCats = todos.length > 8 && cats.length > 1;
   if (!temCats || !cats.includes(S._rapCat)) S._rapCat = '';
@@ -3377,6 +3378,9 @@ PG.ajustes = () => {
       <p class="apa-l">Fundo</p><div class="apa" role="radiogroup" aria-label="Fundo">${[['vidro', 'Vidro jateado'], ['logo', 'Com a logo'], ['liso', 'Liso']].map(([v, n]) => `<button role="radio" data-fundo="${v}" aria-checked="${(c.fundo || 'vidro') === v}" ${v === 'logo' && !l.logo ? 'disabled title="Coloque a logo primeiro"' : ''}>${n}</button>`).join('')}</div>
       ${(c.fundo || 'vidro') === 'liso' ? '' : `<p class="apa-l">Transparência</p><div class="apa" role="radiogroup" aria-label="Transparência">${[30, 50, 70].map(v => `<button role="radio" data-transp="${v}" aria-checked="${(c.transp || 50) === v}">${v}%</button>`).join('')}</div>`}</div>
 
+    <div class="card"><h3>Botões de vender</h3><p class="suave" style="margin-top:0">Os botões com a foto do produto, em "Toque para vender". No grande, a foto, o nome e o preço aumentam e cabem menos produtos de cada vez na tela.</p>
+      <div class="apa bv-tam" role="radiogroup" aria-label="Tamanho dos botões de vender">${[['normal', 'Normal'], ['grande', 'Grande']].map(([v, n]) => `<button type="button" role="radio" data-bv="${v}" aria-checked="${(c.botoesVenda === 'grande' ? 'grande' : 'normal') === v}">${n}</button>`).join('')}</div></div>
+
     <div class="card"><h3>App do dono no celular</h3><p class="suave" style="margin-top:0">Um app simples só pra você: quanto vendeu, lucro, gastos, estoque e fiado, de qualquer lugar. Abra no celular e toque em <b>Instalar</b> (ou "Adicionar à tela inicial").</p>
       <div class="ent"><div class="ent-qr">${qrSvg(linkDono(), { margem: 2 })}</div><div><code class="link-dono">${esc(linkDono())}</code><div class="barra-ferr" style="margin-top:10px"><button class="bt" id="aCopDono">${ic('copiar')} Copiar link</button><a class="bt pri" target="_blank" rel="noopener" href="${waLink(S.loja.whatsapp || '', 'App do dono · ' + l.nome + ': ' + linkDono())}">${ic('whats')} Mandar pro meu WhatsApp</a></div></div></div></div>
 
@@ -3461,6 +3465,7 @@ PG.ajustes = () => {
   $$('[data-cor]').forEach(b => b.onclick = () => aparencia({ cor: b.dataset.cor, corFundo: b.dataset.cor }));
   $$('[data-fundo]').forEach(b => b.onclick = () => aparencia({ fundo: b.dataset.fundo }));
   $$('[data-transp]').forEach(b => b.onclick = () => aparencia({ transp: +b.dataset.transp }));
+  $$('[data-bv]').forEach(b => b.onclick = () => aparencia({ botoesVenda: b.dataset.bv }));
   $('#aCopDono').onclick = async () => { try { await navigator.clipboard.writeText(linkDono()); toast('Link copiado'); } catch { prompt('Copie o link:', linkDono()); } };
   if (window.desktop?.impressoras) window.desktop.impressoras().then(ps => {
     const sel = $('#aImpr'); if (!sel) return; const atual = LS.getItem('mc_impressora') || '';
