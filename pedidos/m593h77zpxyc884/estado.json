@@ -1,1 +1,6 @@
-{ "sistema": "video", "rodada": 1, "estado": "fazendo", "passo": "Cenas conferidas. Gravando as imagens" }
+{ "sistema": "video", "rodada": 1, "estado": "pronto", "passo": "",
+  "titulo": "as 5 funções da padaria",
+  "resumo": "Mostra a padaria de exemplo no computador e no celular: venda na foto, comanda, quanto fazer amanhã, fiado e lucro. Termina chamando para testar grátis. Atenção: o nome que aparece na abertura é de barbearia, mas a ideia pedia a padaria, e foi a padaria que eu fiz. Se era para mostrar o da barbearia, peça o ajuste.",
+  "conferido": "Duração de 29 s, volume, nenhuma pausa na fala, textos dentro da tela e um quadro por segundo.",
+  "falta": "Ouvir a voz e a música. Confirmar se é padaria ou barbearia e se o nome está escrito como na placa (a primeira palavra parece ter uma letra faltando).",
+  "prints": [{ "arquivo": "capa.jpg", "legenda": "Capa do vídeo" }] }
