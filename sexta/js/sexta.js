@@ -15,6 +15,7 @@ import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=5';
 import { criarOuvido, certeza } from './ouvido.js?v=4';
 import { andamento } from './andamento.js?v=2';
+import { vitrine } from './vitrine.js?v=1';
 import { obras } from './obra.js?v=8';
 import { cara } from './cara.js?v=2';
 import { proposta } from './proposta.js?v=1';
@@ -379,6 +380,7 @@ const CARA = cara({ S, demo: DEMO, sem, toast, render: () => render(), I, aoPain
 const PROP = proposta({ S, demo: DEMO, sem, toast, render: () => render(), I, marca: () => CARA.marca(), visita: VIS }); Object.assign(FERR, PROP.FERR);
 const MEL = melhorias({ S, DB: BD, demo: DEMO, sem, toast, render: () => render(), I, obras: () => OB.lista() }); Object.assign(FERR, MEL.FERR);
 const VID = videos({ S, demo: DEMO, sem, toast, render: () => render(), I, OB: () => OB }); Object.assign(FERR, VID.FERR);
+const VIT = vitrine({ S, sem, esc, I, apresenta: APRESENTA, achaCli: n => acharCliente(n), addMsg: m => addMsg(m), abre: u => { if (NATIVO) return NATIVO.abrir(u); if (S.aj?.ok && /^https:/.test(u)) return aj('abrir_url', { url: u }); const w = window.open(u, '_blank'); if (w) try { w.opener = null; } catch { } }, apresentar: k => comecarApresentacao({ sistema: k, loja: '', preco: false }) }); Object.assign(FERR, VIT.FERR);
 const ANDA = andamento({ S, sem, esc, demo: DEMO, apresenta: APRESENTA, achaCli: n => acharCliente(n), obras: () => OB.lista(), addMsg: m => addMsg(m) }); Object.assign(FERR, ANDA.FERR);
 const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t), achaCli: n => acharCliente(n), paraVisita: l => VIS.poeFotos(l) }); Object.assign(FERR, OB.FERR); OB.sala.aoMudar(x => aoPainel(x ? { cheia: 1 } : { normal: 1 }));
 const GRAVES = { fechar_janela: 'Fechar a janela aberta no notebook', suspender: 'Suspender o notebook', reiniciar: 'Reiniciar o notebook', desligar: 'Desligar o notebook' };
@@ -579,7 +581,7 @@ async function comando(t) {
   }
   if (of && Date.now() < of.ate && curta) { if (/^(sim|pode|quero|bora|vamos|vai|isso|claro|ok|comeca|manda)/.test(n)) { const r = (await of.f()).fala; registra(t, r); return responder(r); } if (/^(nao|agora nao|depois|deixa)/.test(n)) return responder('Tudo bem.'); }
   const dh = !S.pend && dataHora(n); if (dh) { registra(t, dh); return responder(dh); }
-  if (!S.pend) { let ob; try { ob = await ANDA.frase(t) || CARA.frase(t) || PROP.frase(t) || MEL.frase(t) || await OB.frase(t) || VID.frase(t); } catch (e) { ob = { fala: e.message }; } if (ob) { registra(t, ob.fala); return responder(ob.fala); } const vz = await VIS.frase(t); if (vz) { registra(t, vz.fala); return responder(vz.fala); } await carregou(4000); const at = ATALHOS.find(([re]) => re.test(n)); if (at) { const r = (await rodar(at[1], at[2] || {})).fala; registra(t, r); return responder(r); } }   // pedido comum e claro: responde na hora, sem gastar a IA
+  if (!S.pend) { let ob; try { ob = await ANDA.frase(t) || VIT.frase(t) || CARA.frase(t) || PROP.frase(t) || MEL.frase(t) || await OB.frase(t) || VID.frase(t); } catch (e) { ob = { fala: e.message }; } if (ob) { registra(t, ob.fala); return responder(ob.fala); } const vz = await VIS.frase(t); if (vz) { registra(t, vz.fala); return responder(vz.fala); } await carregou(4000); const at = ATALHOS.find(([re]) => re.test(n)); if (at) { const r = (await rodar(at[1], at[2] || {})).fala; registra(t, r); return responder(r); } }   // pedido comum e claro: responde na hora, sem gastar a IA
   const p = S.pend, ctx = p ? `${t}\n(contexto: a tela esperava o sim para "${p.titulo}"; se ele está corrigindo, chame a ferramenta de novo com o certo)` : t; let r; await carregou(4000);
   if (ls.get(K.chave)) try { r = await pensar(ctx); } catch (e) { console.warn('IA', e.status || '', e.message); S.iaErro = `${e.status || ''} ${e.message || e}`.trim().slice(0, 160); r = await semIA(t).catch(() => '') || motivoIA(e); if (S.pend || S.esc) registra(t, r); }
   else r = await semIA(t).catch(() => '') || 'Essa eu ainda não entendo sem a IA. Ligue a IA grátis em Ajustes e eu faço.';
@@ -767,7 +769,7 @@ function cartaoPost(p) {
   addMsg({ quem: 'sx', html: `<div class="post"><b>📸 Post · ${esc(p.tema)}</b><pre>${esc(p.legenda)}\n\n${esc(p.hashtags || '')}</pre>${p.roteiro ? `<details><summary>Roteiro do Reels</summary><pre>${esc(p.roteiro)}</pre></details>` : ''}<div class="conf-b"><button class="btn" data-act="copiarPost" data-id="${p.id}">${I.copy}Copiar legenda</button><button class="btn pri" data-act="abrirIG">${I.ext}Abrir Instagram</button></div></div>` });
 }
 // atalhos da primeira tela: ícone, nome, o que faz, a frase e, no fim, 1 quando ele ainda completa a frase
-const ATAL = [['hora', 'Meu dia', 'Para hoje', 'O que eu tenho pra hoje?'], ['carteira', 'Cobrar', 'Quem deve', 'Cobra todo mundo que está devendo'], ['lista', 'O que falta', 'Por sistema', 'O que falta nos sistemas?'], ['pincel', 'Mudança', 'Num sistema', 'No sistema da ', 1], ['resumo', 'Este mês', 'Quanto entrou', 'Quanto entrou este mês?'], ['sexta', 'Apresentar', 'Ao cliente', 'Apresenta o sistema da ', 1]];
+const ATAL = [['hora', 'Meu dia', 'Para hoje', 'O que eu tenho pra hoje?'], ['carteira', 'Cobrar', 'Quem deve', 'Cobra todo mundo que está devendo'], ['lista', 'O que falta', 'Por sistema', 'O que falta nos sistemas?'], ['pincel', 'Mudança', 'Num sistema', 'No sistema da ', 1], ['resumo', 'Este mês', 'Quanto entrou', 'Quanto entrou este mês?'], ['sexta', 'Sistemas', 'Ver e apresentar', 'Quais sistemas a gente já tem?']];
 const NAV = [['sexta', 'Sexta-feira', I.sexta], ['visita', 'Visita', I.visita], ['cara', 'Demonstração', I.pincel], ['proposta', 'Proposta', I.papel], ['melhorias', 'Melhorias', I.sobe], ['videos', 'Vídeos', I.filme], ['resumo', 'Resumo', I.resumo], ['ajustes', 'Ajustes', I.gear]];
 
 function render() {
@@ -919,7 +921,7 @@ const ACT = {
   entrar: async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } },
   sair: () => DB.logout(),
 };
-Object.assign(ACT, VIS.ACT, OB.ACT, CARA.ACT, PROP.ACT, MEL.ACT, VID.ACT);
+Object.assign(ACT, VIT.ACT, VIS.ACT, OB.ACT, CARA.ACT, PROP.ACT, MEL.ACT, VID.ACT);
 if (NO_PAINEL) addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const p = e.data?.painel; if (p?.visita !== undefined) VIS.abrir(p.visita); if (p?.mudanca) OB.abreUltima(); if (p?.fazer) OB.doCliente(p.fazer); if (p?.melhorias) MEL.abre(p.melhorias); if (p?.dia) { S.view = 'sexta'; render(); comando('meu dia'); } if (p?.acorda && ouv.ligado && !ouv.rodando) { ouv.acordar(); setTimeout(() => estado(S.estado), 250); } });
 if (/#visita/.test(location.hash)) S.view = 'visita';
 const IN = { soMinha: el => { NATIVO.soMinhaVoz(el.checked); toast(el.checked ? 'Só a sua voz' : 'Qualquer voz', 'ok'); }, ouvir: el => el.checked ? ouvirLigar() : ouvirDesligar(), voz: el => { ls.set(K.voz, el.value); ls.set(K.vozIA, 'aparelho'); render(); falar('Assim fica a voz do aparelho.'); }, central: el => { ls.set(K.central, el.checked ? '1' : '0'); falar('Às ordens, chefe. É assim que eu vou falar com você.'); }, vozIA: el => { ls.set(K.vozIA, el.value); falar('Às ordens, chefe. É assim que eu vou falar com você.'); } };
@@ -1012,7 +1014,7 @@ function demo() {
   S.cfg = { pix: { chave: 'hrsmart@exemplo.com', tipo: 'email', nome: 'Giliard Hangel', cidade: 'Pilao Arcado' }, diasAviso: 5, lembretes: [{ id: 'l1', texto: 'Levar o QR das mesas', quando: ad(0) }], prospects: [{ prox: ad(0), passo: 'Perguntar se abriu a demonstração', nome: 'Mercadinho Boa Compra', seg: 'mercadinho', etapa: 'demo', whatsapp: '5574999990001' }, { nome: 'Ponto do Celular', seg: 'celulares', etapa: 'contato' }, { nome: 'Churrascaria Brasa Viva', seg: 'bar', etapa: 'negocia' }] };
   S.clientes = [
     { id: 'bitt', empresa: 'Barbearia Modelo', nome: 'Paulo', whatsapp: '5574999123456', status: 'ativo', sistema: 'Barbearia', bid: 'barbearia-modelo', plano: { valor: 80, dia: 10 } },
-    { id: 'belo', empresa: 'Moda Alinhada', nome: 'Renato', whatsapp: '5574999234567', status: 'ativo', plano: { valor: 120, dia: 15 } },
+    { id: 'belo', empresa: 'Moda Alinhada', nome: 'Renato', links: [{ nome: 'Loja', url: 'https://hrsmart.app.br/armazem/loja/' }, { nome: 'Painel', url: 'https://hrsmart.app.br/armazem/painel/' }], whatsapp: '5574999234567', status: 'ativo', plano: { valor: 120, dia: 15 } },
     { id: 'lider', empresa: 'Loja Primavera', nome: 'Marta', whatsapp: '5574999345678', status: 'ativo', plano: { valor: 100, dia: 20 } },
     { id: 'conect', empresa: 'Assistência Exemplo', nome: 'Carlos', whatsapp: '5574999456789', status: 'ativo', plano: { valor: 90, dia: 5 } },
     { id: 'perf', empresa: 'Perfumaria Exemplo', nome: 'Hugo', whatsapp: '5574999567890', status: 'ativo', sistema: 'Loja / vitrine', plano: { valor: 60, dia: 28 } },
