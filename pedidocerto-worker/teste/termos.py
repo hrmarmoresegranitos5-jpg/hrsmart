@@ -1,0 +1,24 @@
+# Aceite dos termos: só o dono, com o Gmail dele; uma vez; nunca no caixa, na equipe, para a HR Smart nem no treino. Antes: como em dono-gmail.py. Uso: python3 teste/termos.py [pasta]
+import re
+s=open('teste/dono-gmail.py').read();j=s.index('\nasync def m():\n');exec(s[:j]);cab=s[j:s.index("    x=await ap(K['bom']);await x.goto")]
+V=re.search(r"VERSAO = '([\d-]+)'",open('../kit/termos/termos.js').read()).group(1);ok('mesma versão no kit, no servidor e no site',"TERMOS = '%s'"%V in open('worker.js').read() and '/'.join(reversed(V.split('-'))) in open('../site/termos.html').read())
+corpo='''
+    T="d=>fetch('/barao/api/termos',d?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}:{}).then(async r=>[r.status,await r.json()])";PN="SS.setItem('pc_dono','1');ui.pn.tab='inicio';setView('painel')";ab="/Falta aceitar os termos/.test(document.body.innerText)"
+    d=await ap(K['ruim']);await d.goto(B+'/barao/dono');await d.click('#g');await d.wait_for_selector('#f:not([hidden])');await d.fill('#pin','chopp2k7');await d.fill('#em','Dono@gmail.com');await d.click('#f button');await d.wait_for_selector('#hrin',timeout=15000);await d.evaluate("document.querySelector('#hrin .in-x')?.click()")
+    q=await d.evaluate(T,None);ok('HR Smart vê, mas não aceita pelo dono',q[0]==200 and not q[1]['pode'] and 'Gmail dele' in q[1]['motivo'] or q);q=await d.evaluate(T,{'nome':'Hangel Silva','versao':V});ok('nem chamando o servidor direto',q[0]==403 or q);await d.evaluate(PN);await d.wait_for_timeout(4500);ok('não pergunta no aparelho da HR Smart',not await d.evaluate(ab))
+    lk=await d.evaluate("PC.linkEquipe");g=await ap(K['bom'],390,844);await g.goto(lk);await g.fill('#n','celular da Ana');await g.click('button');await g.wait_for_timeout(4000);q=await g.evaluate(T,None);ok('garçom não lê',q[0]==403 or q);q=await g.evaluate(T,{'nome':'Ana Souza','versao':V});ok('garçom não aceita',q[0]==403 or q)
+    for w,hh,n in((390,844,'cel'),(1366,768,'pc')):
+      h=await ap(K['bom'],w,hh);await h.goto(B+'/barao/dono');await h.click('#g');await h.wait_for_selector('#hrin',timeout=15000);await h.evaluate("document.querySelector('#hrin .in-x')?.click()");await h.evaluate("setView('caixa')");await h.wait_for_timeout(3500)
+      if n=='cel':
+        ok('no caixa não aparece',not await h.evaluate(ab));await h.evaluate(PN);await h.wait_for_timeout(5500);ok('cartão no Início do dono, sem janela por cima',await h.evaluate(ab+"&&!document.querySelector('#modal').classList.contains('on')"));await f(h,'tm-ini');await h.click('text=Ler e aceitar');await h.wait_for_timeout(700);await f(h,'tm-cel');ok('cabe no celular',await h.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+        await h.click('text=Agora não');await h.wait_for_timeout(5000);ok('agora não: fecha e não insiste',not await h.evaluate("document.querySelector('#modal').classList.contains('on')"));q=await h.evaluate(T,None);ok('ainda não aceitou',q[1]['aceite'] is None and q[1]['pode'])
+        await h.evaluate("ui.pn.tab='loja';render();scrollTo(0,0)");await h.wait_for_timeout(500);await h.click('.card:has-text("Termos de uso") button');await h.wait_for_selector('#tmN');await h.fill('#tmN','Hugo');await h.click('#tmOk');ok('pede o sobrenome','sobrenome' in await h.inner_text('.tmp-e'))
+        q=await h.evaluate(T,{'nome':'<b>x</b> y','versao':V});ok('nome estranho recusado',q[0]==400 or q);q=await h.evaluate(T,{'nome':'Dono Teste','versao':'2020-01-01'});ok('versão antiga recusada',q[0]==409 or q)
+        await h.fill('#tmN','Dono de Teste');await h.click('#tmOk');await h.wait_for_timeout(1500);q=await h.evaluate(T,None);ok('guardou nome, Gmail e hora',q[1]['aceite'] and q[1]['aceite']['nome']=='Dono de Teste' and q[1]['aceite']['email']=='dono@gmail.com' and q[1]['aceite']['em']>1.7e12 or q);e0=q[1]['aceite'];q=await h.evaluate(T,{'nome':'Outro Nome','versao':V});ok('não muda depois',q[1]['aceite']==e0 or q)
+      else:
+        await h.evaluate(PN);await h.wait_for_timeout(5000);ok('não pergunta de novo em outro aparelho',not await h.evaluate(ab));await h.evaluate("ui.pn.tab='loja';render();scrollTo(0,0)");await h.click('.card:has-text("Termos de uso") button');await h.wait_for_timeout(700);ok('mostra quem aceitou','Dono de Teste' in await h.inner_text('#mbox') and not await h.locator('#tmOk').count());await f(h,'tm-pc')
+    z=await ap(K['ruim'],1366,768);await z.goto(B+'/barao-treino/dono');await z.click('#g');await z.wait_for_url('**/barao-treino/?instalar*',timeout=20000);await z.wait_for_timeout(4000);await z.evaluate("document.querySelector('#hrin .in-x')?.click()");await z.evaluate(PN);await z.wait_for_timeout(5000);ok('na apresentação não aparece',not await z.evaluate(ab))
+    ok('sem erro',not er or er[:5]);await b.close()
+asyncio.run(m())
+'''
+exec(cab+corpo)

@@ -33,7 +33,8 @@ async function corpo(req, max) {
   const b = new Uint8Array(n); let o = 0; for (const x of p) { b.set(x, o); o += x.length; } return JSON.parse(new TextDecoder().decode(b) || '{}');
 }
 
-const VERSAO = 120;   // a mesma do sw.js (montar.js confere)
+const TERMOS = '2026-12-27';   // a mesma de kit/termos/termos.js e da data em site/termos.html (teste/termos.py confere)
+const VERSAO = 121;   // a mesma do sw.js (montar.js confere)
 /* ---------- vigia: erro no servidor vai para o painel da HR Smart (hrsmart-avisos, em outra conta). Só tipo, lugar e loja: nada de cliente, valor ou texto ---------- */
 const jaFoi = new Map();
 function contaErro(env, ctx, e, loja) {
@@ -360,6 +361,7 @@ export class Loja extends DurableObject {
       this.sql.exec('INSERT INTO aviso(ep,sid,cli,sub,em) VALUES(?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET sid=excluded.sid,cli=excluded.cli,sub=excluded.sub,em=excluded.em', d.sub.endpoint, c.eq ? c.sid : '', c.eq ? '' : c.cli, JSON.stringify({ endpoint: d.sub.endpoint, keys: { p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth }, ...(c.eq && d.quem ? { quem: String(d.quem).slice(0, 40) } : {}), ...(c.eq && d.pausa ? { pausa: 1 } : {}), ...(c.eq && d.dono ? { dono: 1 } : {}) }), Date.now()); return J({ ok: true });
     }
     if (rota === 'api/cupom') { if (this.segura('cc' + (c.cli || c.sid || ip), 15, 6e5) || (this.naMesa(c) ? this.segura('cm' + ip, 600, 6e5) : this.segura('c' + ip, 15, 6e5))) return J({ erro: 'Aguarde um pouco' }, 429); return J({ cupom: this.S ? achaCupom(this.S, u.searchParams.get('c')) : null }); }
+    if (rota === 'api/termos') return this.termos(req, c, loja, ip);
     if (rota === 'api/equipe') {
       if (c.papel !== 'dono') return J({ erro: 'só o dono' }, 403);
       if (req.method === 'POST') {
@@ -381,6 +383,17 @@ export class Loja extends DurableObject {
   }
   tiraSessao(id) { this.sql.exec('DELETE FROM sessao WHERE id=?', id); this.sql.exec('DELETE FROM aviso WHERE sid=?', id); }
   async novaSessao(nome, papel) { const t = sorteia(32), id = sorteia(6), h = await resumo(t); this.sql.exec('INSERT INTO sessao(h,id,nome,papel,em,visto) VALUES(?,?,?,?,?,?)', h, id, nome, papel, Date.now(), Date.now()); return t; }
+  // aceite dos termos da HR Smart: grava uma vez por versão e não há rota que mude ou apague. Quem aceita é o dono, entrando com o Gmail dele: nem a HR Smart, nem a equipe
+  async termos(req, c, loja, ip) {
+    if (c.papel !== 'dono') return J({ erro: 'só o dono' }, 403);
+    const k = 'termos:' + TERMOS, a = this.meta(k), email = this.meta('emailDono'), treino = !!(MARCAS[loja] && MARCAS[loja].treino), nomeS = (this.sql.exec('SELECT nome FROM sessao WHERE id=?', c.sid).toArray()[0] || {}).nome;
+    const motivo = treino ? 'Esta é a loja de treino: aqui não se aceita nada.' : !email ? 'Falta ligar o Gmail do dono.' : nomeS !== 'Dono' ? 'Quem aceita é o dono, no aparelho em que ele entrou com o Gmail dele.' : '';
+    const diz = x => J({ versao: TERMOS, aceite: x ? { nome: x.nome, email: x.email, em: x.em } : null, pode: !x && !motivo, ...(x ? {} : { motivo }) });
+    if (req.method !== 'POST' || a) return diz(a); if (motivo) return J({ erro: motivo }, 403);
+    if (this.segura('t' + c.sid, 10, 6e5)) return J({ erro: 'Aguarde um pouco' }, 429);
+    const d = await corpo(req, 1e3), nome = String(d.nome || '').replace(/\s+/g, ' ').trim(); if (d.versao !== TERMOS) return J({ erro: 'Os termos mudaram. Feche e abra de novo.' }, 409); if (nome.length > 80 || !/^\p{L}[\p{L}'.-]*( \p{L}[\p{L}'.-]*)+$/u.test(nome)) return J({ erro: 'Escreva o nome e o sobrenome.' }, 400);
+    return diz(this.meta(k) || this.meta(k, { nome, email, em: Date.now(), versao: TERMOS, sid: c.sid }));
+  }
   cheia() { return this.sql.exec('SELECT COUNT(*) n FROM sessao').one().n >= 60; }
   telaDono(u, loja) {
     const M = MARCAS[loja];
