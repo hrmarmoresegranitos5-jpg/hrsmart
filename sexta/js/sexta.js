@@ -14,13 +14,13 @@ import { criarSigilo, AVISO_SIGILO } from './sigilo.js?v=1';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=5';
 import { criarOuvido, certeza } from './ouvido.js?v=4';
-import { andamento } from './andamento.js?v=1';
+import { andamento } from './andamento.js?v=2';
 import { obras } from './obra.js?v=7';
 import { cara } from './cara.js?v=2';
 import { proposta } from './proposta.js?v=1';
 import { melhorias } from './melhorias.js?v=1';
 import { videos } from './videos.js?v=1';
-import { visitas } from './visita.js?v=5';
+import { visitas } from './visita.js?v=6';
 import { trechosDoManual, ASSUNTOS } from './manual.js?v=1';
 
 const nucleo = criarNucleo();
@@ -42,13 +42,17 @@ const DEMO = () => DB.modo === 'demo';
 const APRESENTA = /[?&]demo\b/.test(location.search) && ls.get('hr_apresenta') === '1';
 const NO_PAINEL = /[?&]painel\b/.test(location.search) && parent !== window;
 const aoPainel = d => { if (NO_PAINEL) parent.postMessage({ sexta: d }, location.origin); };
-if (NO_PAINEL) { document.documentElement.classList.add('no-painel'); addEventListener('keydown', e => { if (e.key === 'Escape') aoPainel({ fechar: 1 }); }); }
+if (NO_PAINEL) { document.documentElement.classList.add('no-painel'); aoPainel({ barra: 1 }); addEventListener('keydown', e => { if (e.key === 'Escape') aoPainel({ fechar: 1 }); }); }
 const TELAS = [['inicio', 'o painel', /painel|inicio/], ['cobrancas', 'as cobranças', /cobranca|mensalidade/], ['clientes', 'os clientes', /clientes?\b/], ['vendas', 'as vendas', /vend(as|er)|prospec/], ['conversas', 'as conversas', /conversa/], ['cerebro', 'o cérebro', /cerebro/], ['apps', 'os aplicativos', /^(os |meus )?(apps|aplicativos)/]];
 const sem = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const mesLongo = m => { const [y, mm] = String(m).split('-').map(Number); return `${MES_LONGO[mm - 1]} de ${y}`; };
 const largo = () => innerWidth >= 900;
 
 const I = {
+  cerebro: '<svg viewBox="0 0 24 24"><path d="M12 4.500l1.900 5.100 5.100 1.900-5.100 1.900L12 18.500l-1.900-5.100L5 11.500l5.100-1.900zM18.500 16.500v4M16.500 18.500h4"/></svg>',
+  trava: '<svg viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="9.500" rx="2.500"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500M12 14v2.500"/></svg>',
+  pcel: '<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/></svg>',
+  lista: '<svg viewBox="0 0 24 24"><path d="M4 7l1.500 1.500L8 6M4 16l1.500 1.500L8 15M12 7.500h8M12 16.500h8"/></svg>',
   sexta: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2"/></svg>',
   resumo: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   hora: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
@@ -743,7 +747,7 @@ function tratarFala(t) {
 function bip() { try { navigator.vibrate?.(35); } catch { } }
 
 // ======================================================= TELA
-const ESTADOS = { dorme: () => TOQUE() ? !quer ? 'Não estou ouvindo' : ocupado ? 'Microfone ocupado. Já tento de novo' : S.semOuvido ? 'O ouvido não baixou. Toque no microfone e fale' : !ouv.pronto ? 'Preparando o ouvido…' : quer && ouv.ligado && !ouv.rodando ? 'Toque na tela uma vez para eu ouvir' : quer && ouv.pronto ? 'Diga “Sexta-feira” ou toque e fale' : 'Toque no microfone e fale' : quer ? (NATIVO ? 'Diga “Sexta-feira”, até com a tela apagada' : 'Diga “Sexta-feira”') : 'Toque no microfone pra eu ouvir', ouve: () => TOQUE() ? 'Pode falar. Toque na esfera para terminar' : 'Pode falar…', pensa: () => 'Pensando…', fala: () => 'Falando…' };
+const ESTADOS = { dorme: () => TOQUE() ? !quer ? 'Não estou ouvindo' : ocupado ? 'Microfone ocupado. Já tento de novo' : S.semOuvido ? 'O ouvido não baixou. Toque no microfone e fale' : !ouv.pronto ? 'Preparando o ouvido…' : quer && ouv.ligado && !ouv.rodando ? 'Toque na tela uma vez para eu ouvir' : quer && ouv.pronto ? 'Diga “Sexta-feira”' : 'Toque no microfone e fale' : quer ? (NATIVO ? 'Diga “Sexta-feira”, até com a tela apagada' : 'Diga “Sexta-feira”') : 'Toque no microfone pra eu ouvir', ouve: () => TOQUE() ? 'Pode falar. Toque na esfera para terminar' : 'Pode falar…', pensa: () => 'Pensando…', fala: () => 'Falando…' };
 function estado(e) {
   S.estado = e; nucleo.estado(e, quer); aoPainel({ estado: e, ligada: quer }); const o = $('#orb'); if (!o) return;
   o.className = 'orb ' + e + (quer ? ' on' : ''); const l = $('#orbTx'); if (l) { l.textContent = ESTADOS[e](); $('#orbIc').innerHTML = quer || e !== 'dorme' ? I.mic : I.micOff; const b = $('#ligaNome'); if (b) b.hidden = !(TOQUE() && !quer && e === 'dorme'); const c = $('#testaNome'); if (c) c.hidden = !(TOQUE() && quer && ouv.pronto && e === 'dorme' && !ls.get(K.limiar)); }
@@ -757,19 +761,21 @@ function addMsg(m) {
 }
 const bolha = m => `<div class="msg ${m.quem}${m.conf ? ' cx' : ''}">${m.quem === 'sx' ? '<i class="mini-orb"></i>' : ''}<div class="b">${m.html}</div></div>`;
 function cartaoDevendo(l) {
-  addMsg({ quem: 'sx', html: `<div class="lista">${l.slice(0, 8).map(x => `<div class="li"><div><b>${esc(x.cli.empresa)}</b><small class="${x.d < 0 ? 'neg' : 'mut'}">${esc(situacao(x.d))}</small></div><span class="val">${brl(x.v)}</span>${x.cli.whatsapp ? `<button class="btn sm wa" data-act="cobrarJa" data-id="${x.c.id}">${I.wa}Cobrar</button>` : ''}</div>`).join('')}</div>` });
+  addMsg({ quem: 'sx', html: `<div class="lista dv">${l.slice(0, 8).map(x => `<div class="li"><div><b>${esc(x.cli.empresa)}</b><small class="${x.d < 0 ? 'neg' : 'mut'}">${esc(situacao(x.d))}</small></div><span class="val">${brl(x.v)}</span>${x.cli.whatsapp ? `<button class="btn sm wa" data-act="cobrarJa" data-id="${x.c.id}">${I.wa}Cobrar</button>` : ''}</div>`).join('')}</div>` });
 }
 function cartaoPost(p) {
   addMsg({ quem: 'sx', html: `<div class="post"><b>📸 Post · ${esc(p.tema)}</b><pre>${esc(p.legenda)}\n\n${esc(p.hashtags || '')}</pre>${p.roteiro ? `<details><summary>Roteiro do Reels</summary><pre>${esc(p.roteiro)}</pre></details>` : ''}<div class="conf-b"><button class="btn" data-act="copiarPost" data-id="${p.id}">${I.copy}Copiar legenda</button><button class="btn pri" data-act="abrirIG">${I.ext}Abrir Instagram</button></div></div>` });
 }
-const SUG = ['Coloca um botão de entrega no sistema da padaria', 'O que eu tenho pra hoje?', 'Cobra todo mundo que está devendo', 'Quem está devendo?', 'Quanto entrou este mês?', 'Me dá um resumo', 'Me lembra amanhã às 9 de ligar para o Paulo', 'Apresenta o sistema da barbearia'];
+// atalhos da primeira tela: ícone, nome, o que faz, a frase e, no fim, 1 quando ele ainda completa a frase
+const ATAL = [['hora', 'Meu dia', 'Para hoje', 'O que eu tenho pra hoje?'], ['carteira', 'Cobrar', 'Quem deve', 'Cobra todo mundo que está devendo'], ['lista', 'O que falta', 'Por sistema', 'O que falta nos sistemas?'], ['pincel', 'Mudança', 'Num sistema', 'No sistema da ', 1], ['resumo', 'Este mês', 'Quanto entrou', 'Quanto entrou este mês?'], ['sexta', 'Apresentar', 'Ao cliente', 'Apresenta o sistema da ', 1]];
 const NAV = [['sexta', 'Sexta-feira', I.sexta], ['visita', 'Visita', I.visita], ['cara', 'Demonstração', I.pincel], ['proposta', 'Proposta', I.papel], ['melhorias', 'Melhorias', I.sobe], ['videos', 'Vídeos', I.filme], ['resumo', 'Resumo', I.resumo], ['ajustes', 'Ajustes', I.gear]];
 
 function render() {
-  const v = $('#view'); if (!v) return; v.dataset.tela = S.view;
+  const v = $('#view'); if (!v) return; const mesma = v.dataset.tela === S.view && S.view === 'sexta' && $('#txt'), escrito = mesma ? mesma.value : '', noCampo = mesma && document.activeElement === mesma; v.dataset.tela = S.view;
   $('#lado').innerHTML = `<div class="lado-top"><i class="orb-logo"></i><div><b>Sexta-feira</b><small>HR Smart</small></div></div>${NAV.map(([k, t, ic]) => `<button class="${S.view === k ? 'sel' : ''}" data-act="ir" data-v="${k}">${ic}<span>${t}</span></button>`).join('')}<div class="lado-pe">${chips()}</div>`;
-  $('#nav').className = 'nv-' + S.view; $('#nav').innerHTML = `${S.view === 'sexta' ? '' : `<button class="nv-v" data-act="ir" data-v="sexta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Conversa</button>`}<button class="nv-m" data-act="menu" aria-label="Menu" aria-expanded="${!!S.menu}" aria-controls="nvL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 8h14M9 16h10"/></svg></button><div class="nv-l" id="nvL"${S.menu ? '' : ' hidden'}>${NAV.map(([k, t, ic]) => `<button class="${S.view === k ? 'sel' : ''}" data-act="ir" data-v="${k}"${S.view === k ? ' aria-current="page"' : ''}>${ic}<span>${k === 'sexta' ? 'Conversa' : t}</span></button>`).join('')}</div>`;
+  $('#nav').className = 'nv-' + S.view; $('#nav').innerHTML = `${S.view === 'sexta' ? '' : `<button class="nv-v" data-act="ir" data-v="sexta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Conversa</button>`}<button class="nv-m" data-act="menu" aria-label="Menu" aria-expanded="${!!S.menu}" aria-controls="nvL"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 8h14M9 16h10"/></svg></button>${NO_PAINEL ? `<button class="nv-x" data-act="fechaPainel" aria-label="Fechar o Sexta-feira">${I.x}</button>` : ''}<div class="nv-l" id="nvL"${S.menu ? '' : ' hidden'}>${NAV.map(([k, t, ic]) => `<button class="${S.view === k ? 'sel' : ''}" data-act="ir" data-v="${k}"${S.view === k ? ' aria-current="page"' : ''}>${ic}<span>${k === 'sexta' ? 'Conversa' : t}</span></button>`).join('')}</div>`;
   v.innerHTML = S.view === 'resumo' ? telaResumo() : S.view === 'ajustes' ? telaAjustes() : S.view === 'visita' ? VIS.tela() : S.view === 'cara' ? CARA.tela() : S.view === 'proposta' ? PROP.tela() : S.view === 'melhorias' ? MEL.tela() : S.view === 'videos' ? VID.tela() : telaSexta();
+  if (escrito || noCampo) { const c = $('#txt'); if (c) { c.value = escrito; if (noCampo) c.focus({ preventScroll: true }); } }   // a tela se refez enquanto ele escrevia: o texto fica
   if (S.view === 'sexta') { if (!SERVICO) nucleo.montar($('#orb'), $('#onda')); estado(S.estado); const b = $('#log'); if (b) b.scrollTop = b.scrollHeight; }
   v.classList.toggle('papo', S.view === 'sexta' && !!S.msgs.length); if (S.view === 'ajustes') listarVozes(); OB.pinta();
 }
@@ -803,7 +809,7 @@ function telaSexta() {
     <div class="centro"><button class="orb ${S.estado}${quer ? ' on' : ''}" id="orb" data-act="mic" aria-label="${quer ? 'Desligar microfone' : 'Ligar microfone'}"></button>
     <div class="onda" id="onda"></div><p class="orb-tx"><i id="orbIc"></i><span id="orbTx">${ESTADOS[S.estado]()}</span><button class="btn lig-n" id="ligaNome" data-act="ligaNome" hidden><span class="lg">Atender pelo nome</span><span class="ct">Ligar</span></button></p><p class="parcial" id="parcial"></p><button class="btn testa-n" id="testaNome" data-act="testaNome" hidden>Ajustar à minha voz</button></div></section>
   ${DEMO() ? `<div class="sug prova"><span class="mut">Ver a esfera:</span>${[['desligado', 'Desligada'], ['dorme', 'Esperando'], ['ouve', 'Ouvindo'], ['pensa', 'Pensando'], ['fala', 'Falando'], ['ok', 'Deu certo'], ['erro', 'Erro']].map(([k, n]) => `<button class="chip-s" data-act="prova" data-v="${k}">${n}</button>`).join('')}</div>` : ''}
-  <section class="log" id="log">${S.msgs.length ? S.msgs.map(bolha).join('') : `<div class="vazio" id="vazio"><p class="mut">Experimente:</p><div class="sug">${SUG.map(s => `<button class="chip-s" data-act="sug">${esc(s)}</button>`).join('')}</div></div>`}</section>
+  <section class="log" id="log">${S.msgs.length ? S.msgs.map(bolha).join('') : `<div class="vazio" id="vazio"><div class="atal">${ATAL.map(([ic, t, s, f, c]) => `<button data-act="${c ? 'comeca' : 'sug'}" data-t="${esc(f)}"><i>${I[ic]}</i><span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div></div>`}</section>
   <form class="barra" data-act="enviar"><input id="txt" autocomplete="off" placeholder="Ou escreva aqui…" enterkeyhint="send">${NATIVO ? '' : `<label class="ib vis-ar" title="Pôr foto ou print na visita">${I.foto}<input type="file" accept="image/*" multiple data-vis-f aria-label="Pôr foto ou print na visita"></label>`}<button type="button" class="ib ${quer ? 'on' : ''}" data-act="falarJa" aria-label="Falar agora">${I.mic}</button><button class="ib pri" aria-label="Enviar">${I.send}</button></form>`;
 }
 const saudacao = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
@@ -822,12 +828,12 @@ function telaResumo() {
 function telaAjustes() {
   const tem = !!ls.get(K.chave), tok = ls.get(K.ajTok);
   return `<header class="topo"><div><h1>Ajustes</h1><p class="mut">Ficam salvos só neste aparelho</p></div></header>
-  ${APRESENTA ? '' : `<section class="card"><h2>✦ Inteligência (IA grátis do Google)</h2><p class="mut">Com a IA ele entende qualquer pedido. Sem a IA, só os principais.</p>
+  ${APRESENTA ? '' : `<section class="card"><h2>${I.cerebro}Inteligência (IA grátis do Google)</h2><p class="mut">Com a IA ele entende qualquer pedido. Sem a IA, só os principais.</p>
     <ol class="passos"><li>Abra <b>aistudio.google.com/apikey</b> com qualquer Gmail</li><li>Toque em <b>Criar chave de API</b> e copie</li><li>Cole aqui e toque em <b>Salvar</b></li></ol>
     <div class="linha"><input id="chave" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" placeholder="${tem ? 'Já tem uma salva (cole outra pra trocar)' : 'Cole a chave aqui'}"><button class="btn" data-act="colarChave">Colar</button></div>
     <div class="linha fim">${tem ? '<button class="btn ghost" data-act="tirarChave">Tirar a chave</button>' : '<a class="btn ghost" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Abrir a página da chave</a>'}<button class="btn pri" data-act="salvarChave">Salvar</button></div>
     ${S.iaErro ? `<p class="erro-n">⚠ Último erro da IA: ${esc(S.iaErro)}</p>` : ''}<small class="mut">No plano grátis o Google pode usar o que você fala pra melhorar a IA. Não dite CPF, senha ou dados de cartão.</small></section>`}
-  ${NATIVO ? cardCelular() : `<section class="card"><h2>🎙️ Voz</h2>
+  ${NATIVO ? cardCelular() : `<section class="card"><h2>${I.mic}Voz</h2>
     <label class="sw"><input type="checkbox" data-in="ouvir" ${TOQUE() ? peloNome() ? 'checked' : '' : quer ? 'checked' : ''}><i></i><span><b>Ficar ouvindo “Sexta-feira”</b><small class="mut">${TOQUE() ? 'Com esta tela aberta. Com a tela apagada, use o app do Sexta-feira' : 'Deixe a janela aberta (pode minimizar o resto)'}</small></span></label>${TOQUE() ? '<button class="btn full" data-act="testaNome">Ajustar à minha voz</button>' : ''}
     ${escolheVoz()}
     <label class="fld"><span>Voz do aparelho</span><select id="voz" data-in="voz"><option>Carregando vozes…</option></select></label>
@@ -837,7 +843,7 @@ function telaAjustes() {
     <ol class="passos"><li>Baixe os dois arquivos aqui embaixo, na mesma pasta</li><li>Clique com o botão direito no <b>instalar-ajudante</b> › <b>Propriedades</b> › marque <b>Desbloquear</b> › <b>OK</b>. O Windows trava todo arquivo desse tipo que vem da internet</li><li>Abra o <b>instalar-ajudante</b></li><li>Ele mostra um <b>código</b>. Cole aqui</li></ol>
     <div class="linha"><input id="ajTok" autocomplete="off" placeholder="${tok ? 'Código salvo (cole outro pra trocar)' : 'Código do Ajudante'}"><button class="btn pri" data-act="salvarAj">Ligar</button></div>
     <div class="linha fim"><a class="btn ghost" href="ajudante/instalar-ajudante.bat" download>Baixar instalador</a><a class="btn ghost" href="ajudante/sexta-ajudante.py" download>Baixar o Ajudante</a></div></section>`}
-  <section class="card"><h2>🔒 Segurança</h2><ul class="seg"><li>Cobranças e mensagens só abrem depois do seu <b>sim</b>, e você ainda aperta enviar no WhatsApp.</li><li>Ele dá baixa em pagamento, cadastra e muda cobrança, sempre depois do seu <b>sim</b>. Errou? Diga <b>“desfaz”</b>.</li><li>Nome, telefone e e-mail de cliente cadastrado vão para a IA trocados por código. A sua voz e a frase falada na voz natural ainda vão com o nome.</li>${NATIVO ? '<li>A palavra “Sexta-feira” é reconhecida dentro do celular: nada sai dele até você chamar.</li>' : '<li>O Ajudante só aceita pedidos deste site com o código, e só deste computador.</li>'}<li>Entrou com: <b>${esc(DB.user?.email || '—')}</b> ${DEMO() ? '' : '<button class="btn sm ghost" data-act="sair">Sair</button>'}</li></ul><small class="mut">Sexta-feira ${VERSAO}</small></section>`;
+  <section class="card"><h2>${I.trava}Segurança</h2><ul class="seg"><li>Cobranças e mensagens só abrem depois do seu <b>sim</b>, e você ainda aperta enviar no WhatsApp.</li><li>Ele dá baixa em pagamento, cadastra e muda cobrança, sempre depois do seu <b>sim</b>. Errou? Diga <b>“desfaz”</b>.</li><li>Nome, telefone e e-mail de cliente cadastrado vão para a IA trocados por código. A sua voz e a frase falada na voz natural ainda vão com o nome.</li>${NATIVO ? '<li>A palavra “Sexta-feira” é reconhecida dentro do celular: nada sai dele até você chamar.</li>' : '<li>O Ajudante só aceita pedidos deste site com o código, e só deste computador.</li>'}<li>Entrou com: <b>${esc(DB.user?.email || '—')}</b> ${DEMO() ? '' : '<button class="btn sm ghost" data-act="sair">Sair</button>'}</li></ul><small class="mut">Sexta-feira ${VERSAO}</small></section>`;
 }
 const escolheVoz = () => `<label class="fld"><span>Voz do Sexta-feira</span><select data-in="vozIA">${VOZES.filter(([v]) => v === 'propria' || ls.get(K.chave)).map(([v, n]) => `<option value="${v}" ${vozIA() === v ? 'selected' : ''}>${n}</option>`).join('')}<option value="aparelho" ${vozIA() === 'aparelho' ? 'selected' : ''}>A do aparelho (Google ou Windows)</option></select></label><small class="mut" id="vozTx">As naturais usam o limite grátis do Google. Quando ele acaba, entra a do aparelho dele, que fala até sem internet (baixa uma vez, cerca de 25 MB).${S.vozPct != null && S.vozPct < 100 ? ` Baixando: ${S.vozPct}%` : ''}</small><label class="sw"><input type="checkbox" data-in="central" ${ls.get(K.central, '1') === '1' ? 'checked' : ''} ${ls.get(K.chave) ? '' : 'disabled'}><i></i><span><b>Som de central</b><small class="mut">Deixa a voz com clima de filme</small></span></label>`;
 function listarVozes() {
@@ -871,7 +877,7 @@ const ACT = {
   apDeNovo: () => S.ultAp && comecarApresentacao(S.ultAp),
   apCopiar: async () => { try { await navigator.clipboard.writeText(linkApresentacao(S.ultAp)); toast('Link copiado', 'ok'); } catch { toast('Não deu pra copiar', 'erro'); } },
   abrirArq: async el => { const r = await aj('abrir_arquivo', { id: el.dataset.id }); toast(r?.ok ? 'Abrindo no notebook' : faltaAjudante(r), r?.ok ? 'ok' : 'erro'); },
-  sug: el => comando(el.textContent),
+  sug: el => comando(el.dataset.t || el.textContent), comeca: el => { const c = $('#txt'); if (!c) return; c.value = el.dataset.t; c.focus(); c.setSelectionRange(c.value.length, c.value.length); }, fechaPainel: () => aoPainel({ fechar: 1 }),
   sim: () => confirmar(true), nao: () => confirmar(false), escolha: el => escolha(+el.dataset.i), zapP: el => { const w = window.open(waLink(el.dataset.tel, ''), '_blank'); if (w) try { w.opener = null; } catch { } }, lembFeito: async el => { el.disabled = true; await AC.lembFeito(el.dataset.id); el.innerHTML = `${I.check}Feito`; }, opcao: el => { if (S.pend) { S.pend.op = el.dataset.k; marcaForma(); } },
   desfazer: async () => { const r = await rodar('desfazer_ultimo'); responder(r.fala); }, recibo: () => responder(AC.reciboDe(S.cobs.find(c => c.id === S.recibo)).fala),
   cobrarJa: async el => {
@@ -928,7 +934,7 @@ setInterval(() => { if (ls.get(K.ajTok)) verAjudante().then(() => { const l = $(
 function cardCelular() {
   const n = nst(), cad = S.cad != null;
   const passo = (ok, t) => `<li class="${ok ? 'feito' : ''}">${ok ? '✓' : '○'} ${t}</li>`;
-  return `<section class="card"><h2>📱 Ouvir com a tela apagada</h2><p class="mut">Como o OK Google: diga “Sexta-feira” com o celular bloqueado. Só obedece à sua voz.</p>
+  return `<section class="card"><h2>${I.pcel}Ouvir com a tela apagada</h2><p class="mut">Como o OK Google: diga “Sexta-feira” com o celular bloqueado. Só obedece à sua voz.</p>
     <ul class="checklist">${n.gratis ? '' : passo(n.chave, 'Chave da Picovoice') + passo(n.palavra, 'Palavra “Sexta-feira” (.ppn)')}${passo(n.voz, 'Sua voz cadastrada')}${passo(n.ouvindo && !n.erro, 'Ouvindo')}</ul>
     ${n.erro ? `<p class="erro-n">⚠ ${esc(n.erro)}</p>` : ''}
     <label class="sw"><input type="checkbox" data-in="ouvir" ${n.ouvindo || n.querOuvir ? 'checked' : ''}><i></i><span><b>Ficar ouvindo “Sexta-feira”</b><small class="mut">Aparece um aviso fixo enquanto ele ouve (regra do Android)</small></span></label>

@@ -1,7 +1,7 @@
 /* Apresentação narrada (js/apresenta.js): sempre escura, como um palco */
 @font-face { font-family: Archivo; src: url(../../kit/fontes/archivo.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 .ap-on { overflow: hidden; }
-.ap { position: fixed; inset: 0; z-index: 90; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); background: radial-gradient(90% 70% at 78% 40%, color-mix(in srgb, var(--sis) 34%, transparent), transparent 70%), #07090e; color: #f3f6fb; font-family: Archivo, Manrope, system-ui, sans-serif; color-scheme: dark; animation: apEntra .4s ease-out; }
+.ap { position: fixed; inset: 0; z-index: 90; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); background: radial-gradient(90% 70% at 78% 40%, color-mix(in srgb, var(--sis) 34%, transparent), transparent 70%), #07090e; color: #f3f6fb; font-family: Archivo, Archivo, system-ui, sans-serif; color-scheme: dark; animation: apEntra .4s ease-out; }
 .ap button { color: inherit; } .ap header { display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px 20px; }
 .ap-marca { font-size: 17px; white-space: nowrap; flex: none; } .ap-bar { flex: 1; min-width: 0; display: flex; gap: 4px; } .ap-bar i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .22); overflow: hidden; } .ap-bar u { display: block; height: 100%; width: 0; background: #fff; border-radius: 4px; }
 .ap-bar .foi u { width: 100%; } .ap-bar .agora u { animation: apEnche var(--dur, 6s) linear both; } .ap.parada .ap-bar u { animation-play-state: paused; }

@@ -1,0 +1,54 @@
+/* Aparência do Sexta-feira no vidro jateado (Padrão HR 59): cartão a 50%, grão fino, aro de luz e luz parada no fundo. Entra por último e só cuida de aparência. */
+@font-face { font-family: Archivo; src: url(../../kit/fontes/archivo.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+:root { --vd-grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='.075'/%3E%3C/svg%3E");
+  --bg: #06080f; --tx2: #b3bccd; --tx3: #98a3b8; --vd: linear-gradient(rgba(255, 255, 255, .05), rgba(255, 255, 255, .05)), rgba(20, 25, 38, .5); --vd-l: rgba(190, 215, 255, .14); --vd-aro: rgba(225, 240, 255, .2); --vd-s: 0 10px 30px rgba(0, 0, 0, .26); --vd-f: linear-gradient(#111624, #111624); --vd-c: rgba(255, 255, 255, .065);
+  --luz: radial-gradient(70vmax 44vmax at -6% -4%, rgba(92, 66, 226, .3), transparent 70%), radial-gradient(60vmax 50vmax at 108% 34%, rgba(18, 150, 190, .22), transparent 70%), radial-gradient(64vmax 42vmax at 10% 108%, rgba(20, 150, 130, .18), transparent 70%); }
+@media (prefers-color-scheme: light) { :root { --bg: #eef1f8; --tx2: #465066; --tx3: #566079; --vd: rgba(255, 255, 255, .56); --vd-l: rgba(44, 58, 96, .15); --vd-aro: rgba(255, 255, 255, .95); --vd-s: 0 8px 24px rgba(36, 48, 84, .09); --vd-f: linear-gradient(#fafbfe, #fafbfe); --vd-c: rgba(255, 255, 255, .7);
+  --luz: radial-gradient(70vmax 44vmax at -6% -4%, rgba(128, 108, 255, .26), transparent 70%), radial-gradient(60vmax 50vmax at 108% 34%, rgba(64, 190, 226, .26), transparent 70%), radial-gradient(64vmax 42vmax at 10% 108%, rgba(64, 200, 176, .2), transparent 70%); } }
+html, body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-serif; } body { background: none; } html { background: var(--bg); }
+body::before { content: ''; position: fixed; inset: 0; z-index: -2; background: var(--luz), var(--bg); pointer-events: none; }
+h1 { font-weight: 750; letter-spacing: -.02em; } h2 { font-weight: 700; } h2 svg { color: var(--ciano); }
+.card, .tile, .placa, .dica, .msg.sx .b:has(*), .atal button, .ob-c { background: var(--vd-grao), var(--vd); border: 1px solid var(--vd-l); box-shadow: inset 0 1px 0 var(--vd-aro), var(--vd-s); }
+.placa { box-shadow: inset 0 1px 0 var(--vd-aro), inset 0 -22px 34px -26px var(--pc), var(--vd-s); } .li, .lr, .anda li { border-color: var(--vd-l); }
+.btn:not(.pri):not(.wa), .ib:not(.pri), .chip-s, .linha input, .fld select, .status-aj { background: var(--vd-c); border-color: var(--vd-l); } .btn { border-radius: 14px; } .fld select option { background: var(--card); }
+.chip { background: var(--vd-c); border-color: var(--vd-l); color: var(--tx2); } .palco::before { opacity: .55; }
+/* cobrar em lista: verde calmo, para o valor ser o que chama a atenção */
+.li .btn.wa { background: color-mix(in srgb, var(--green) 15%, transparent); border-color: color-mix(in srgb, var(--green) 38%, transparent); color: var(--green); }
+
+/* conversa: resposta curta é texto solto, cartão é vidro, e a esfera aparece uma vez só por resposta */
+.msg { align-items: flex-start; } .msg .b { border-radius: 20px; font-size: 15.5px; line-height: 1.45; } .msg.eu .b { border-bottom-right-radius: 7px; padding: 11px 16px; }
+.msg.sx .b:not(:has(*)) { background: none; border: 0; padding: 1px 4px; max-width: min(620px, 100%); } .msg.sx .mini-orb { margin: 1px 2px 0 0; }
+.msg.sx .b:has(*) { border-bottom-left-radius: 20px; padding: 14px 16px; } .msg.sx:has(.b > *) .mini-orb, .msg.sx + .msg.sx .mini-orb { display: none; }
+.msg.sx .b:has(.lista, .conf, .post, .feito) { width: 100%; max-width: 620px; } .msg.sx:has(.lista, .feito:not(:has(button))) + .msg.sx .b:not(:has(*)) { color: var(--tx2); font-size: 14.5px; } .msg.eu:not(:first-child) { margin-top: 10px; }
+.f-t { font-size: 17px; font-weight: 700; letter-spacing: -.01em; } .anda li { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; } .anda li:not(:has(small)) { grid-template-columns: 1fr; } .anda li small { min-width: 40px; margin: 0; line-height: 21px; }
+
+/* começo da conversa: o que ele mais usa, a um toque */
+.atal { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 720px; margin: 4px auto 0; } .atal button { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: center; min-height: 72px; padding: 12px 14px; border-radius: 20px; text-align: left; transition: transform .14s, border-color .14s; } .atal button:active { transform: scale(.97); } .atal button:hover { border-color: color-mix(in srgb, var(--ciano) 45%, transparent); }
+.atal i { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; background: color-mix(in srgb, var(--ciano) 14%, transparent); color: var(--ciano); } .atal svg { width: 21px; height: 21px; } .atal b { font-size: 15.5px; font-weight: 700; line-height: 1.2; } .atal small { font-size: 13px; color: var(--tx2); line-height: 1.3; margin-top: 2px; }
+@media (max-width: 389px) { .atal button { gap: 0 10px; padding: 10px; } .atal i { width: 34px; height: 34px; border-radius: 11px; } .atal b { font-size: 14.5px; } } @media (min-width: 700px) { .atal { grid-template-columns: repeat(3, 1fr); } }
+
+/* escrever: sem texto, o botão principal é o microfone; com texto, vira enviar */
+.barra { background: var(--vd-grao), var(--vd-f); border-color: var(--vd-l); box-shadow: inset 0 1px 0 var(--vd-aro), 0 12px 34px rgba(0, 0, 0, .22); backdrop-filter: none; -webkit-backdrop-filter: none; } .barra .ib { width: 48px; height: 48px; border-radius: 16px; }
+.barra input:placeholder-shown ~ .ib.pri { display: none; } .barra input:placeholder-shown ~ .ib[data-act=falarJa] { background: var(--acc); border-color: var(--acc); color: #fff; } .barra input:not(:placeholder-shown) ~ .ib[data-act=falarJa] { display: none; } .barra input::placeholder { color: var(--tx2); opacity: 1; }
+
+/* menu do celular: folha de vidro com tudo à vista */
+.nv-l { width: min(360px, calc(100vw - 24px)); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; border-radius: 24px; background: var(--vd-grao), var(--vd-f); border-color: var(--vd-l); box-shadow: inset 0 1px 0 var(--vd-aro), 0 22px 60px rgba(0, 0, 0, .45); } .nv-l[hidden] { display: none; }
+#nav .nv-l button { min-height: 56px; border-radius: 16px; background: var(--vd-c); font-size: 15px; } #nav .nv-l button.sel { background: color-mix(in srgb, var(--ciano) 15%, transparent); } #nav:not(.nv-sexta) { background: var(--bg); border-color: var(--vd-l); } #nav .nv-x { width: 48px; justify-content: center; border-radius: 14px; color: var(--tx2); }
+
+/* notebook */
+@media (min-width: 900px) { #lado { background: var(--vd-grao), var(--vd); border-color: var(--vd-l); } #lado > button { border-radius: 14px; min-height: 46px; } #lado > button:hover { background: var(--vd-c); } #lado > button.sel { background: color-mix(in srgb, var(--ciano) 13%, transparent); } #lado > button.sel svg { color: var(--ciano); } .orb-logo { box-shadow: none; } }
+@media (min-width: 1100px) { /* conversando: a esfera e os números ficam de um lado, a conversa do outro */
+  #view.papo[data-tela=sexta] { display: grid; grid-template-columns: 264px minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 36px; min-height: 100vh; padding-bottom: 18px; align-content: start; } #view.papo > * { grid-column: 2; } #view.papo > .dica, #view.papo > .prova { display: none; }
+  #view.papo > .topo { grid-column: 1; grid-row: 1; } #view.papo > .palco { grid-column: 1; grid-row: 2 / 4; align-self: start; position: sticky; top: 24px; display: grid; grid-template-columns: 1fr; grid-template-rows: none; gap: 10px; } #view.papo .centro { grid-column: 1; grid-row: 1; } #view.papo .orb { width: 210px; } #view.papo .onda { height: 30px; } #view.papo .orb-tx { font-size: 14px; }
+  #view.papo .placa { grid-column: 1; grid-row: auto; padding: 11px 16px; border-radius: 18px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; } #view.papo .placa b { font-size: 19px; margin: 0; } #view.papo .placa small { font-size: 14px; } #view.papo .placa > span { grid-column: 1 / -1; font-size: 13px; }
+  #view.papo > .log { grid-row: 1 / 3; padding-top: 4px; } #view.papo > .barra { grid-row: 3; align-self: end; } }
+
+/* celular */
+@media (max-width: 899px) { .papo .palco, .papo .barra { background: var(--bg); box-shadow: none; } .papo .palco { border-color: var(--vd-l); } .papo .barra { border-color: var(--vd-l); } .papo .barra input { background: var(--vd-c); border-color: var(--vd-l); border-radius: 16px; min-height: 48px; font-size: 16px; } .li b { white-space: normal; } .no-painel #view[data-tela=sexta] .topo, .no-painel .papo .centro { padding-right: 104px; } }
+.no-painel #view:not(.papo) .palco { padding-top: 4px; }
+/* o cartão já mostra tudo o que ele fala: a frase fica só para o leitor de tela */
+.msg.sx:has(.anda:not(.geral), .dv) + .msg.sx > .b:not(:has(*)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .log { position: relative; }
+@media (max-width: 899px) { #view[data-tela=sexta]:not(.papo) .orb { width: min(54vw, 210px); } #view[data-tela=sexta]:not(.papo) .onda { height: 26px; } .testa-n { margin-top: 8px; } #view[data-tela=sexta]:not(.papo) .barra { margin-top: 10px; } }
+@media (min-width: 1100px) and (max-height: 860px) { #view[data-tela=sexta]:not(.papo) .palco { grid-template-columns: minmax(0, 1fr) minmax(0, 320px) minmax(0, 1fr); } #view[data-tela=sexta]:not(.papo) .topo { margin-bottom: 0; } #view[data-tela=sexta]:not(.papo) { padding-top: 22px; } }
+.sw { margin-top: 8px; } .sw + .btn { margin-top: 10px; } .fld small, .fld + small { margin-top: 4px; line-height: 1.4; }
+@media (max-width: 899px) { #view.papo[data-tela=sexta] { padding-top: 0; } .papo .palco { padding-top: calc(8px + env(safe-area-inset-top)); } .no-painel #view.papo[data-tela=sexta] { padding-top: 0; } .no-painel .papo .palco { padding-top: 8px; } }

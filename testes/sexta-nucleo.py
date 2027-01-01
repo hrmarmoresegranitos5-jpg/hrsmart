@@ -16,7 +16,7 @@ with sync_playwright() as p:
             g.evaluate("v=>document.querySelector(`[data-act=prova][data-v=${v}]`).click()", e); g.wait_for_timeout(1500 if e != 'erro' else 450); ok(f'{nome}: {e} desenha', g.evaluate(SOMA) > 1e5)
             if nome in ('celular', 'notebook', 'claro', 'sem-movimento'): g.evaluate('scrollTo(0,0)'); g.screenshot(path=f'{D}/{nome}-{e}.png')
         ok(f'{nome}: nada sobra para os lados', g.evaluate('document.documentElement.scrollWidth<=innerWidth'), g.evaluate('document.documentElement.scrollWidth'))
-        g.evaluate("[...document.querySelectorAll('[data-act=sug]')].find(x=>/devendo/.test(x.textContent)).click()"); g.wait_for_timeout(1200); ok(f'{nome}: responde quem deve', g.locator('.msg.sx').count() > 0); g.screenshot(path=f'{D}/{nome}-conversa.png')
+        g.evaluate("[...document.querySelectorAll('[data-act=sug]')].find(x=>/devendo/.test(x.dataset.t||x.textContent)).click()"); g.wait_for_timeout(1200); ok(f'{nome}: responde quem deve', g.locator('.msg.sx').count() > 0); g.screenshot(path=f'{D}/{nome}-conversa.png')
         for v in ('resumo', 'ajustes', 'sexta'): g.evaluate("v=>document.querySelector(`[data-act=ir][data-v=${v}]`).click()", v); g.wait_for_timeout(250)
         ok(f'{nome}: um núcleo só depois de trocar de tela', g.locator('.nucleo-tela').count() == 1); ok(f'{nome}: sem erro', not er, er); c.close()
     b.close()

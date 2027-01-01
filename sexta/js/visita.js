@@ -67,7 +67,7 @@ export function visitas({ S, DB, demo, sem, quemE, addMsg, toast, render, I }) {
       'O número da foto está escrito embaixo de cada imagem. Faça tudo, me mostre os prints e diga o que ficou pendente.'].join('\n');
   }
   async function imagens(v) {
-    const F = '"Manrope",system-ui,sans-serif', W = 1080, l = [], ls = doCli(v); let f = 0; for (const n of [...ls.filter(n => !n.q), ...ls.filter(n => n.q)]) for (const id of n.fotos) { const b = await blobDe(id); f++; if (b) l.push({ b, n: f, t: (n.q ? n.q + ' ' : '') + (n.texto || 'Sem legenda') }); }
+    const F = '"Archivo",system-ui,sans-serif', W = 1080, l = [], ls = doCli(v); let f = 0; for (const n of [...ls.filter(n => !n.q), ...ls.filter(n => n.q)]) for (const id of n.fotos) { const b = await blobDe(id); f++; if (b) l.push({ b, n: f, t: (n.q ? n.q + ' ' : '') + (n.texto || 'Sem legenda') }); }
     const por = Math.ceil(l.length / MAX) || 1, out = [];
     for (let i = 0; i < l.length; i += por) {
       const g0 = document.createElement('canvas').getContext('2d'), ps = []; g0.font = `600 36px ${F}`;

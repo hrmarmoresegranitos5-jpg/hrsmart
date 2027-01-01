@@ -17,7 +17,7 @@ export function andamento({ S, sem, esc, demo, apresenta, achaCli, obras, addMsg
     if (apresenta) return { fala: 'Isso eu te conto fora da apresentação.' }; const A = await le(); if (!A) return { fala: 'Não consegui ler o andamento agora. Confira a internet e pergunte de novo.' };
     if (!q.cliente && !q.sistema) {
       const l = [...Object.entries(A.sistemas).map(([k, x]) => [NOMES[k] || k, x]), ...S.clientes.map(c => [c.empresa, A.aparte[codigo(sem(c.empresa).replace(/[^a-z0-9]/g, ''))]])].filter(([, x]) => x?.falta?.length);
-      addMsg({ quem: 'sx', html: `<div class="feito anda"><b class="f-t">O que falta</b>${l.map(([n, x]) => `<h4>${esc(n)}</h4><ul>${x.falta.map(f => `<li>${esc(f)}</li>`).join('')}</ul>`).join('')}</div>` });
+      addMsg({ quem: 'sx', html: `<div class="feito anda geral"><b class="f-t">O que falta</b>${l.map(([n, x]) => `<h4>${esc(n)}</h4><ul>${x.falta.map(f => `<li>${esc(f)}</li>`).join('')}</ul>`).join('')}</div>` });
       return { fala: l.length ? `Tem coisa para terminar em ${l.length} sistema${l.length > 1 ? 's' : ''}: ${l.map(x => x[0]).join(', ')}. Deixei a lista na tela. De qual você quer saber?` : 'Está tudo terminado.' };
     }
     const a = acha(A, q); if (!a) return { fala: `De qual sistema? ${q.cliente ? `Não achei ${q.cliente} nos seus clientes.` : 'Diga o nome do cliente ou do sistema.'}` }; if (a.cli) S.foco = { id: a.cli.id, em: Date.now() };
