@@ -1,0 +1,33 @@
+# Voz dos vídeos pedidos pelo Sexta-feira: lê pedidos/<id>/roteiro.json do ramo pedido/<id> e devolve os áudios no ramo voz-pedido/<id>.
+# O programa que roda é sempre o da main. Regras: docs/VIDEO-PELO-SEXTA.md
+name: Voz do vídeo pedido
+on:
+  push:
+    branches: ['pedido/**']
+    paths: ['pedidos/*/roteiro.json']
+concurrency:
+  group: voz-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  voz:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install edge-tts==7.*
+      - env: { RAMO: '${{ github.ref_name }}' }
+        run: |
+          ID="${RAMO#pedido/}"; echo "$ID" | grep -qE '^m[a-z0-9]{10,20}$' || exit 1
+          git fetch -q origin main && git show origin/main:midia/gerar_voz.py > "$RUNNER_TEMP/gerar_voz.py"
+          python3 - "pedidos/$ID/roteiro.json" "$RUNNER_TEMP/roteiro.json" <<'PY'
+          import json, re, sys
+          r = json.load(open(sys.argv[1])); f = r['falas']; assert 0 < len(f) <= 40 and all(re.fullmatch(r'[\w-]{1,30}', k) and 0 < len(t) <= 600 for k, t in f)
+          assert re.fullmatch(r'pt-BR-\w+Neural', r.get('voz', 'pt-BR-FranciscaNeural')) and all(re.fullmatch(r'[+-]\d{1,2}(%|Hz)', r.get(k, '+0%')) for k in ('taxa', 'tom'))
+          json.dump({k: r[k] for k in ('voz', 'taxa', 'tom', 'falas') if k in r}, open(sys.argv[2], 'w'), ensure_ascii=False)
+          PY
+          cd "$RUNNER_TEMP" && python3 gerar_voz.py roteiro.json && cd "$GITHUB_WORKSPACE"
+          git config user.name "HR Smart"; git config user.email "hrsmart.sistemas@gmail.com"
+          git checkout -q --orphan "voz-pedido/$ID" && git rm -rqf . && cp -r "$RUNNER_TEMP/midia/voz" . && git add voz && git commit -qm "Voz do vídeo" && git push -q -f origin "voz-pedido/$ID"

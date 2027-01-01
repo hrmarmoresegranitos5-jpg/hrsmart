@@ -11,6 +11,8 @@ O bloco começa com `PEDIDO` ou `ACORDAR`, seguido de um JSON com `id`, `ramo`, 
 
 **ACORDAR:** troque para o ramo, faça um commit vazio (`git commit --allow-empty -m "publicar"`), envie e termine. Não mude mais nada.
 
+**PEDIDO com `sistema: "video"`:** não é mudança no site. Siga `docs/VIDEO-PELO-SEXTA.md` no lugar dos passos abaixo.
+
 **PEDIDO:**
 1. Rodada 1: crie o ramo a partir da `main` atual. Rodada 2 em diante: continue no ramo que já existe e junte a `main` nele. Trabalhe só nesse ramo.
 2. Logo no começo, grave `pedidos/<id>/estado.json` com `estado: "fazendo"` e um `passo` curto, e envie. O Hangel está com o cliente na frente, olhando o andamento. **Ele quer ver o trabalho acontecendo:** a cada etapa de verdade (entendi o pedido, achei a tela, mudei tal coisa, conferindo no celular, conferindo no notebook, tirando o print), troque o `passo` e envie na hora, junto com o que já mudou no código. De 4 a 8 etapas, em português simples, dizendo o que está sendo feito agora. Nunca escreva uma etapa que não começou. **O código também aparece para ele, linha por linha, conforme você envia:** envie cedo e várias vezes (a cada parte que ficou de pé), em vez de tudo no fim. É o código de verdade do pedido; nunca escreva linha de enfeite.

@@ -335,7 +335,8 @@ async function pcVigia(env, agora = Date.now(), espera) {
 let pcChamou = 0;
 
 // ---------- mudanças pedidas pelo Sexta-feira ----------
-const MU_SIS = { padaria: 'Sistema da padaria', mercadinho: 'Sistema do mercadinho', barbearia: 'Sistema da barbearia', unhas: 'Sistema do estúdio de unhas', olhar: 'Sistema de sobrancelhas e cílios', celulares: 'Sistema da loja de celulares', marmoraria: 'Sistema da marmoraria', atelie: 'Sistema do ateliê', fotos: 'Fotos na nuvem' };
+const MU_SIS = { padaria: 'Sistema da padaria', mercadinho: 'Sistema do mercadinho', barbearia: 'Sistema da barbearia', unhas: 'Sistema do estúdio de unhas', olhar: 'Sistema de sobrancelhas e cílios', celulares: 'Sistema da loja de celulares', marmoraria: 'Sistema da marmoraria', atelie: 'Sistema do ateliê', fotos: 'Fotos na nuvem', video: 'Vídeo' };
+const MU_VID = { pronto: ['Vídeo', 'Ficou pronto. Toque para assistir.'], falhou: ['Vídeo', 'Não deu certo. Toque para ver o motivo.'] };
 const MU_EST = { pronto: ['Ficou pronta', 'A mudança está pronta. Toque para ver as fotos.'], falhou: ['Não deu', 'A mudança não deu certo. Toque para ver o motivo.'], publicado: ['Publicado', 'A mudança já vale no sistema.'] };
 let ghChaves = null, ghEm = 0;
 async function muGitHub(prova, id) {   // só o fluxo sexta-mudanca.yml, rodando no ramo da própria mudança
@@ -419,7 +420,7 @@ export default {
       if (rota === '/hr/mudanca') {
         const id = String(b.id || ''), est = String(b.est || ''), rod = Number(b.rodada); if (!/^m[a-z0-9]{10,20}$/.test(id) || !Object.hasOwn(MU_EST, est) || !Object.hasOwn(MU_SIS, b.sis) || !Number.isInteger(rod) || rod < 1 || rod > 99) return res({ erro: 'pedido' }, 400);
         if (!await muGitHub(b.prova, id)) return res({ erro: 'prova' }, 403); const k = `mu:${id}:${rod}:${est}`; if (await env.AVISOS.get(k)) return res({ ok: true, repetido: true });
-        const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'aviso', titulo: MU_EST[est][0], texto: `${MU_SIS[b.sis]}\n${MU_EST[est][1]}`, ttl: 86400, tag: 'mud-' + id, url: './#mudanca' });
+        const n = await mandarPara(env, await aparelhosHR(env), { tipo: 'aviso', ...(b.sis === 'video' && MU_VID[est] ? { titulo: MU_VID[est][0], texto: MU_VID[est][1] } : { titulo: MU_EST[est][0], texto: `${MU_SIS[b.sis]}\n${MU_EST[est][1]}` }), ttl: 86400, tag: 'mud-' + id, url: './#mudanca' });
         if (n) await env.AVISOS.put(k, '1', { expirationTtl: 7 * 86400 }); return res({ ok: true, enviados: n });
       }
       // O cliente respondeu na página Funções novas: confere que o login dele lê o pedido e avisa o Hangel. O texto é montado aqui.
