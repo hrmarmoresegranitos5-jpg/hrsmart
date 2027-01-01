@@ -21,7 +21,7 @@ import { obras } from './obra.js?v=15';
 import { cara } from './cara.js?v=2';
 import { proposta } from './proposta.js?v=1';
 import { melhorias } from './melhorias.js?v=1';
-import { videos } from './videos.js?v=3';
+import { videos } from './videos.js?v=4';
 import { visitas } from './visita.js?v=7';
 import { trechosDoManual, ASSUNTOS } from './manual.js?v=1';
 

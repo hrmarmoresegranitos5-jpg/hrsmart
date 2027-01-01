@@ -1,7 +1,7 @@
 // Vídeos: o Hangel conta a ideia, escolhe o jeito e manda fazer. O vídeo volta para cá, pronto para mandar no WhatsApp.
 // Quem acompanha e mostra é o mesmo caminho das mudanças (obra.js). Regras de quem faz: docs/VIDEO-PELO-SEXTA.md
 import { esc } from '../../barbearia/js/core.js?v=72';
-import { galeria } from './galeria.js?v=2';
+import { galeria } from './galeria.js?v=3';
 const OP = { dur: [[15, '15 segundos'], [30, '30 segundos'], [60, '1 minuto']], jeito: [['deixa', 'Você escolhe'], ['3d', 'Animação 3D'], ['telas', 'Telas do sistema']], voz: [['francisca', 'Francisca, animada'], ['sexta', 'Voz de homem, calma'], ['sem', 'Só música']] };
 const IDEIAS = [['Ano novo', 'Mensagem de ano novo da HR Smart. O Sexta-feira, a esfera de luz, chega com tudo, derruba o 6 de 2026 e põe o 7 no lugar. Agradece aos clientes e deseja um 2027 de muitas vendas.', '3d'], ['Mostrar um sistema', 'Mostra o sistema da padaria funcionando no celular e no computador, com as 5 funções que mais ajudam o dono. Termina chamando para testar grátis.', 'telas'], ['O que é a HR Smart', 'Explica em poucas palavras o que a HR Smart faz: sistemas com a cara de cada loja, para quem ainda anota no caderno.', 'deixa']];
 export function videos({ S, demo, apresenta, sem, toast, render, I, OB }) {
