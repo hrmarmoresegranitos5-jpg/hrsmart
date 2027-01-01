@@ -25,7 +25,7 @@
     // o dedo para o lado mexe na barra; para cima e para baixo a página rola (touch-action: pan-y)
     q.addEventListener('pointerdown', function (e) {
       if (e.button || e.target.closest('button') || !q.classList.contains('ok')) return; var r = q.getBoundingClientRect(), pega = !!e.target.closest('.ad-h'), x0 = e.clientX, desvio = pega ? e.clientX - r.left - r.width * x / 100 : 0, andou = false, id = e.pointerId;
-      if (e.pointerType === 'mouse') e.preventDefault(); h.focus({ preventScroll: true }); q.classList.add('pega');
+      if (e.pointerType === 'mouse') e.preventDefault(); h.focus({ preventScroll: true, focusVisible: false }); q.classList.add('pega');
       function move(m) { if (m.pointerId !== id) return; if (!andou && Math.abs(m.clientX - x0) < 4) return; if (!andou) { andou = true; try { q.setPointerCapture(id); } catch (_) { } } vai((m.clientX - r.left - desvio) / r.width * 100); }
       function fim(m) { if (m.pointerId !== id) return; q.classList.remove('pega'); q.removeEventListener('pointermove', move); q.removeEventListener('pointerup', fim); q.removeEventListener('pointercancel', fim); if (m.type === 'pointerup' && !andou && !pega) vai((m.clientX - r.left) / r.width * 100, true); }
       q.addEventListener('pointermove', move); q.addEventListener('pointerup', fim); q.addEventListener('pointercancel', fim);
