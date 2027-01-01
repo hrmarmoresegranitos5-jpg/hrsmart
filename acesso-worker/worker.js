@@ -1,9 +1,10 @@
 // Registro de acesso aos sistemas da HR Smart (Marco Civil, Lei 12.965/2014, art. 15; Padrão HR, seção 1).
 // Guarda quem entrou, em qual sistema e loja, quando e de qual endereço de internet (IP). Só isso. Some sozinho depois de 184 dias.
 // POST /entra {sistema}                      quem está logado: o próprio sistema chama ao abrir. Nome, loja e papel vêm do login e do banco, nunca do que o aparelho diz
+// Interno.entra(...)                         ligação direta do Pedido Certo (login próprio, sem Google). Não tem endereço na internet: só outro Worker nosso chama
 // POST /ver {bid, de, ate, motivo, detalhe}  só administrador da HR Smart. Toda consulta fica anotada (quem, quando, qual loja e por quê)
 // A loja não lê por aqui. Entregar a outra pessoa só com ordem judicial.
-import { DurableObject } from 'cloudflare:workers';
+import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 const DIA = 864e5, GUARDA = 184 * DIA, JANELA = 30 * 6e4; // voltou em menos de 30 min, do mesmo lugar: é o mesmo acesso, só muda a hora final
 const SIS = ['barbearia', 'mercadinho', 'padaria', 'unhas', 'marmoraria', 'atelie', 'fotos', 'provedor', 'pedidocerto'];
 export const MOTIVOS = ['dono', 'invasao', 'justica', 'conferencia'];
@@ -51,10 +52,18 @@ export default {
       if (!await admin(u, env)) return J({ erro: 'só a HR Smart' }, 403);
       const bid = String(d.bid || ''), de = +d.de, fim = +d.ate; if (!/^[\w-]{2,80}$/.test(bid) || !(de > 0) || !(fim > de)) return J({ erro: 'loja ou período' }, 400);
       if (!MOTIVOS.includes(d.motivo)) return J({ erro: 'motivo' }, 400); const det = String(d.detalhe || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 160); if (d.motivo === 'justica' && det.length < 5) return J({ erro: 'Escreva o número do processo.' }, 400);
-      return J(await R.ver({ bid, de, fim, motivo: d.motivo, det, quem: u.email }));
+      return J(await R.ver({ bid, de, fim, motivo: d.motivo, det, quem: u.email, pc: d.sistema === 'pedidocerto' }));
     } catch (e) { console.error(e?.message || e); return J({ erro: 'agora não' }, 500); }
   },
 };
+
+// O Pedido Certo identifica o aparelho (nome que a equipe deu e código da sessão), não um e-mail
+export class Interno extends WorkerEntrypoint {
+  async entra(x) {
+    const c = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n), bid = c(x?.bid, 80), sid = c(x?.sid, 40); if (!/^[\w-]{2,80}$/.test(bid) || !sid) return false;
+    await this.env.REGISTRO.get(this.env.REGISTRO.idFromName('hr')).entra({ sis: 'pedidocerto', bid, papel: c(x.papel, 20), uid: `pc:${bid}:${sid}`, email: c(x.nome, 60) || 'Aparelho', ip: c(x.ip, 60) }); return true;
+  }
+}
 
 export class Registro extends DurableObject {
   constructor(ctx, env) {
@@ -71,10 +80,10 @@ export class Registro extends DurableObject {
     if (u) this.q.exec('UPDATE acesso SET fim=?, papel=? WHERE id=?', ag, x.papel, u.id);
     else this.q.exec('INSERT INTO acesso (sis,bid,papel,uid,email,ip,ini,fim) VALUES (?,?,?,?,?,?,?,?)', x.sis, x.bid, x.papel, x.uid, x.email, x.ip, ag, ag);
   }
-  ver({ bid, de, fim, motivo, det, quem }, ag = Date.now()) {
+  ver({ bid, de, fim, motivo, det, quem, pc }, ag = Date.now()) {
     const antes = this.q.exec('SELECT quem, motivo, em FROM consulta WHERE bid=? ORDER BY em DESC LIMIT 5', bid).toArray();
     this.q.exec('INSERT INTO consulta (bid,quem,motivo,det,em) VALUES (?,?,?,?,?)', bid, quem, motivo, det, ag);
-    const l = this.q.exec('SELECT sis, papel, email, ip, ini, fim FROM acesso WHERE bid=? AND fim>=? AND ini<? AND fim>=? ORDER BY ini DESC LIMIT 1001', bid, de, fim, ag - GUARDA).toArray();
+    const l = this.q.exec("SELECT sis, papel, email, ip, ini, fim FROM acesso WHERE bid=? AND (sis='pedidocerto')=? AND fim>=? AND ini<? AND fim>=? ORDER BY ini DESC LIMIT 1001", bid, pc ? 1 : 0, de, fim, ag - GUARDA).toArray();
     return { lista: l.slice(0, 1000), mais: l.length > 1000, consultas: antes };
   }
   limpa(ag = Date.now()) { this.q.exec('DELETE FROM acesso WHERE fim<?', ag - GUARDA); this.q.exec('DELETE FROM consulta WHERE em<?', ag - 5 * 365 * DIA); }
