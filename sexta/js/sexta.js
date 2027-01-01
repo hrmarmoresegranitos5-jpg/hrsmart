@@ -14,10 +14,10 @@ import { criarSigilo, AVISO_SIGILO } from './sigilo.js?v=1';
 import { SISTEMAS, acharSistema } from './apresenta-dados.js?v=1';
 import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFala, VOZES } from './voz.js?v=5';
 import { criarOuvido, certeza } from './ouvido.js?v=4';
-import { andamento } from './andamento.js?v=3';
+import { andamento } from './andamento.js?v=4';
 import { vitrine } from './vitrine.js?v=1';
-import { diario } from './diario.js?v=2';
-import { obras } from './obra.js?v=15';
+import { diario } from './diario.js?v=3';
+import { obras } from './obra.js?v=16';
 import { cara } from './cara.js?v=2';
 import { proposta } from './proposta.js?v=1';
 import { melhorias } from './melhorias.js?v=1';
@@ -383,8 +383,8 @@ const MEL = melhorias({ S, DB: BD, demo: DEMO, sem, toast, render: () => render(
 const VID = videos({ S, demo: DEMO, apresenta: APRESENTA, sem, toast, render: () => render(), I, OB: () => OB }); Object.assign(FERR, VID.FERR);
 const DIA = diario({ S, sem, esc, demo: DEMO, apresenta: APRESENTA, api: r => OB.api(r), addMsg: m => addMsg(m), toast, sisDe: e => { const c = acharCliente(String(e.cliente || '').split(',').pop().trim()); return c?.sistema ? OB.ach(c.sistema) : c ? '' : OB.ach(`${e.cliente} ${e.assunto}`.replace(/\b(no|do|pelo|seu) celular\b|\bfotos?\b/gi, '')); }, manda: (k, f) => { const r = FERR.pedir_mudanca.f({ sistema: k, mudanca: f }); if (r?.fala) responder(r.fala); } }); Object.assign(FERR, DIA.FERR);
 const VIT = vitrine({ S, sem, esc, I, apresenta: APRESENTA, achaCli: n => acharCliente(n), addMsg: m => addMsg(m), abre: u => { if (NATIVO) return NATIVO.abrir(u); if (S.aj?.ok && /^https:/.test(u)) return aj('abrir_url', { url: u }); const w = window.open(u, '_blank'); if (w) try { w.opener = null; } catch { } }, apresentar: k => comecarApresentacao({ sistema: k, loja: '', preco: false }) }); Object.assign(FERR, VIT.FERR);
-const ANDA = andamento({ S, sem, esc, demo: DEMO, apresenta: APRESENTA, achaCli: n => acharCliente(n), obras: () => OB.lista(), addMsg: m => addMsg(m), diario: n => DIA.conta({ assunto: n }) }); Object.assign(FERR, ANDA.FERR);
-const OB = obras({ guardou: () => VID.guardou(), S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t), achaCli: n => acharCliente(n), paraVisita: l => VIS.poeFotos(l) }); Object.assign(FERR, OB.FERR); OB.sala.aoMudar(x => aoPainel(x ? { cheia: 1 } : { normal: 1 }));
+const ANDA = andamento({ S, sem, esc, demo: DEMO, apresenta: APRESENTA, achaCli: n => acharCliente(n), obras: () => OB.lista(), addMsg: m => addMsg(m), diario: n => DIA.conta({ assunto: n }), viu: l => DIA.viu(l) }); Object.assign(FERR, ANDA.FERR);
+const OB = obras({ guardou: () => VID.guardou(), aParte: (n, t) => DIA.deixa(n, t), S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t), achaCli: n => acharCliente(n), paraVisita: l => VIS.poeFotos(l) }); Object.assign(FERR, OB.FERR); OB.sala.aoMudar(x => aoPainel(x ? { cheia: 1 } : { normal: 1 }));
 const GRAVES = { fechar_janela: 'Fechar a janela aberta no notebook', suspender: 'Suspender o notebook', reiniciar: 'Reiniciar o notebook', desligar: 'Desligar o notebook' };
 const NOVAS = /^(proxima|anterior|brilho_|mostrar_|trocar_|tela_cheia|proximo_slide|slide_anterior|rolar_|estado|cancelar_)/;
 const ehSim = v => v === true || /^(sim|true|com)/i.test(String(v));
@@ -464,7 +464,7 @@ O texto dele vem de reconhecimento de voz e ERRA NOMES: nome estranho ou que nã
 ${AVISO_SIGILO}
 O que muda dado ou manda mensagem só acontece depois do "sim" dele: chame a ferramenta, e quando vier aguardando_confirmacao pergunte em uma frase curta se pode.
 Você não lê as conversas do WhatsApp. Não tem acesso à HR Mármores e Granitos (isso é com a Helena).
-Mudança em sistema, site ou código NUNCA depende do computador nem do Ajudante do PC: use pedir_mudanca para uma mudança e aplicar_pendencias quando ele mandar fazer o que falta. O Ajudante do PC só abre programas, pastas e impressão.
+Mudança em sistema, site ou código NUNCA depende do computador nem do Ajudante do PC: use pedir_mudanca para uma mudança e aplicar_pendencias quando ele mandar fazer o que falta. Quando ele aprovar ou pedir algo de um cliente, chame pedir_mudanca na hora, sem perguntar se quer pedir: se o sistema for feito em outra conversa, a ferramenta deixa o pedido escrito para ele colar lá. O Ajudante do PC só abre programas, pastas e impressão.
 Você é homem, com voz masculina: refira-se a si mesmo sempre no masculino ("obrigado", "pronto", "o Sexta-feira").
 Você é também o conselheiro dele: conhece de negócio, vendas, marketing e tecnologia. Não espere ordem para avisar de um risco ou sugerir o próximo passo, em uma frase. Quando ele estiver errado, diga com respeito e explique. Para pergunta que exige conhecimento ou dado atual, chame conselheiro em vez de responder de cabeça; se vier ja_na_tela, fale só o resumo.
 Os manuais que o conselheiro consulta falam de: ${ASSUNTOS}.

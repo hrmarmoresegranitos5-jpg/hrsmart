@@ -12,7 +12,7 @@ JS = '''async v => { const { obras } = await import('/sexta/js/obra.js?v=' + v);
  return { dele: r('Sobre colocar a assistente ia no sistema dele', 'a', { sistema: 'barbearia' }), nome: r('no sistema do Hugo', '', { sistema: 'barbearia', cliente: 'Hugo' }), certo: r('no do Paulo', '', { sistema: 'padaria', cliente: 'Paulo' }), olhar: r('no da Ana', '', { sistema: 'olhar', cliente: 'Ana' }), semNome: r('no sistema da padaria', 'a', { sistema: 'padaria' }), ninguem: r('no do Zé', '', { sistema: 'barbearia', cliente: 'Zé' }) }; }'''
 with sync_playwright() as p:
     b = p.chromium.launch(); g = b.new_page(); g.goto('http://localhost:8765/sexta/manifest.json'); r = g.evaluate(JS, V)
-    ok('"dele" usa o cliente que acabou de aparecer', 'feito à parte' in r['dele'], r['dele']); ok('nome do dono manda mais que o palpite', 'feito à parte' in r['nome'], r['nome'])
+    ok('"dele" usa o cliente que acabou de aparecer', 'outra conversa' in r['dele'], r['dele']); ok('nome do dono manda mais que o palpite', 'outra conversa' in r['nome'], r['nome'])
     ok('cliente da barbearia vai para a barbearia', r['certo'] == 'PEDE Mudar o sistema: Barbearia', r['certo']); ok('estúdio completo aceita sobrancelhas', 'Sobrancelhas' in r['olhar'], r['olhar'])
     ok('sem falar de cliente, segue como antes', r['semNome'].endswith('Padaria'), r['semNome']); ok('nome desconhecido pergunta', 'Não achei' in r['ninguem'], r['ninguem']); b.close()
 print('problemas:', ruim)

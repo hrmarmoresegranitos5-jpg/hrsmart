@@ -20,6 +20,12 @@ export function diario({ S, sem, esc, demo, apresenta, api, addMsg, sisDe = () =
   // "pode aplicar tudo" depois do cartão: o que é mudança num sistema que ele mexe vai por aqui, uma por vez; o resto sai num texto pronto para a conversa que cuida daquilo
   const GENTE = /^(?:(?:o|a|os|as) )?(?:don[oa]|client|equipe|hangel|voce|ele|ela|garcom)|^(?:testar|escolher|instalar|conferir|decidir|aprovar|visitar|entregar|combinar|pagar|comprar|ligar para|mandar para|trazer|receber)\b/;   // depende de gente: não tem o que mandar fazer
   let fila = [], texto = '';
+  // mudança num sistema que ele não mexe por aqui: em vez de recusar, deixa o pedido escrito para colar na conversa que cuida daquele cliente
+  function deixa(quem, pede) {
+    pede = String(pede || '').trim(); texto = `No sistema do cliente ${quem}:\n\n${pede}\n\nVeja primeiro o que já existe sobre isso. Faça o que der sem mim e me diga, em passos simples, o que depende de mim ou do cliente. Peça o meu sim antes de publicar. No fim, anote no meu diário.`;
+    addMsg({ quem: 'sx', html: `<div class="feito anda geral"><b class="f-t">Pedido para a conversa de ${esc(quem)}</b><ul><li>${esc(pede)}</li></ul><div class="ap-b"><button class="btn pri" data-act="diaCopia">Copiar pedido pronto</button></div></div>` });
+    return { fala: `Quem mexe no sistema de ${quem} é a conversa dele. Deixei o pedido pronto: toque em copiar e cole lá. Por aqui nada foi mudado.` };
+  }
   function aplica() {
     if (apresenta) return { fala: 'Isso eu te conto fora da apresentação.' }; if (!ult || Date.now() - ult.em > 9e5) return { fala: 'Aplicar o quê? Pergunte primeiro o que falta num cliente ou sistema.' }; const l = ult.l.filter(e => e.falta.length); if (!l.length) return { fala: 'Não ficou nada pendente nesses assuntos.' };
     fila = []; const blocos = l.map(e => { const s = sisDe(e); return `<h4>${esc(e.assunto)}</h4><ul>${e.falta.map(f => { const k = GENTE.test(sem(f).trim()) ? '' : s; fila.push({ k, f, e }); return `<li class="ap-i"><span>${esc(f)}</span>${k ? `<button class="btn" data-act="diaFaz" data-i="${fila.length - 1}">Mandar fazer</button>` : ''}</li>`; }).join('')}</ul>`; });
@@ -36,5 +42,5 @@ export function diario({ S, sem, esc, demo, apresenta, api, addMsg, sisDe = () =
     if (/^(?:o )?que (?:ficou|esta|ta|eu deixei|deixei|tem de|tem) pendente\b/.test(n) || /^(?:quais )?(?:as )?(?:minhas )?pendencias\b/.test(n)) return conta({ parte: 'pendente' });
     const m = n.match(/^(?:o )?que (?:e que )?(?:eu |a gente |nos )?(?:fiz|fizemos|fez|decidi|decidimos|decidiu|combinei|combinamos|combinou) (?:hoje |ontem )?(?:com |para |pra |pro |sobre |no |na |do |da |de )(?:o |a |os |as )?(.{3,50})$/); return m && !/\bsistemas?\b/.test(m[1]) ? conta({ assunto: m[1], abre }) : null;
   }
-  return { FERR, ACT, aplica, frase, conta, le };
+  return { FERR, ACT, aplica, deixa, viu: l => { ult = { l, em: Date.now() }; }, frase, conta, le };
 }

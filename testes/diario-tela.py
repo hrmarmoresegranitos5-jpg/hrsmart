@@ -17,6 +17,7 @@ with sync_playwright() as p:
     ok('cabe na tela', g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     if g.locator('[data-act=diaFaz]').count(): g.locator('[data-act=diaFaz]').last.click(); g.wait_for_timeout(1200); g.screenshot(path=f'{D}/manda.png'); ok('copiar continua na tela', g.locator('[data-act=diaCopia]').last.is_visible()); print('   depois:', g.locator('.msg.sx').last.inner_text()[:300])
     ok('sem erro', not g.er, g.er)
+    h = nova(); diz(h, 'O que falta no sistema da padaria?'); x = diz(h, 'pode fazer tudo'); ok('pode fazer tudo vale para o cartão do andamento', h.locator('[data-act=diaCopia]').count() == 1, x)
     h = nova(); x = diz(h, 'Pode aplicar tudo'); ok('sem cartão antes não inventa', h.locator('[data-act=diaCopia]').count() == 0, x)
     for n, w, h, t in (('celular', 390, 844, 'dark'), ('claro', 360, 700, 'light'), ('notebook', 1366, 768, 'dark')): g = nova(w, h, t); diz(g, 'O que eu tava fazendo?'); g.locator('.dia-c summary').first.click(); g.wait_for_timeout(500); g.screenshot(path=f'{D}/{n}.png'); ok(f'{n}: cabe', g.evaluate('document.documentElement.scrollWidth<=innerWidth') and not g.er, g.er)
     g = nova(antes="localStorage.hr_apresenta='1';"); x = diz(g, 'O que eu fiz ontem?'); ok('na frente do cliente não conta', 'fora da apresentação' in x, x); b.close()

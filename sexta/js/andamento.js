@@ -3,7 +3,7 @@ import { chaveDe, QUAIS } from './melhorias-dados.js?v=1';
 import { codigo } from './voz.js?v=5';
 const FONTE = new URL('../andamento.json', import.meta.url).href, NOMES = { ...QUAIS, sexta: 'Sexta-feira' };
 const EXEMPLO = { sistemas: { padaria: { feito: [['2026-12-30', 'Botão de entrega na tela de vender.'], ['2026-12-28', 'Comanda pelo celular do garçom.']], falta: ['O dono conferir a impressão da comanda.'] }, barbearia: { feito: [['2026-12-29', 'Aviso de horário no celular do cliente.']], falta: ['O dono escolher as fotos da página.'] } }, aparte: {} };
-export function andamento({ S, sem, esc, demo, apresenta, achaCli, obras, addMsg, diario = async () => null }) {
+export function andamento({ S, sem, esc, demo, apresenta, achaCli, obras, addMsg, diario = async () => null, viu = () => { } }) {
   let dados = null, em = 0;
   const le = async () => { if (demo()) return EXEMPLO; if (dados && Date.now() - em < 6e5) return dados; try { const r = await fetch(FONTE, { cache: 'no-cache' }); if (r.ok) { dados = await r.json(); em = Date.now(); } } catch { } return dados; };
   const dia = d => { const [a, m, x] = d.split('-'), h = new Date().toLocaleDateString('sv'), o = new Date(Date.now() - 864e5).toLocaleDateString('sv'); return d === h ? 'hoje' : d === o ? 'ontem' : `${x}/${m}`; }, ponto = t => t.replace(/[.\s]+$/, '');
@@ -23,6 +23,7 @@ export function andamento({ S, sem, esc, demo, apresenta, achaCli, obras, addMsg
     const a = acha(A, q); if (!a) return { fala: `De qual sistema? ${q.cliente ? `Não achei ${q.cliente} nos seus clientes.` : 'Diga o nome do cliente ou do sistema.'}` }; if (a.cli) S.foco = { id: a.cli.id, em: Date.now() };
     const ms = meus(a.k), ja = ms.filter(m => m.est === 'publicado' && m.resumo).slice(0, 3).map(m => [new Date(m.pub || m.sinal || m.em).toLocaleDateString('sv'), m.resumo]), vai = ms.filter(m => m.est === 'pronto').map(m => `Você ver e publicar: ${ponto(m.resumo || m.falas.at(-1) || 'mudança pronta')}.`);
     const f = [...(a.feito || []), ...ja].sort((x, y) => y[0].localeCompare(x[0])).slice(0, 6), r = [...vai, ...(a.falta || [])]; if (!f.length && !r.length) { const d = await diario(a.t); return d?.achou === 0 || !d ? { fala: `Ainda não tenho nada anotado sobre o sistema ${a.cli ? 'da ' : ''}${a.t}.` } : d; }
+    viu([{ assunto: a.cli ? 'Sistema' : a.t, cliente: a.cli ? a.t : '', falta: r }]);   // "pode fazer tudo" logo depois é sobre este cartão
     addMsg({ quem: 'sx', html: `<div class="feito anda"><b class="f-t">${esc(a.t)}</b>${f.length ? `<h4>O que fizemos</h4><ul>${f.map(([d, t]) => `<li><small>${dia(d)}</small>${esc(t)}</li>`).join('')}</ul>` : ''}${r.length ? `<h4>O que falta</h4><ul>${r.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>` });
     const b = x => x[0].toLowerCase() + x.slice(1), so = q.parte === 'falta' && r.length;
     return { fala: `${a.t}. ${so || !f.length ? '' : `Fizemos: ${f.slice(0, 3).map(x => b(ponto(x[1]))).join('; ')}. `}${r.length ? `Falta: ${r.slice(0, 3).map(x => b(ponto(x))).join('; ')}.` : 'Não falta nada.'}` };
