@@ -2,7 +2,14 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 01/01/2027, versão 44 (o mais novo): chat do Padrão HR
+## 01/01/2027, versão 45 (o mais novo): chat do Padrão HR
+
+Publicado com o sim do Hangel. O jogo não mudou, só a foto que aparece no link.
+
+- `kit/previas/poeira.jpg`: caminhonete 303 na frente da igreja. Monta com `ferramentas/poeira/foto-link.py`.
+- Trocou a foto de novo? Aumente o `?v=` (agora `?v=3`) nos quatro arquivos citados no começo desse programa.
+
+## 01/01/2027, versão 44: chat do Padrão HR
 
 Publicado com o sim do Hangel.
 
