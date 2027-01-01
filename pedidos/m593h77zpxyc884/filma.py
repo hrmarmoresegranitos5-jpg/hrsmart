@@ -19,7 +19,7 @@ NOVA="document.querySelector('#cmdNova').click();setTimeout(()=>{document.queryS
 C={
 'abre':dict(ap='alto',at2=.05,r='n',r2='dono',tit='5 funções que ajudam o dono da padaria'),
 'vende':dict(ap='note',cap=0,tit='Tocou na foto, vendeu',r='n',cam=[(.02,1.6,'#rapidos'),(.46,1.5,'.res')],ev=[(.19,'tap',RAP('Bolo de chocolate')),(.33,'tap',RAP('Bolo de milho')),(.43,'js',"document.querySelector('#btFin').click()"),(.56,'tap',"[...document.querySelectorAll('#notas button')].find(e=>/50/.test(e.innerText))"),(.86,'tap',"document.querySelector('#btConf')")],selo=(.63,'Troco calculado',1,1440)),
-'comanda':dict(ap='alto',cap=1,tit='Anotou, caiu no caixa',r='n',r2='n',prep=PG('comandas'),prep2=PG('comandas')+';'+NOVA,cam=[(.62,1.55,'.fp-l')],ev=[(.16,'tap2',RAP('Café com leite','cr')),(.32,'tap2',RAP('Coxinha','cr')),(.58,'js',CHEGA)],selo=(.72,'Chegou no caixa!',1,1470,1)),
+'comanda':dict(ap='alto',cap=1,tit='Anotou, caiu no caixa',r='n',r2='n',prep=PG('comandas'),prep2=PG('comandas')+';'+NOVA,cam=[(.62,1.3,'.fp-l')],ev=[(.16,'tap2',RAP('Café com leite','cr')),(.32,'tap2',RAP('Coxinha','cr')),(.58,'js',CHEGA)],selo=(.72,'Chegou no caixa!',1,1470,1)),
 'producao':dict(ap='note',cap=2,tit='Quanto fazer amanhã',r='n',prep=PG('producao'),cam=[(.1,1.7,'.tl-prd:nth-child(4)>:last-child')],selo=(.5,'Menos pão jogado fora',1,1440)),
 'fiado':dict(cap=3,tit='O fiado fora do caderno',r='n',prep=PG('fiado'),ev=[(.1,'rola','210',.6),(.52,'tap',"document.querySelector('#cLista [data-id]')"),(.53,'js',SEMTEL),(.57,'js',SEMTEL),(.82,'tap',"[...document.querySelectorAll('.fundo button')].find(e=>/Cobrar/.test(e.innerText))")],selo=(.3,'Quem deve e quanto',0,1560,1)),
 'lucro':dict(cap=4,tit='O lucro no seu celular',r='dono',ev=[(.4,'tap',"[...document.querySelectorAll('button')].find(e=>e.innerText.trim()==='7 dias')")],selo=(.5,'Quanto sobrou',1,1380)),
@@ -46,7 +46,7 @@ with sync_playwright() as P:
     for k,g1,dur in L:
         if quais and k not in quais:continue
         o=C[k];c=b.new_context(viewport={'width':1080,'height':1920},color_scheme='light',locale='pt-BR',timezone_id='America/Bahia',service_workers='block');p=c.new_page();er=[];p.on('pageerror',lambda e:er.append(str(e)[:200]))
-        c.add_init_script(SEM+";sessionStorage.setItem('mc_convite','1');localStorage.setItem('mc_vivo','0')")
+        c.add_init_script(SEM+";window.open=()=>null;sessionStorage.setItem('mc_convite','1');localStorage.setItem('mc_vivo','0')")
         p.clock.install(time='2027-01-08T17:30:00-03:00');entra(p);p.goto(f'http://127.0.0.1:{PO}/palco.html');app=URL.get(o.get('r'));app2=URL.get(o.get('r2'))
         p.evaluate("([o,p,i])=>{leg(p,i);return monta(o)}",[{'cap':o.get('cap'),'tit':o.get('tit',''),'novo':o['novo'],'app':app,'app2':app2,'ap':o.get('ap'),'at2':o.get('at2'),'selo':o.get('selo'),'k':k,'para':os.environ.get('PARA',''),'n':[x[0] for x in L].index(k),'g0':g1,'tot':g0,'ult':k=='fim'},TP[k],INI])
         f=f2=None;p.wait_for_timeout(300)
