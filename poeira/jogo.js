@@ -1109,7 +1109,7 @@ for(const i of['iJogar','rLargar','iCont'])$(i).addEventListener('click',()=>{if
 poeCt();window.CTL={ct,poeCt,abreCt};
 let bateCaixa=()=>null,pendura=()=>false,soltos=()=>{},soltosClipe=()=>{},soltosRep=()=>{},fujoes=()=>{},ligaSoltos=()=>{},chamaPovo=()=>null,povoFica=()=>{};
 // ---------- Laço ----------
-let pos_;function medida(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(pos_&&qual>0)pos_.tam(Math.round(w*dpr),Math.round(h*dpr),AMOS),pos_.fi.uniforms.fx.value.set(AMOS?0:1/Math.round(w*dpr),1/Math.round(h*dpr));uPo.esc.value=h*dpr*.9;if(!$('rota').hidden)desenhaMapa($('mapa'),0)}addEventListener('resize',medida);
+let pos_;function medida(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(pos_&&qual>0)pos_.tam(Math.round(w*dpr),Math.round(h*dpr),AMOS),pos_.fi.uniforms.fx.value.set(AMOS&&!(window.GRAF?.nivel>4)?0:1/Math.round(w*dpr),1/Math.round(h*dpr));uPo.esc.value=h*dpr*.9;if(!$('rota').hidden)desenhaMapa($('mapa'),0)}addEventListener('resize',medida);
 let ant=0,acum=0,lento=0,qual=2;const DT=1/60;
 const ROBO_M={moto:.86,buggy:.9,pickup:.94,utv:.96};let rPre=0,rRe=0;function robo(){const j=J;if(rRe>0){rRe-=DT;ent.gas=0;ent.fre=1;ent.esq=j.u>0?0:1;ent.dir=j.u>0?1:0;return}rPre=abs(j.v)<1.2&&cont<=0&&!j.preso&&j.conserto<=0&&j.t>1?rPre+DT:0;if(rPre>1.4){rPre=0;rRe=1.3}const al=naPista(j.s+9+j.v*.42),o=OBS.find(o=>o.s>j.s&&o.s-j.s<34&&!o.foi&&abs(o.u)<4.4);let u=0;if(o)u=o.u>0?-2.4:2.4;const q=naPista(j.s+9+j.v*.42,u),d=ang(atan2(q.x-j.x,q.z-j.z)-j.a),la_=abs(j.lat),fo_=abs(j.u)-P.w[clamp(j.s/PS|0,0,NP-1)]*.75,v=velPista(j.s,j.M.vm)*(window.ROBO_F||.93)*(ROBO_M[j.p.mod]||1)*(1-.3*sm(3.5,9,la_))*(1-.45*sm(0,3.5,fo_));ent.dir=clamp(-d*3.4,0,1);ent.esq=clamp(d*3.4,0,1);ent.gas=j.v<v?1:0;ent.fre=j.v>v+4?1:0;if(j.s>ABAST.a-45&&j.s<ABAST.b&&j.comb<97){ent.gas=j.v<12?1:0;ent.fre=j.v>13?1:0}if(j.s>LIM[2]&&!j.murcho)j.murcho=true;void al}
 function logica(dt){if(est=='corrida'){if(cont>0){const a=Math.ceil(cont-.6);cont-=dt;const b=Math.ceil(cont-.6);$('cont').textContent=b>0?b:'Vai!';$('cont').hidden=false;if(b!=a&&bot!=2){Som.fx(b>0?'bip':'bipVai',.45);Som.falar(b>0?'c'+b:'vai',3+(3-b),'locutor')};if(cont<=.05){cont=0;if(bot!=2){const k='t'+modo.ini;setTimeout(()=>est=='corrida'&&Som.falar(k,1),1500)}}}else if(!$('cont').hidden){$('cont').hidden=J.t>.6}
@@ -1121,7 +1121,7 @@ let fN=0,fT=0,fP=0;function quadro(t){requestAnimationFrame(quadro);if(t-ant<100
 pos_=Pos(ren);const pos=pos_;let graf=lido('graf','auto');
 function aplicaQual(q){qual=q;const alvo=q==2?min(devicePixelRatio||1,1.7):q==1?min(devicePixelRatio||1,1.2):1;dpr=alvo;ren.setPixelRatio(dpr);sol.castShadow=q>0;const t=q==2?2048:1024;if(sol.shadow.mapSize.x!=t){sol.shadow.mapSize.set(t,t);sol.shadow.map?.dispose();sol.shadow.map=null}medida()}
 function pinta(){uPo.perto.value=foto||window.FOTO?6:camK==2?3.5:4.5;if(qual>0){const f=pos.fi.uniforms,v=est=='corrida'&&J&&!foto?clamp((abs(J.v)-14)/30,0,1):0;f.vel.value+=(v-f.vel.value)*.1;f.calor.value=est=='corrida'&&J?porTrecho(ARE,J.s)*.8+.2:0;pos.desenha(cena,cam,uCeu.sol.value,sol.color,qual>1&&!window.SEMAO)}else ren.render(cena,cam)}
-$('pGraf').onclick=()=>{try{localStorage.removeItem('poeira_fraco');localStorage.removeItem('poeira_deg')}catch(e){}graf={auto:'alto',alto:'leve',leve:'auto'}[graf];grava('graf',graf);mostraGraf();aplicaQual(graf=='leve'?0:2)};const mostraGraf=()=>$('pGraf').textContent='Gráficos: '+{auto:'automático',alto:'alto',leve:'leve'}[graf];mostraGraf();
+$('pGraf').hidden=true; // quem manda agora é o controle de − e + (liga_graficos.js)
 function desenha(dt){uT.value+=dt;if(est=='corrida'&&!pausa){acum+=dt;let n=0;while(acum>=DT&&n++<4){logica(DT);acum-=DT;if(est!='corrida')break}if(est=='corrida'){if(!AC?.solto){poeMaquina(J,dt);defeitos(J,dt)}andaPortas(J,dt);rodasVivas(J,dt);camera(J,dt);hud(dt);hudCena();travessia(dt);andaTela();ergueCarro(J);poeEstepe(J);rodasLargadas(J);poeiraRodas(J,dt);cuidaFita(J.s);marca(J);luz(J.s);cuidaTiles(J.x+J.vx*3,J.z+J.vz*3);janela(J.s)}}
  else if(est=='replay')dt=andaRep(dt);else if(est=='balsa')balsaCena(dt);else if(est=='menu'&&vit){animaMaq(vit,{v:0,dir:sin(uT.value*.5)*.35,ar:false,are:0,lat:0,freio:sin(uT.value*.5)>.6,dv:0,s:0},dt);const q=naPista(vitS),tl=document.body.dataset.tela,gr=['moto','quad'].includes(PILOTOS[sel].mod)?0:2.5,r=(cam.aspect<1?(/^(garagem|c[HLGV]|cPil)/.test(tl)?6.7:7.2):5.8)+gr,a=q.a+.55+(/^(garagem|c[HLGV]|cPil)/.test(tl)?uT.value*.35:sin(uT.value*.12)*.35);cam.fov=cam.aspect<1?56:44;cam.updateProjectionMatrix();cam.position.set(q.x+sin(a)*r,q.y+1.9,q.z+cos(a)*r);ca=a+PI;const lx=cam.aspect<1?0:-1.5;cam.lookAt(q.x-cos(a)*lx,q.y+(cam.aspect<1?(/^(garagem|c[HLGV]|cPil)/.test(tl)?-.75:.2):.9),q.z+sin(a)*lx);mundoEm(q.x,q.z);cuidaTiles(q.x,q.z)}
  if(foto&&J)camFoto();if(!pausa){andaPoeira(dt);andaPedras(dt);andaLascas(dt)}sombras();mecanicaFim();somAnda(dt);Terra.sobe(qual>0);acende();pinta();
@@ -1308,24 +1308,30 @@ float g_=rn_(vL_*vec3(8.,8.,4.5)+21.),h_=rn_(vL_*vec3(33.,33.,17.)+11.);sb_=step
    for(const r of riv)if(r.g.visible&&!(r.y>chao(r.x,r.z)+1)){const d=Math.hypot(r.x-j.x,r.z-j.z);if(d<230)nuv(r,r.x,chao(r.x,r.z),r.z,r.a||0,abs(r.v||0),r.s||j.s,dt,f*mix(.22,1,sm(14,55,d)))}
    if(!j.ar&&!j.agua&&!AC)nuv(0,j.x,j.y,j.z,j.a,abs(j.v),j.s,dt,f*(camK==0||camK==1?.10:.4))}}
  // ---- imagem no celular: o automático nunca mais desliga a sombra nem borra a tela; corta peso onde não se vê
- {const cel=matchMedia('(pointer:coarse)').matches,NIV=[[1.2,1024],[1.5,1536],[1.7,2048]],MIUDO=/^(relva|capim|tufo|seixo|folhico|macambira|frade|galhoc|aguape|taboa|ramoB|cerca|galinhas)/;
-  let uR_=0,fraco=lido('fraco',0),niv=-1,t=0,n=0,espera=5,bom=0,sx=1e9,sz=0;const teto=[2];
-  // Com o jogo preso em 30 quadros não dá para medir folga pelo número de quadros: 30 cravado É folga. Aqui a nitidez sobe e desce em degraus próprios [nível, pontos por ponto da tela].
-  // Antes só subia acima de 40 ou 52 quadros, que nunca acontece a 30, e um engasgo deixava a imagem quadriculada para sempre.
-  const DEG=[[0,.85],[0,1.2],[1,1.5],[1,1.8],[1,2.1]],frio=()=>FRIO()&&graf=='auto';let deg=clamp(lido('deg',(navigator.deviceMemory||8)<=4?2:3),1,4),tetoD=4,mau=0;if(FRIO()&&lido('deg',0)===0){fraco=0;grava('fraco',0);grava('deg',deg)}{const l0=largar;largar=(...a)=>{tetoD=min(4,tetoD+1);mau=bom=0;return l0(...a)}}
-  const poeD=k=>{deg=clamp(k,0,4);grava('deg',max(1,deg));grava('fraco',deg?0:1);poe(DEG[deg][0])};window.NITIDEZ=()=>[deg,dpr,tetoD];NITIDEZ.roda=dt=>desenha(dt);
-  const poe=k=>{if(frio())k=DEG[deg][0];niv=k;espera=5;t=n=0;let[d,m]=NIV[k];if(frio()){d=DEG[deg][1];m=1024}else if(FRIO()&&k==2)d=2;qual=k==2?2:1;{const f_=frio()?deg==0:k==0&&fraco&&graf=='auto';if(f_&&!frio())d=.7;sol.castShadow=!f_}dpr=min(devicePixelRatio||1,d);ren.setPixelRatio(dpr);if(sol.shadow.mapSize.x!=m){sol.shadow.mapSize.set(m,m);sol.shadow.map?.dispose();sol.shadow.map=null}
+ {const cel=matchMedia('(pointer:coarse)').matches,MIUDO=/^(relva|capim|tufo|seixo|folhico|macambira|frade|galhoc|aguape|taboa|ramoB|cerca|galinhas)/;
+  let uR_=0,niv=-1,t=0,n=0,espera=5,bom=0,sx=1e9,sz=0;
+  // ---- níveis de imagem: 1 Leve a 5 Ultra, escolhidos no − e + dos Ajustes, ou automático. Cada linha: [nome, detalhe do cenário (NIVEL), pontos por ponto da tela, sombra]
+  // O automático passeia pela mesma lista. A 30 quadros, 30 cravado É folga: antes ele só subia acima de 40 ou 52, que nunca acontece, e um engasgo deixava a imagem quadriculada para sempre.
+  const GR=[['Mínimo',0,.85,1024],['Leve',0,1.2,1024],['Médio',1,1.5,1536],['Alto',2,1.8,2048],['Muito alto',2,2.2,2048],['Ultra',2,3,cel?3072:4096]],maxA=4;
+  if(graf=='alto')graf=4;if(graf=='leve')graf=1;if(graf!='auto')graf=clamp(graf|0,1,5);
+  let deg=clamp(lido('deg',cel?(navigator.deviceMemory||8)<=4?2:3:lido('fraco',0)||lido('nivel',2)==0?1:4),1,maxA),tetoD=maxA,mau=0,ult=0,pesa=0;grava('deg',deg);grava('fraco',0);
+  {const l0=largar;largar=(...a)=>{tetoD=min(maxA,tetoD+1);mau=bom=pesa=0;return l0(...a)}}
+  const atual=()=>graf=='auto'?deg:graf,poeD=k=>{deg=clamp(k,0,maxA);grava('deg',max(1,deg));grava('fraco',deg?0:1);poe()};
+  window.FRIO=()=>FPSA==30&&atual()<4; // nível alto escolhido vale a máquina fina e o reflexo vivo também a 30 quadros
+  window.GRAF={nomes:GR.map(g=>g[0]),get auto(){return graf=='auto'},get nivel(){return atual()},get quadros(){return ult},get nitidez(){return dpr/(devicePixelRatio||1)},poe(v){if(v=='auto'&&graf!='auto')deg=min(graf,maxA);graf=v=='auto'?v:clamp(v|0,1,5);if(v=='auto'){tetoD=maxA;mau=bom=0;if(!deg)deg=1}pesa=0;ult=0;grava('graf',graf);poe()}};
+  window.FPSA_=()=>FPSA;window.NITIDEZ=()=>[atual(),dpr,tetoD];NITIDEZ.roda=dt=>desenha(dt);
+  const poe=x=>{const g=GR[atual()],k=x===undefined?g[1]:x,d=g[2],m=g[3];niv=k;espera=5;t=n=0;qual=k==2?2:1;sol.castShadow=atual()>0;AMOS=cel&&FPSA==30||cel&&atual()>3?0:4;dpr=min(devicePixelRatio||1,d);ren.setPixelRatio(dpr);if(sol.shadow.mapSize.x!=m){sol.shadow.mapSize.set(m,m);sol.shadow.map?.dispose();sol.shadow.map=null}
    for(const q in TP){const T=TP[q];if(T.som0===undefined)T.som0=T.i.castShadow;T.i.castShadow=T.som0&&!(k<2&&MIUDO.test(q))}medida();jan=-99};
-  aplicaQual=()=>poe(graf=='auto'?lido('nivel',cel?1:2):graf=='alto'?2:0);window.NIVEL=k=>k===undefined?niv:poe(k);
+  aplicaQual=()=>poe();window.NIVEL=k=>k===undefined?niv:poe(k);
   // o nível guardado vale para começar; se sobrar folga na corrida seguinte, sobe de novo
   // média de 3 segundos: abaixo de 25 quadros desce um nível, folgado por 12 segundos sobe um. Nível que já engasgou não volta
-  const de0=desenha;desenha=dt=>{const x=J?J.x:0,z=J?J.z:0;if(abs(x-sx)+abs(z-sz)>9){sx=x;sz=z;ate()}de0(dt);lento=0;if(graf!='auto'||est!='corrida'||pausa||bot||document.hidden)return;const ag=performance.now(),dr=min(1.5,(ag-(uR_||ag))/1000);uR_=ag;if(espera>0){espera-=dr;return}t+=dr;n++;if(t<3)return;const f=n/t;t=n=0;
-   if(frio()){ // a 30: um engasgo sozinho (cidade carregando) não conta; ruim de verdade é por 6 segundos. Cravado em 30 por 12 segundos, sobe um degrau
-    if(f<25){bom=0;if(++mau>1||f<15){mau=0;if(deg>(f<15?0:1)){tetoD=max(1,deg-1);poeD(deg-1)}}}
-    else{mau=0;if(f>28.4&&deg<tetoD){if(++bom>3){bom=0;poeD(deg+1)}}else bom=0}return}
-   if(f<15){if(niv>0){teto[0]=0;bom=0;poe(0);grava('nivel',0)}else if(!fraco){fraco=1;grava('fraco',1);poe(0)}return}
-   if(fraco){if(f>40){if(++bom>3){bom=0;fraco=0;grava('fraco',0);poe(0)}}else bom=0;return}
-   if(f<25&&niv>0){teto[0]=niv-1;bom=0;poe(niv-1);grava('nivel',niv)}else if(f>52&&niv<teto[0]&&!FRIO()){if(++bom>3){bom=0;poe(niv+1);grava('nivel',niv)}}else bom=0};
+  const de0=desenha;desenha=dt=>{const x=J?J.x:0,z=J?J.z:0;if(abs(x-sx)+abs(z-sz)>9){sx=x;sz=z;ate()}de0(dt);lento=0;if(est!='corrida'||pausa||bot||document.hidden)return;const ag=performance.now(),dr=min(1.5,(ag-(uR_||ag))/1000);uR_=ag;if(espera>0){espera-=dr;return}t+=dr;n++;if(t<3)return;const f=n/t;t=n=0;
+   ult=f;const sobe=FPSA==30?28.4:52;
+   if(graf!='auto'){ // nível escolhido na mão ninguém muda sozinho: só avisa, uma vez por corrida
+    if(f<21){if(++pesa==3)aviso('Gráfico pesado para este aparelho. Nos Ajustes, toque no menos.',5)}else if(pesa<3)pesa=0;return}
+   // um engasgo sozinho (cidade carregando) não conta; ruim de verdade é por 6 segundos. Folgado por 12 segundos, sobe um degrau
+   if(f<25){bom=0;if(++mau>1||f<15){mau=0;if(deg>(f<15?0:1)){const k=f<15&&deg>2?1:deg-1;tetoD=max(1,k);poeD(k)}}}
+   else{mau=0;if(f>sobe&&deg<tetoD){if(++bom>3){bom=0;poeD(deg+1)}}else bom=0}};
   // a sombra só cobre uns 60 m em volta do carro: o que está mais longe não entra na conta dela
   function ate(){const x=J?J.x:cam.position.x,z=J?J.z:cam.position.z;for(const q in TP){const T=TP[q],i=T.i,a=i.instanceMatrix.array;if(!i.castShadow)continue;let u=0;const lim=niv<2&&q.startsWith('gente')?1500:6100;for(let j=0;j<i.count;j++){const e=j*16,dx=a[e+12]-x,dz=a[e+14]-z;if(dx*dx+dz*dz<lim)u=j+1}T.ns=u;
     if(!T.cort){T.cort=1;i.onBeforeShadow=()=>{T.nt=i.count;i.count=min(i.count,T.ns)};i.onAfterShadow=()=>{i.count=T.nt}}}};
@@ -1657,7 +1663,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 $('nota').insertAdjacentHTML('afterend','<div id="plan"><div class="pg" id="plP"></div><div id="plD"></div><div><b id="plM"></b><span id="plT"></span></div><i id="plB"></i></div><div id="plDep"></div>');
 document.querySelector('#hud .meio').insertAdjacentHTML('beforeend','<button id="bAcerta">Acertar km</button>');
 $('pGraf').insertAdjacentHTML('beforebegin','<button id="pPlan"></button>');$('pGraf').insertAdjacentHTML('afterend','<button id="pQd"></button>');document.head.insertAdjacentHTML('beforeend','<style>#pQd small{font:600 15px/1.1 var(--tc);opacity:.75;display:block}</style>');
-const mostraQd=()=>$('pQd').innerHTML=FPSA==30?'Quadros: 30<small>esquenta menos e gasta menos bateria</small>':'Quadros: 60<small>mais liso, esquenta mais</small>';mostraQd();$('pQd').onclick=()=>{FPSA=FPSA==30?60:30;AMOS=CEL_&&FPSA==30?0:4;grava('fps',FPSA);mostraQd();aplicaQual(graf=='leve'?0:2)};
+const mostraQd=()=>$('pQd').innerHTML=FPSA==30?'Quadros: 30<small>esquenta menos e gasta menos bateria</small>':'Quadros: 60<small>mais liso, esquenta mais</small>';mostraQd();$('pQd').onclick=()=>{FPSA=FPSA==30?60:30;AMOS=CEL_&&FPSA==30?0:4;grava('fps',FPSA);mostraQd();aplicaQual()};
 $('rLargar').insertAdjacentHTML('beforebegin','<button id="rLivro">Estudar a planilha</button>');
 $('oficina').insertAdjacentHTML('afterend','<section id="livro" class="tela folha" hidden><div class="topo"><button id="lvVolta">Voltar</button></div><div class="corpo"><h1>Planilha</h1><p>Cada linha traz o km total, o km desde a linha de cima, o desenho do caminho e o perigo, de uma a três exclamações. A bolinha é você, a seta é a saída.</p><div id="plModo"></div><p class="nota" id="plRes"></p><div id="plLista"></div></div></section>');
 const excl=p=>'!<br>'.repeat(p);
@@ -1698,7 +1704,7 @@ addEventListener('keydown',e=>{if(e.code=='KeyE'&&!e.repeat&&est=='corrida')acer
 // ---------- Cartão na corrida ----------
 let refV=null,falou=null,txV='',jaPerto=null;
 // aviso comum some rápido; o que muda a corrida fica o tempo pedido
-const aviso0=aviso;aviso=(t,d=2)=>aviso0(t,modoPl=='desligada'||/^(Faltou|Perdeu|Quebrou|Radar|Furou|Acabou|Motor ferv|Atolou)/.test(t)?d:min(d,1.7));
+const aviso0=aviso;aviso=(t,d=2)=>aviso0(t,modoPl=='desligada'||/^(Faltou|Perdeu|Quebrou|Radar|Furou|Acabou|Motor ferv|Atolou|Gráfico)/.test(t)?d:min(d,1.7));
 const poe_=(id,t)=>{const e=$(id);if(e.textContent!=t)e.textContent=t};
 const navega0=navega;navega=dt=>{
  if(modoPl=='desligada')return navega0(dt);
@@ -3454,7 +3460,7 @@ const hudM=hud;hud=dt=>{hudM(dt);if(!ab||!J||AC||est!='corrida')return;tq-=dt;if
   return p};
  window.FIS32={PE,duros,sai_,troncos,CX,teto,get pedaco(){return pedaco},mede(){return{mar:J.mar,rot:J.rotG,cor:J.cor}}}}
 // ---------- Avisos na corrida, versão 38: só o que pede ação, pequeno, embaixo do relógio e fora da estrada ----------
-{const PEDE=/^(Quebrou|Furou|A roda foi|Entortou|Motor ferv|Tanque na|Faltou|Perdeu|Radar|Atolou|Sem o sensor|Controle)/,le_=()=>{try{return localStorage.getItem('poeira_avisos')=='todos'}catch(e){return false}};let todos=le_();const av0=aviso;
+{const PEDE=/^(Quebrou|Furou|A roda foi|Entortou|Motor ferv|Tanque na|Faltou|Perdeu|Radar|Atolou|Sem o sensor|Controle|Gráfico)/,le_=()=>{try{return localStorage.getItem('poeira_avisos')=='todos'}catch(e){return false}};let todos=le_();const av0=aviso;
  aviso=(t,d=2)=>{if(est=='corrida'&&!AC&&!todos&&!PEDE.test(t)){if(bot!=2)reage(t);return}av0(t,min(d,2.2))};window.AVISO=(t,d)=>aviso(t,d);
  document.head.insertAdjacentHTML('beforeend','<style>@media(orientation:landscape){body #garagem #gQ strong{overflow-wrap:anywhere}}@media(orientation:landscape) and (max-width:700px){body #garagem #cats button{font-size:12px!important;padding-left:1px!important;padding-right:1px!important;letter-spacing:-.02em}body #garagem #gQ strong{font-size:16px!important;line-height:1!important;white-space:normal!important;overflow:visible!important}body #garagem #gQ span{font-size:12.5px!important;line-height:1.1!important;white-space:normal!important;overflow:visible!important;letter-spacing:-.02em}body #garagem #gQ{gap:6px!important}body #garagem #gQ b{min-width:0!important;width:34px!important;padding:0 2px!important;font-size:18px!important;text-align:center!important}}@media(orientation:landscape){body #hud #aviso{top:calc(max(12px,env(safe-area-inset-top)) + 74px)!important;left:max(12px,env(safe-area-inset-left))!important;right:auto!important;transform:none!important;max-width:min(230px,27vw)!important;font:700 16px/1.15 var(--tc)!important;padding:5px 10px!important;text-align:left!important;pointer-events:none}#hud:has(#mpP:not([hidden])) #aviso{left:calc(max(12px,env(safe-area-inset-left)) + 114px)!important}}</style>');
  ($('pDois')?.querySelector('.lig')||$('pausa')).insertAdjacentHTML('beforeend','<label for="o-avisos">Todos os avisos na corrida<input type="checkbox" id="o-avisos"></label>');const o=$('o-avisos');if(o){o.checked=todos;o.onchange=()=>{todos=o.checked;try{localStorage.setItem('poeira_avisos',todos?'todos':'')}catch(e){}}}}
