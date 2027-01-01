@@ -2,7 +2,15 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 01/01/2027, versão 49 (o mais novo): chat do Padrão HR
+## 01/01/2027, versão 50 (o mais novo): chat do Padrão HR
+
+Árvores da caatinga refeitas. Publicado com o sim do Hangel. **Peguem `jogo.js`, `modelos3d.js` e `index.html` de novo antes de editar.**
+
+- `modelos/veiculo_arvores.json` (novo): 12 plantas com galho que se divide e ramos pequenos no lugar da foto de arbusto esticada. Feitas por `ferramentas/poeira/arvores` (`ramos.py`, `arvores.py` e `atlas.py`, nessa ordem).
+- `jogo.js`: troca juazeiro, sombra, seca, catinga*, secaa, secab, angico, marmeleiro e marmv, de perto e de longe. Se o arquivo não carregar, ficam as antigas do `veiculo_mata`.
+- `massa*` (parede de mata do fundo) e `moita*` continuam do `veiculo_mata`.
+
+## 01/01/2027, versão 49: chat do Padrão HR
 
 Publicado com o sim do Hangel, que achou o gráfico horrível no celular dele e pediu botão de aumentar e diminuir.
 
