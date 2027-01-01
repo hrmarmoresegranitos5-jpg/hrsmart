@@ -2,7 +2,15 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 01/01/2027, versão 50 (o mais novo): chat do Padrão HR
+## 01/01/2027, versão 51 (o mais novo): chat dos gráficos
+
+Revisão dos veículos. Publicado com o sim do Hangel, no jogo e em hrsmart.app.br/poeira. **Peguem `jogo.js` e `liga_r303.js` de novo antes de editar.**
+
+- `liga_r303.js`: `vao.forro` na Jagunço, no 304 e no 373 (ponto escuro e fosco da pintura). Sem ele o forro da porta refletia o céu e apareciam duas tiras claras dentro do para-brisa. **Refez a pintura de um desses? Ache o ponto de novo.**
+- `jogo.js`, `deitaLimpador`: no 373 deitava só a palheta e deixava o braço em pé, solto do vidro.
+- `veiculo_roupa<n>.json` dos 15 pilotos de moto, quadriciclo, UTV e buggy: saíram MANDACARU, SOBRADO, UMBU, ARARA e os outros. Entraram SERTÃO, PILÃO ARCADO, HR MÁRMORES, HR SMART e BAHIA. Só a figura mudou.
+
+## 01/01/2027, versão 50: chat do Padrão HR
 
 Árvores da caatinga refeitas. Publicado com o sim do Hangel. **Peguem `jogo.js`, `modelos3d.js` e `index.html` de novo antes de editar.**
 
