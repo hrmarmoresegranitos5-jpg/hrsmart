@@ -2,7 +2,15 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 01/01/2027, versão 43 (o mais novo): chat do Padrão HR
+## 01/01/2027, versão 44 (o mais novo): chat do Padrão HR
+
+No ramo `painel-rali`, **falta o sim do Hangel para publicar**.
+
+- `liga_painel.js` (novo, depois de `liga_botoes.js`): painel de rali na corrida. Velocímetro de ponteiro (lê o `#vel`, então nunca discorda do visor), marcha, nove luzes de giro (`J.rotG`), tanque, máquina e termômetro que acende com o motor quente. Cronômetro com número âmbar e placa da curva no papel creme da planilha.
+- Só lê `JOGO.J`. O desenho antigo do mostrador (`#mg` da versão 1) continua na página, escondido, porque outros trechos ainda escrevem nele.
+- Mexeu em posição na corrida? Rode `testes/poeira-painel.py`: ele acusa peça por cima de peça em seis situações.
+
+## 01/01/2027, versão 43: chat do Padrão HR
 
 Publicado com o sim do Hangel. Pedido dele: "quero botões de jogo de verdade, esses botões estão feios".
 
