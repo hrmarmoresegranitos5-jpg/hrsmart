@@ -2,7 +2,14 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 01/01/2027, versão 46 (o mais novo): chat do Padrão HR
+## 01/01/2027, versão 47 (o mais novo): chat do Padrão HR
+
+Publicado com o sim do Hangel. O jogo não mudou, só o ícone: caminhonete 303 de frente.
+
+- `kit/marca/apps/poeira-180`, `192`, `512` e `m-512`, montados por `ferramentas/poeira/icone.py`.
+- Trocou de novo? Aumente o `?v=` (agora `?v=2`) em `manifest.json`, `index.html` e `instalar.html`.
+
+## 01/01/2027, versão 46: chat do Padrão HR
 
 Publicado com o sim do Hangel. **O jogo é só deitado. Não traga de volta o modo em pé.**
 
