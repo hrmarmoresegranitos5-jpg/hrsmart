@@ -38,21 +38,21 @@
  "screenshots": [
   {
    "src": "../kit/telas/poeira-c1.jpg?v=2",
-   "sizes": "585x1170",
+   "sizes": "1266x585",
    "type": "image/jpeg",
    "form_factor": "narrow",
    "label": "Escolha o piloto"
   },
   {
    "src": "../kit/telas/poeira-c2.jpg?v=2",
-   "sizes": "585x1170",
+   "sizes": "1266x585",
    "type": "image/jpeg",
    "form_factor": "narrow",
    "label": "A corrida"
   },
   {
    "src": "../kit/telas/poeira-c3.jpg?v=2",
-   "sizes": "585x1170",
+   "sizes": "1266x585",
    "type": "image/jpeg",
    "form_factor": "narrow",
    "label": "A garagem"

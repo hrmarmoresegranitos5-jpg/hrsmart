@@ -1,4 +1,4 @@
-"""Refaz as 4 fotos da tela de instalar (kit/telas/poeira-c1,c2,c3,n1.jpg) com o jogo de verdade.
+"""Refaz as 4 fotos da tela de instalar (kit/telas/poeira-c1,c2,c3,n1.jpg) com o jogo de verdade, sempre deitado.
 python3 -m http.server 8765 na raiz; python3 ferramentas/poeira/fotos-instalar.py pasta [c,n]"""
 import asyncio,sys
 from playwright.async_api import async_playwright
@@ -21,7 +21,7 @@ async def corre(g,nome,num,s,tempo):
     await g.screenshot(path=f'{P}/{nome}.png',timeout=150000);print(nome,flush=True)
 async def main():
   async with async_playwright() as p:
-    for k,w,h,t in(('c',390,780,True),('n',1280,720,False)):
+    for k,w,h,t in(('c',844,390,True),('n',1280,720,False)):
       if k not in Q.split(','): continue
       b=await p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
       c=await b.new_context(viewport={'width':w,'height':h},device_scale_factor=1.5 if t else 1,reduced_motion='reduce',has_touch=t,is_mobile=t,service_workers='block');g=await c.new_page();g.set_default_timeout(200000);g.on('pageerror',lambda e:print('ERRO',e))
@@ -34,7 +34,7 @@ async def main():
         for _ in range(90):
           await g.wait_for_timeout(2000)
           if await g.evaluate("!document.getElementById('ab')"): break
-        await g.evaluate("document.getElementById('lGira').click()");await calma(g,25000);await g.screenshot(path=f'{P}/c1.png');print('c1',await g.evaluate("[CAR.vit.num_,CAR.D.maqs.length]"),flush=True)
+        await calma(g,25000);await g.screenshot(path=f'{P}/c1.png');print('c1',await g.evaluate("[CAR.vit.num_,CAR.D.maqs.length]"),flush=True)
         await g.evaluate("CAR.abre('cGar')");await calma(g,20000);await g.screenshot(path=f'{P}/c3.png');print('c3',flush=True)
         await g.evaluate("document.querySelector('#cGar .sai,#cGar .volta')?.click()");await g.wait_for_timeout(1500)
         await corre(g,'c2',303,2260,1539)
