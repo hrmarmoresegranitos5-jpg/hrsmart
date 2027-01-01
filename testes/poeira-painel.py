@@ -25,8 +25,8 @@ async def main():
         if await g.evaluate("!!JOGO.J"): break
       await g.evaluate("()=>{JOGO.ir(3200);window.T_=setInterval(()=>{const J=JOGO.J;J.comb=16;J.vida=64;J.temp=101;J.rotG=.9},30)}");await g.wait_for_timeout(6000);await g.screenshot(path=f'{P}/pn-{k}.png',timeout=120000)
       r=await g.evaluate("()=>{const v=document.getElementById('vel');Object.defineProperty(v,'textContent',{get:()=>'120',set(){},configurable:true});return 1}");await g.wait_for_timeout(5000)
-      r=await g.evaluate("[document.querySelector('#pRa').getAttribute('transform'),document.querySelector('#pRt').classList.contains('mal'),document.querySelector('#pRm').classList.contains('mal'),document.querySelector('#pRq').classList.contains('mal'),[...document.querySelectorAll('#pR .l')].filter(e=>e.style.fill).length]")
-      ok(k+': ponteiro em 120, tanque e motor acesos, máquina apagada',r[0].startswith('rotate(45') and r[1] and not r[2] and r[3] and r[4]>=7,r);o=await g.evaluate(BATE);ok(k+': nada por cima de nada',not o,o);ok(k+': sem erro',not er,er);await c.close()
+      r=await g.evaluate("[document.querySelector('#pRa').getAttribute('transform'),document.querySelector('#pRt').classList.contains('mal'),document.querySelector('#pRm').classList.contains('mal'),document.querySelector('#pRq').classList.contains('mal'),[...document.querySelectorAll('#pR .l')].filter(e=>e.style.fill).length,[...document.querySelectorAll('#pRt>circle')].every(e=>getComputedStyle(e).stroke=='none'),document.querySelector('#pRt .n').getAttribute('stroke-dasharray').split(' ')[0]]")
+      ok(k+': ponteiro em 120, tanque e motor acesos, máquina apagada',r[0].startswith('rotate(45') and r[1] and not r[2] and r[3] and r[4]>=7 and r[5] and int(r[6])==16,r);o=await g.evaluate(BATE);ok(k+': nada por cima de nada',not o,o);ok(k+': sem erro',not er,er);await c.close()
     await b.close()
   print('problemas:',ruim)
 asyncio.run(main())
