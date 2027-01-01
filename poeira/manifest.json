@@ -37,28 +37,28 @@
  ],
  "screenshots": [
   {
-   "src": "../kit/telas/poeira-c1.jpg",
+   "src": "../kit/telas/poeira-c1.jpg?v=2",
    "sizes": "585x1170",
    "type": "image/jpeg",
    "form_factor": "narrow",
    "label": "Escolha o piloto"
   },
   {
-   "src": "../kit/telas/poeira-c2.jpg",
+   "src": "../kit/telas/poeira-c2.jpg?v=2",
    "sizes": "585x1170",
    "type": "image/jpeg",
    "form_factor": "narrow",
    "label": "A corrida"
   },
   {
-   "src": "../kit/telas/poeira-c3.jpg",
+   "src": "../kit/telas/poeira-c3.jpg?v=2",
    "sizes": "585x1170",
    "type": "image/jpeg",
    "form_factor": "narrow",
    "label": "A garagem"
   },
   {
-   "src": "../kit/telas/poeira-n1.jpg",
+   "src": "../kit/telas/poeira-n1.jpg?v=2",
    "sizes": "1280x720",
    "type": "image/jpeg",
    "form_factor": "wide",
