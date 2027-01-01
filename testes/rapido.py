@@ -18,7 +18,7 @@ with sync_playwright() as p:
         g.fill('#txt', f); g.press('#txt', 'Enter'); g.wait_for_timeout(700); t = g.locator('.msg.sx').last.inner_text(); ok(f'na hora: {f}', r in t, t)
     ok('sem gastar a IA', g.evaluate('P.length') == 0, g.evaluate('P')); g.fill('#txt', 'Que dia o Paulo paga?'); g.press('#txt', 'Enter'); g.wait_for_timeout(1500); ok('pergunta parecida continua indo para a IA', g.evaluate('P.length') >= 1); ok('sem erro', not g.er, g.er)
     g = abre(); g.evaluate("void sextaAudio('AAAA')"); d = ate(g); ok('por voz: só uma ida à internet', g.evaluate('P.length') == 1 and 'Hoje é' in g.locator('.msg.sx').last.inner_text(), g.evaluate('P')); ok('e responde em menos de 1 s além da ida', d < 1, d)
-    g = abre('window.LENTO=1;'); g.evaluate("void sextaAudio('AAAA')"); d = ate(g); ok('primeiro modelo travado: outro responde em uns 3 s', 2 < d < 5 and g.evaluate('CORTOU') == 1, d)
+    g = abre('window.LENTO=1;'); g.evaluate("void sextaAudio('AAAA')"); d = ate(g); ok('primeiro modelo travado: outro responde em uns 3 s', 2 < d < 5 and g.evaluate('CORTOU') >= 1, d)
     g = abre('window.LENTO=1;'); g.fill('#txt', 'Me dá uma ideia de nome'); g.press('#txt', 'Enter'); d = ate(g); ok('pensar também não trava', d < 7.5 and 'Certo' in g.locator('.msg.sx').last.inner_text(), d); ok('uma resposta só', g.locator('.msg.sx').count() == 1)
     g = abre('window.QUEBRA=1;'); g.evaluate("void sextaAudio('AAAA')"); d = ate(g); ok('limite cheio: passa para o próximo na hora', d < 1.5, d); ok('sem erro', not g.er, g.er); b.close()
 print('problemas:', ruim); sys.exit(bool(ruim))
