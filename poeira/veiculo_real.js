@@ -64,10 +64,11 @@ ${M.la.length?`if(abs(position.x)>${f(M.lx)}&&position.y<${f(M.ly)}&&(${M.la.map
 const SUJO=`float b_=smoothstep(1.25,.42,vL_.y)*.80+smoothstep(-.7,-2.1,vL_.z)*.42+max(0.,vN_.y)*.16;
 float pe_=smoothstep(14.,3.,length(vViewPosition));vec3 qs_=vL_*vec3(3.1,3.6,1.7)+vec3(0.,vL_.z*.8,0.);
 float n1_=rn_(qs_)*.52+rn_(qs_*2.7+7.)*.28+rn_(qs_*6.9+3.)*.20,gr_=mix(.5,rn_(vL_*vec3(61.,64.,43.))*.6+rn_(vL_*171.)*.4,pe_),n2_=mix(n1_,gr_,.55);
-float fi_=(.04+.24*b_)*(.55+.9*n1_)*(.72+.56*gr_)*(.5+uS_);
-float ba_=smoothstep(.56,.80,b_*(.52+.44*uS_)+(n1_-.5)*1.05+(gr_-.5)*.20);
-float rs_=0.;for(int e_=0;e_<2;e_++){float es_=e_==0?24.:57.;vec3 qr_=vL_*vec3(es_,es_*.62,es_)+vec3(0.,n1_*1.4,0.)+float(e_)*5.3;vec3 ir_=floor(qr_);vec3 fr_=fract(qr_)-.5;float h_=rh_(ir_);vec3 ce_=(vec3(rh_(ir_+1.7),rh_(ir_+4.1),rh_(ir_+9.4))-.5)*.5;float ra_=.08+.30*h_*h_;rs_=max(rs_,smoothstep(ra_,ra_*.55,length(fr_-ce_))*step(1.-(b_*b_*.95+.02)*uS_,rh_(ir_+13.)));}
-float sj_=clamp(max(fi_,max(ba_*(.80+.25*gr_),rs_*.85*pe_)),0.,1.);
+float la_=sg_.z*smoothstep(1.75,.75,vL_.y+(n1_-.5)*.5),uE_=uS_*(1.-.92*la_),wt_=sg_.w*smoothstep(1.9,.8,vL_.y)*smoothstep(.22,.55,gr_*.35+n1_*.65+sg_.w*.35-.12);
+float fi_=(.04+.24*b_)*(.55+.9*n1_)*(.72+.56*gr_)*(.5+uE_);
+float ba_=smoothstep(.56,.80,b_*(.52+.44*uE_)+(n1_-.5)*1.05+(gr_-.5)*.20);
+float rs_=0.;for(int e_=0;e_<2;e_++){float es_=e_==0?24.:57.;vec3 qr_=vL_*vec3(es_,es_*.62,es_)+vec3(0.,n1_*1.4,0.)+float(e_)*5.3;vec3 ir_=floor(qr_);vec3 fr_=fract(qr_)-.5;float h_=rh_(ir_);vec3 ce_=(vec3(rh_(ir_+1.7),rh_(ir_+4.1),rh_(ir_+9.4))-.5)*.5;float ra_=.08+.30*h_*h_;rs_=max(rs_,smoothstep(ra_,ra_*.55,length(fr_-ce_))*step(1.-(b_*b_*.95+.02)*uE_,rh_(ir_+13.)));}
+float sj_=clamp(max(fi_,max(ba_*(.80+.25*gr_),rs_*.85*pe_)),0.,1.)*(1.-.8*la_);
 diffuseColor.rgb=mix(diffuseColor.rgb,uC_*mix(1.10,.62+.45*gr_,max(ba_,rs_)),sj_*mix(.45,.92,smoothstep(.02,.18,dot(diffuseColor.rgb,vec3(.333)))));
 `;
 function trata(m,mod,ux,geral){if(m.vr_)return;m.vr_=1;const c0=m.onBeforeCompile,k0=m.customProgramCacheKey();mats.add(m);m.envMap=ENV.value||m.envMap;m.envMapIntensity=.86;m.metalness=1;m.roughness=1;

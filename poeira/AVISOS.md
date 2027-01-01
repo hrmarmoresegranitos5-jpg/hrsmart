@@ -2,7 +2,18 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 01/01/2027, versão 47 (o mais novo): chat do Padrão HR
+## 01/01/2027, versão 48 (o mais novo): chat dos gráficos
+
+Água que lava e pneu que amassa. Publicado com o sim do Hangel, no jogo e em hrsmart.app.br/poeira. **Peguem `jogo.js`, `veiculo_real.js` e `index.html` de novo antes de editar.**
+
+- `liga_lava.js` (novo, antes de `liga_solda.js`). Água limpa tira barro e poeira e deixa a máquina molhada; seca em uns 15 s. A terra volta primeiro na roda, depois na lataria. Atoleiro suja, não lava.
+- Pneu: achata no chão com o peso, mais quando está murcho e no pouso; no ar volta a ser redondo. Só na máquina do jogador. Moto fica de fora, porque corre com mousse.
+- `jogo.js`, em `suja()`: `sg_` agora tem quatro valores (barro, sangue, limpo, molhado) e a roda ganhou `pn_` (quanto amassa, raio). `veiculo_real.js`: `SUJO` usa `uE_` no lugar de `uS_`.
+- `latas()`: lataria sem cor de vértice não derruba mais a largada feita antes de o modelo chegar.
+- Chat das motos: nada muda no `liga_r4.js`. A moto também lava na água.
+- O aviso antigo de "303 começa com o dano da corrida anterior" era só do teste: o modelo ainda não tinha chegado.
+
+## 01/01/2027, versão 47: chat do Padrão HR
 
 Publicado com o sim do Hangel. O jogo não mudou, só o ícone: caminhonete 303 de frente.
 
