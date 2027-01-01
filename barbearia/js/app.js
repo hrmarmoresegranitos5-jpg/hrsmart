@@ -6,7 +6,7 @@ import { durBase, durServ,
 } from './core.js?v=178';
 import { qrSvg } from './qr.js?v=115';
 import { lerFolga, frasesAviso, diaTxt, parteTxt } from './folga.js?v=1';
-import { figurinha } from './figurinhas.js?v=1';
+import { figurinha } from './figurinhas.js?v=3';
 import { confere, suspeitas, semNome, MOTIVO } from './revisao.js?v=1';
 import * as TERMOS from '../../kit/termos/termos.js?v=1';
 import { registraAcesso } from '../../kit/acesso/acesso.js?v=1';
@@ -4840,10 +4840,12 @@ async function enviaPendentesZap() {
 // ---- FIGURINHAS (Hangel, 29/12/2026): horário marcado, muito obrigada e tá na régua. Desligadas até o dono ligar.
 // Só no programa que sabe mandar (1.8+), junto do texto, e cada uma no máximo 1 vez em 12 h por cliente.
 const figLigada = () => S.bar.assistente?.figurinhas === true && !!window.desktop?.zap?.figurinhas;
+// a letra da demonstração não é logo: sem logo de verdade, a figurinha leva o nome da barbearia
+const marcaFig = () => { const l = S.bar.logo || '', d = window.DemoMarca; return { logo: d && !d.bitt && l === d.logo && l.startsWith('data:image/svg+xml,') ? '' : l, nome: S.bar.nome }; };
 async function figPara(tipo, c) {
   if (!figLigada()) return '';
   if ((c?.msgs || []).some(x => x.fig === tipo && Date.now() - Date.parse(x.em) < 12 * 3600e3)) return '';
-  return figurinha(tipo, { logo: S.bar.logo || '', nome: S.bar.nome });
+  return figurinha(tipo, marcaFig());
 }
 const FIG_AUTO = { confirmaSite: 'marcado', obrigada: 'obrigada' };
 // o cliente acabou de receber a confirmação com essa hora (menos de 70 min antes do corte): o lembrete seria repetido
@@ -4998,8 +5000,8 @@ ACT.zapBotoes = async el => { await DB.saveBar({ assistente: { ...(S.bar.assiste
 ACT.zapFig = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), figurinhas: el.checked } }); toast(el.checked ? `${nomeZap()} vai mandar figurinhas` : 'Figurinhas desligadas', 'ok'); };
 ACT.zapVerFig = async () => {
   const L = [['marcado', 'Quando confirma o horário'], ['obrigada', 'Depois do corte'], ['regua', 'Quando o cliente manda figurinha']];
-  const us = await Promise.all(L.map(([k]) => figurinha(k, { logo: S.bar.logo || '', nome: S.bar.nome })));
-  sheet(`${sh('Figurinhas', 'O cliente recebe assim no WhatsApp')}<div class="fig-ver">${L.map(([, t], i) => `<figure>${us[i] ? `<img src="${us[i]}" alt="">` : '<span class="muted">Não abriu. Confira a internet.</span>'}<figcaption>${t}</figcaption></figure>`).join('')}</div><p class="muted">São feitas com a logo que está em Ajustes. Cada uma vai no máximo uma vez em 12 horas para o mesmo cliente.</p>`);
+  const us = await Promise.all(L.map(([k]) => figurinha(k, marcaFig())));
+  sheet(`${sh('Figurinhas', 'O cliente recebe assim no WhatsApp')}<div class="fig-ver">${L.map(([, t], i) => `<figure>${us[i] ? `<img src="${us[i]}" alt="">` : '<span class="muted">Não abriu. Confira a internet.</span>'}<figcaption>${t}</figcaption></figure>`).join('')}</div><p class="muted">${marcaFig().logo ? 'No meio vai a logo que está em Ajustes.' : 'Sem logo em Ajustes, vai o nome da barbearia.'} Cada uma vai no máximo uma vez em 12 horas para o mesmo cliente.</p>`);
 };
 ACT.zapAgradece = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), agradece: el.checked } }); toast(el.checked ? `${nomeZap()} vai agradecer depois de cada corte` : 'Agradecimento desligado', 'ok'); };
 ACT.zapSempre = async el => { await DB.saveBar({ assistente: { ...(S.bar.assistente || {}), sempre: el.checked, ligada: el.checked ? true : (S.bar.assistente?.ligada ?? true), ligadaDia: diaLocal() } }); toast(el.checked ? `${nomeZap()} vai atender 24 horas, todo dia` : `${nomeZap()} volta a desligar no fim do dia`, 'ok'); };
