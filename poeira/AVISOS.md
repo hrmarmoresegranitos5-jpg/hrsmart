@@ -8,6 +8,8 @@ No ramo `botoes-jogo`, **falta o sim do Hangel para publicar**. Pedido dele: "qu
 
 - `liga_botoes.js` (novo, depois de `liga_cor.js`): botões viram placas de rali, com espessura, contorno, parafuso, ícone cheio e afundar no toque. Só aparência; nenhum id ou clique mudou.
 - Tipos: aço (comum), verde (anda para a frente), vermelho (sai ou vende), placa creme (atalhos do menu), cor da máquina (escolhido). **Botão novo: ponha o seletor na lista `PLACA`.** Nada de vidro fosco nem linha fina em botão.
+- Aba, filtro ou opção escolhida: a tela precisa marcar `aria-pressed="true"` **e** estar na lista `ESC`, senão o escolhido não aparece.
+- Toque faz som de chapa e treme de leve (respeita Som e Vibração). Volante com pegada na cor da máquina. Plaquinha que só informa (dinheiro, nível) é chapada, para não parecer botão.
 - Pedais de alumínio e botões redondos de painel na corrida. "Ver em 3D" subiu no celular em pé, porque cobria o botão de baixo.
 
 ## 01/01/2027, versão 42: chat do Padrão HR
