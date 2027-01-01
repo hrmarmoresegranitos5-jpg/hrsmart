@@ -2,7 +2,16 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 01/01/2027, versão 51 (o mais novo): chat dos gráficos
+## 01/01/2027, versão 52 (o mais novo): chat do Padrão HR
+
+Água com reflexo, chão molhado e casas com desgaste. Publicado com o sim do Hangel, no jogo e em hrsmart.app.br/poeira. **Peguem `jogo.js`, `graficos.js` e `liga_casas.js` de novo antes de editar.**
+
+- `graficos.js`: `uEsp` e `ESPELHO`. Do nível 3 (Alto) para cima, o quadro pronto fica guardado em meia resolução, com a distância no alfa, e a água procura nele o que refletir no quadro seguinte. **Material novo de água ou vidro?** Junte `...uEsp` nos uniforms, `${ESPELHO}` no shader e chame `espelho(ponto, reflexo)`: devolve cor e quanto confiar (0 = use o céu simples).
+- `graficos.js`, `solo()`: terra escura, lisa e com brilho em volta da água (`mo_`).
+- `jogo.js`: só o `matLama` passou a usar o espelho.
+- `liga_casas.js`: reboco caído com adobe, água do beiral, barro no pé e telha escura, por cima da textura. O desenho sai do lugar da casa, então não se repete. Vale em todos os níveis. Falta nas igrejas, na capela, na taipa e em `casaVar`.
+
+## 01/01/2027, versão 51: chat dos gráficos
 
 Revisão dos veículos. Publicado com o sim do Hangel, no jogo e em hrsmart.app.br/poeira. **Peguem `jogo.js` e `liga_r303.js` de novo antes de editar.**
 
