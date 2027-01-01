@@ -1,0 +1,5 @@
+// sexta/andamento.json: formato e nada que não possa ser público. Uso: node testes/andamento.mjs
+import fs from 'node:fs'; let ruim = 0; const ok = (n, c) => { if (!c) { ruim++; console.log('ERRO', n); } }, A = JSON.parse(fs.readFileSync(new URL('../sexta/andamento.json', import.meta.url), 'utf8'));
+const RUIM = /claude|gemini|anthropic|codex|firebase|cloudflare|senha|token|vulnerab|R\$|\d{4,}-?\d{4}|—|–|barão|bittencourt|roberto|janiel|cavalheiro|ellen|noemi|hugo|cassio|queila|matheus/i; let n = 0;
+for (const [k, x] of [...Object.entries(A.sistemas), ...Object.entries(A.aparte)]) { ok(k + ': chave', A.sistemas[k] || /^[0-9a-f]{8}$/.test(k)); ok(k + ': até 6 feitos', x.feito.length <= 6); for (const [d, t] of x.feito) { n++; ok(`${k}: data ${d}`, /^20\d\d-\d\d-\d\d$/.test(d)); ok(`${k}: ${t}`, t.length <= 140 && !RUIM.test(t)); } for (const t of x.falta) { n++; ok(`${k}: ${t}`, t.length <= 140 && !RUIM.test(t)); } }
+console.log(n, 'linhas'); console.log('problemas:', ruim); process.exit(ruim ? 1 : 0);

@@ -1,0 +1,154 @@
+{
+ "sobre": "Andamento de cada sistema, para o Sexta-feira contar ao Hangel. Regras em docs/ANDAMENTO.md. Arquivo público: sem nome de cliente, telefone, valor ou senha.",
+ "sistemas": {
+  "padaria": {
+   "feito": [
+    [
+     "2027-01-01",
+     "Botões de vender no tamanho normal ou grande, em Ajustes."
+    ],
+    [
+     "2026-12-31",
+     "Página Funções novas: o cliente pede, confere as fotos e aprova."
+    ],
+    [
+     "2026-12-31",
+     "Aceite dos termos e registro de quem entrou no sistema."
+    ]
+   ],
+   "falta": [
+    "Função nova aprovada: avisar o celular do cliente quando ela ficar pronta. Hoje ele só vê quando abre o sistema."
+   ]
+  },
+  "mercadinho": {
+   "feito": [
+    [
+     "2027-01-01",
+     "Botões de vender no tamanho normal ou grande, em Ajustes."
+    ],
+    [
+     "2026-12-31",
+     "Página Funções novas: o cliente pede, confere as fotos e aprova."
+    ],
+    [
+     "2026-12-31",
+     "Aceite dos termos e registro de quem entrou no sistema."
+    ]
+   ],
+   "falta": [
+    "Função nova aprovada: avisar o celular do cliente quando ela ficar pronta. Hoje ele só vê quando abre o sistema."
+   ]
+  },
+  "barbearia": {
+   "feito": [
+    [
+     "2026-12-31",
+     "Aceite dos termos pelo dono e registro de quem entrou no sistema."
+    ],
+    [
+     "2026-12-29",
+     "Figurinhas da atendente do WhatsApp, que vêm desligadas."
+    ]
+   ],
+   "falta": [
+    "O dono ver as figurinhas da atendente e dizer se quer ligar.",
+    "Testar o envio das figurinhas num WhatsApp de verdade.",
+    "Levar a página Funções novas para este sistema."
+   ]
+  },
+  "estudio": {
+   "feito": [
+    [
+     "2026-12-31",
+     "Aceite dos termos e registro de quem entrou no sistema."
+    ],
+    [
+     "2026-12-29",
+     "Apagar a cliente apaga também a foto que ela mandou."
+    ]
+   ],
+   "falta": [
+    "Levar a página Funções novas para este sistema."
+   ]
+  },
+  "marmoraria": {
+   "feito": [
+    [
+     "2026-12-31",
+     "Aceite dos termos e registro de quem entrou no sistema."
+    ]
+   ],
+   "falta": [
+    "Levar a página Funções novas para este sistema."
+   ]
+  },
+  "atelie": {
+   "feito": [
+    [
+     "2026-12-31",
+     "Aceite dos termos e registro de quem entrou no sistema."
+    ]
+   ],
+   "falta": [
+    "Levar a página Funções novas para este sistema."
+   ]
+  },
+  "fotos": {
+   "feito": [
+    [
+     "2026-12-31",
+     "Aceite dos termos e registro de quem entrou no sistema."
+    ]
+   ],
+   "falta": [
+    "Levar a página Funções novas para este sistema."
+   ]
+  },
+  "sexta": {
+   "feito": [
+    [
+     "2027-01-01",
+     "Eu conto o andamento de cada sistema."
+    ],
+    [
+     "2027-01-01",
+     "Data e hora na hora, sem esperar a internet."
+    ],
+    [
+     "2027-01-01",
+     "Botão Ajustar à minha voz e escuta que volta sozinha."
+    ],
+    [
+     "2027-01-01",
+     "Vídeos pedidos por aqui, com estúdio 3D e prévia."
+    ]
+   ],
+   "falta": [
+    "Você ajustar a minha escuta à sua voz e ver se eu atendo pelo nome.",
+    "O primeiro vídeo pedido de verdade por aqui."
+   ]
+  }
+ },
+ "aparte": {
+  "f236dde9": {
+   "feito": [
+    [
+     "2027-01-01",
+     "Pagamento direto no site, no ar, mas desligado."
+    ],
+    [
+     "2027-01-01",
+     "Entrega com dia e horário a combinar na compra pelo site."
+    ],
+    [
+     "2026-12-31",
+     "Página de links para a bio do Instagram e do WhatsApp."
+    ]
+   ],
+   "falta": [
+    "O dono conectar a conta de pagamento no painel, pagar o teste e ligar o botão.",
+    "Você aprovar a atendente do WhatsApp, que está pronta só para teste, e escolher o número dela."
+   ]
+  }
+ }
+}

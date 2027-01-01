@@ -12,6 +12,7 @@ Os outros repositórios (Hr, Cear-, Novo-app, lider…) e os chats seguem ESTES 
 | `PADRAO-ORCAMENTO-HR.md` | **quanto vale cada sistema (25/12/2026)**: o Claude sempre faz o orçamento ao terminar um sistema, uma demonstração de cliente ou uma função grande; tabela única de implantação e mensalidade (obrigatório) |
 | `PADRAO-VIDEO-HR.md` | **vídeos (27/12/2026)**: telas, tamanho, voz, som, roteiro, animação e conferência; arquivos prontos em `midia/modelo-video/` (obrigatório em todo vídeo) |
 | `PADRAO-JOGO-HR.md` | **jogos (28/12/2026)**: aparência, física, leveza no celular, som e conferência automática (obrigatório em jogo) |
+| `ANDAMENTO.md` | **o que foi feito e o que falta (01/01/2027)**: ao terminar, atualizar `sexta/andamento.json`, que o Sexta-feira lê para o Hangel |
 | `BIBLIOTECA-PADROES.md` | as referências que o Hangel monta a partir de vídeos (obrigatório) |
 | `HR-SMART-COMO-COMBINAR.md` | **manual 3.1 (19/12/2026)**: como escolher e combinar funções por sistema e etapa, tema, e a direção de animação para sites (cena de rolagem com começo, transformação e destino). Receita executável em `receitas/HR-Smart-Brasa.html` (obrigatório) |
 | `AUDITORIA-ATENDIMENTO.md` | modelo da auditoria de atendimento que a HR Smart faz em cada cliente (roteiro, checklist, equipamentos com preço) |
