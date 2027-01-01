@@ -1,0 +1,7 @@
+{
+  "dur": 13.5, "vira": 5.0, "capa": 9.0, "legenda_y": 1480,
+  "falas": [["c1", 0.1, "2026{6} foi incrível!"], ["c2", 1.72, "Mas agora, dá licença!"], ["c3", 4.75, "Chegou 2027{6}!"], ["c4", 6.4, "A HR{2} Smart agradece a cada cliente que confiou na gente."], ["c5", 9.62, "Feliz ano novo, e muitas vendas!"]],
+  "clarao": [3.0, 5.0],
+  "efeitos": [[3.0, "passa"], [3.0, "batida"], [5.0, "sobe"], [5.0, "batida"], [5.3, "brilho"], [11.7, "brilho"]],
+  "final": { "t": 11.55, "linhas": [["HR Smart", 120, 820, 1420, [255, 255, 255]], ["hrsmart.app.br", 50, 600, 1580, [150, 222, 255]]] }
+}
