@@ -16,8 +16,8 @@ import { falarNatural, falarPropria, prepararVoz, aoBaixarVoz, calarVoz, paraFal
 import { criarOuvido, certeza } from './ouvido.js?v=4';
 import { andamento } from './andamento.js?v=3';
 import { vitrine } from './vitrine.js?v=1';
-import { diario } from './diario.js?v=1';
-import { obras } from './obra.js?v=9';
+import { diario } from './diario.js?v=2';
+import { obras } from './obra.js?v=10';
 import { cara } from './cara.js?v=2';
 import { proposta } from './proposta.js?v=1';
 import { melhorias } from './melhorias.js?v=1';
@@ -381,7 +381,7 @@ const CARA = cara({ S, demo: DEMO, sem, toast, render: () => render(), I, aoPain
 const PROP = proposta({ S, demo: DEMO, sem, toast, render: () => render(), I, marca: () => CARA.marca(), visita: VIS }); Object.assign(FERR, PROP.FERR);
 const MEL = melhorias({ S, DB: BD, demo: DEMO, sem, toast, render: () => render(), I, obras: () => OB.lista() }); Object.assign(FERR, MEL.FERR);
 const VID = videos({ S, demo: DEMO, sem, toast, render: () => render(), I, OB: () => OB }); Object.assign(FERR, VID.FERR);
-const DIA = diario({ S, sem, esc, demo: DEMO, apresenta: APRESENTA, api: r => OB.api(r), addMsg: m => addMsg(m) }); Object.assign(FERR, DIA.FERR);
+const DIA = diario({ S, sem, esc, demo: DEMO, apresenta: APRESENTA, api: r => OB.api(r), addMsg: m => addMsg(m), toast, sisDe: e => { const c = acharCliente(String(e.cliente || '').split(',').pop().trim()); return c?.sistema ? OB.ach(c.sistema) : c ? '' : OB.ach(`${e.cliente} ${e.assunto}`.replace(/\b(no|do|pelo|seu) celular\b|\bfotos?\b/gi, '')); }, manda: (k, f) => { const r = FERR.pedir_mudanca.f({ sistema: k, mudanca: f }); if (r?.fala) responder(r.fala); } }); Object.assign(FERR, DIA.FERR);
 const VIT = vitrine({ S, sem, esc, I, apresenta: APRESENTA, achaCli: n => acharCliente(n), addMsg: m => addMsg(m), abre: u => { if (NATIVO) return NATIVO.abrir(u); if (S.aj?.ok && /^https:/.test(u)) return aj('abrir_url', { url: u }); const w = window.open(u, '_blank'); if (w) try { w.opener = null; } catch { } }, apresentar: k => comecarApresentacao({ sistema: k, loja: '', preco: false }) }); Object.assign(FERR, VIT.FERR);
 const ANDA = andamento({ S, sem, esc, demo: DEMO, apresenta: APRESENTA, achaCli: n => acharCliente(n), obras: () => OB.lista(), addMsg: m => addMsg(m), diario: n => DIA.conta({ assunto: n }) }); Object.assign(FERR, ANDA.FERR);
 const OB = obras({ S, DB, demo: DEMO, apresenta: APRESENTA, sem, addMsg: m => addMsg(m), pedir: (...a) => pedir(...a), responder: t => responder(t), toast, render: () => render(), I, falar: t => falar(t), achaCli: n => acharCliente(n), paraVisita: l => VIS.poeFotos(l) }); Object.assign(FERR, OB.FERR); OB.sala.aoMudar(x => aoPainel(x ? { cheia: 1 } : { normal: 1 }));
@@ -464,6 +464,7 @@ O texto dele vem de reconhecimento de voz e ERRA NOMES: nome estranho ou que nã
 ${AVISO_SIGILO}
 O que muda dado ou manda mensagem só acontece depois do "sim" dele: chame a ferramenta, e quando vier aguardando_confirmacao pergunte em uma frase curta se pode.
 Você não lê as conversas do WhatsApp. Não tem acesso à HR Mármores e Granitos (isso é com a Helena).
+Mudança em sistema, site ou código NUNCA depende do computador nem do Ajudante do PC: use pedir_mudanca para uma mudança e aplicar_pendencias quando ele mandar fazer o que falta. O Ajudante do PC só abre programas, pastas e impressão.
 Você é homem, com voz masculina: refira-se a si mesmo sempre no masculino ("obrigado", "pronto", "o Sexta-feira").
 Você é também o conselheiro dele: conhece de negócio, vendas, marketing e tecnologia. Não espere ordem para avisar de um risco ou sugerir o próximo passo, em uma frase. Quando ele estiver errado, diga com respeito e explique. Para pergunta que exige conhecimento ou dado atual, chame conselheiro em vez de responder de cabeça; se vier ja_na_tela, fale só o resumo.
 Os manuais que o conselheiro consulta falam de: ${ASSUNTOS}.
@@ -923,7 +924,7 @@ const ACT = {
   entrar: async () => { try { await DB.login(); } catch (e) { toast('Não foi possível entrar: ' + (e.code || e.message), 'erro'); } },
   sair: () => DB.logout(),
 };
-Object.assign(ACT, VIT.ACT, VIS.ACT, OB.ACT, CARA.ACT, PROP.ACT, MEL.ACT, VID.ACT);
+Object.assign(ACT, DIA.ACT, VIT.ACT, VIS.ACT, OB.ACT, CARA.ACT, PROP.ACT, MEL.ACT, VID.ACT);
 if (NO_PAINEL) addEventListener('message', e => { if (e.origin !== location.origin || e.source !== parent) return; const p = e.data?.painel; if (p?.visita !== undefined) VIS.abrir(p.visita); if (p?.mudanca) OB.abreUltima(); if (p?.fazer) OB.doCliente(p.fazer); if (p?.melhorias) MEL.abre(p.melhorias); if (p?.dia) { S.view = 'sexta'; render(); comando('meu dia'); } if (p?.acorda && ouv.ligado && !ouv.rodando) { ouv.acordar(); setTimeout(() => estado(S.estado), 250); } });
 if (/#visita/.test(location.hash)) S.view = 'visita';
 const IN = { soMinha: el => { NATIVO.soMinhaVoz(el.checked); toast(el.checked ? 'Só a sua voz' : 'Qualquer voz', 'ok'); }, ouvir: el => el.checked ? ouvirLigar() : ouvirDesligar(), voz: el => { ls.set(K.voz, el.value); ls.set(K.vozIA, 'aparelho'); render(); falar('Assim fica a voz do aparelho.'); }, central: el => { ls.set(K.central, el.checked ? '1' : '0'); falar('Às ordens, chefe. É assim que eu vou falar com você.'); }, vozIA: el => { ls.set(K.vozIA, el.value); falar('Às ordens, chefe. É assim que eu vou falar com você.'); } };

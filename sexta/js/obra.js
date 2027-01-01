@@ -163,5 +163,5 @@ export function obras({ S, DB, demo, apresenta, sem, addMsg, pedir, responder, t
   async function abreUltima() { S.view = 'sexta'; render(); for (let i = 0; i < 12 && !meus().length; i++) { await ler(); if (!meus().length) await new Promise(r => setTimeout(r, 700)); } const l = meus().filter(m => m.est !== 'desistiu').sort((a, b) => (b.mexeu || b.em) - (a.mexeu || a.em)), m = l.find(x => ['pronto', 'falhou'].includes(x.est)) || l[0]; if (!m) return; cartao(m.id); SL.abre(m.id); pinta(); if (m.est === 'pronto') falar(vd(m) ? 'O vídeo ficou pronto. Toque para assistir.' : `A mudança no sistema ${doSis(m.sis)} ficou pronta. Veja as fotos na tela.`); }
   // vídeos: o pedido nasce na tela Vídeos (videos.js)
   const pedeVideo = (texto, video) => novo('video', texto, '', video), videos = () => meus().filter(m => vd(m) && m.est !== 'desistiu');
-  return { api, anexoV, pintaAn, pedeVideo, videos, abreUltima, doCliente, sala: SL, ACT, FERR, frase, secao, pinta, comeca: ler, lista: () => L };
+  return { api, ach, anexoV, pintaAn, pedeVideo, videos, abreUltima, doCliente, sala: SL, ACT, FERR, frase, secao, pinta, comeca: ler, lista: () => L };
 }
