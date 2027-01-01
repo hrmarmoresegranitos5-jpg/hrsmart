@@ -2,7 +2,15 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 01/01/2027, versão 45 (o mais novo): chat do Padrão HR
+## 01/01/2027, versão 46 (o mais novo): chat do Padrão HR
+
+Publicado com o sim do Hangel. **O jogo é só deitado. Não traga de volta o modo em pé.**
+
+- `gira.js` versão 3: saíram os botões de virar e a escolha guardada. O sensor só escolhe para qual dos dois lados deitar. `GIRA.muda` continua existindo, mas nunca põe em pé.
+- Tela nova não precisa mais de desenho em pé. Mexeu em tela? Rode `testes/poeira-deitado.py`.
+- Fotos de instalar novas, feitas por `ferramentas/poeira/fotos-instalar.py`, e fundo `kit/telas/poeira-fundo.jpg`.
+
+## 01/01/2027, versão 45: chat do Padrão HR
 
 Publicado com o sim do Hangel. O jogo não mudou, só a foto que aparece no link.
 
