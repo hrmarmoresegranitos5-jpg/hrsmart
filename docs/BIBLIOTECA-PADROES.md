@@ -337,3 +337,12 @@ Regra: todo sistema novo tem no mínimo 2, 7, 12, 16 e — no notebook — 10 e 
 **326 · Sistemas — O que evita processo e retrabalho (dois vídeos do Hangel, 31/12/2026).** De @lotus_sistemas_manutencoes ("Seu sistema dá processo?") entraram no `PADRAO-HR-SMART.md` o registro de acesso por 6 meses, o contrato que diz de quem é o sistema, as licenças em dia e o plano para vazamento (`PLANO-VAZAMENTO.md`); os outros itens da lista já existiam. De @jorgedaweb ("passagem de plantão") entrou no `AGENTS.md` anotar o que foi tentado e não deu certo. A parte de lei foi conferida no Planalto e no texto da resolução da ANPD, não só no vídeo.
 
 **327 · Vídeo — Lista que se completa e dois personagens (mesmo vídeo de @lotus_sistemas_manutencoes, 31/12/2026).** Virou dois itens da seção 7 do `PADRAO-VIDEO-HR.md`.
+
+**328 · Site e sistema — Antes e depois arrastando a barra (vídeo do Hangel, 01/01/2027, @a_novaera.ai, parte 7).** Duas fotos do mesmo lugar, uma barra no meio. Peça pronta em `kit/antes-depois/` (vitrine em `demo.html`, modo de usar no começo do `.js`).
+· **Usar quando** o trabalho muda o lugar ou a pessoa: pedra, obra, móvel, piscina, cabelo, unha, sobrancelha, lataria. Também para mostrar a melhoria de uma tela.
+· Arrastar para o lado mexe na barra; para cima e para baixo a página continua rolando. Tocar leva a barra até ali. Tocar em "Antes" ou "Depois" mostra a foto inteira. Setas do teclado também mexem.
+· Balança uma vez quando aparece, para a pessoa entender que arrasta. Com movimento reduzido, não balança.
+· **As duas fotos com o mesmo lugar, ângulo e distância.** Sem isso a barra não compara nada: melhor pôr uma embaixo da outra.
+· **Só foto verdadeira do serviço.** Desenho, 3D ou montagem leva o aviso na própria foto (`data-exemplo`). Rosto ou corpo de cliente, só com a autorização dela registrada.
+· Testar: `testes/antes-depois.py` (dedo, mouse, teclado, foto que não abre, sem JavaScript).
+· Do mesmo vídeo, para jogo: cor do menu acompanhando o veículo escolhido (ainda não feito no Sertão Bruto). Qualidade para aparelho fraco e girar em 360° já existiam.
