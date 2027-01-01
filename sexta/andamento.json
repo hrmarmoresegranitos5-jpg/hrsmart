@@ -108,6 +108,10 @@
    "feito": [
     [
      "2027-01-01",
+     "Diário do que você fez em outras conversas."
+    ],
+    [
+     "2027-01-01",
      "Mostro os sistemas prontos e os endereços de cada cliente."
     ],
     [
@@ -125,10 +129,6 @@
     [
      "2027-01-01",
      "Data e hora na hora, sem esperar a internet."
-    ],
-    [
-     "2027-01-01",
-     "Botão Ajustar à minha voz e escuta que volta sozinha."
     ]
    ],
    "falta": [
