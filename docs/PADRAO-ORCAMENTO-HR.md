@@ -47,7 +47,7 @@ Curto, nesta ordem, para o Hangel ler no celular:
 > **Implantação:** R$ … (o que inclui)
 > **Por que esse valor:** 1 ou 2 concorrentes com preço e data, e quantas vendas pagam o mês
 > **Custo da HR Smart por mês:** R$ … e quanto sobra
-> **Oferta de lançamento:** se couber, até quando vale
+> **Promoção de primeiro cliente da área:** sempre que for o 1º do ramo: implantação pela metade, 3 meses grátis e a data da primeira mensalidade
 > **Validade:** 15 dias
 
 - Dizer o que é pesquisa, o que é decisão do Hangel e o que é estimativa. Nunca inventar concorrente, preço ou economia.
@@ -55,5 +55,5 @@ Curto, nesta ordem, para o Hangel ler no celular:
 - Quem decide é o Hangel. Nada vai para o cliente nem para o painel dele sem ele aprovar.
 - **Este repositório é público:** o valor combinado com cada cliente, desconto e permuta ficam no painel, nunca aqui.
 - **Promoção de inauguração (25/12):** R$ 49,90 para unhas e para sobrancelhas e cílios; a proposta do painel escreve isso sozinha quando o valor é esse. Nunca mostrar um preço "de" riscado que não foi cobrado de verdade.
-- Oferta de lançamento (14/12): o 1º cliente de cada ramo pode ter metade da implantação e 3 meses grátis. Teste grátis de 7 dias para quem o Hangel escolher.
+- **Promoção de primeiro cliente da área (sempre, decisão do Hangel, 01/01/2027):** todo orçamento para o 1º cliente de um ramo já sai com ela, sem ele precisar lembrar: **metade da implantação e 3 meses grátis** (condição de 14/12). O desconto é sobre o valor da tabela, nunca sobre um valor aumentado antes; escrever a data da primeira mensalidade. Do 2º cliente do ramo em diante, tabela normal. Teste grátis de 7 dias para quem o Hangel escolher.
 - O que fica combinado é digitado no painel (Apps › "Teste, mensalidade ou grátis"); `/licencas/{código}`: `plano` = `teste` | `mensal` | `gratis`, `testeDias`, `testeDe`, `valorMes`.
