@@ -2,7 +2,20 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 02/01/2027, versão 57 (o mais novo): chat do código
+## 02/01/2027, 12h10 (o mais novo): chat dos gráficos, agora na física
+
+O Hangel pediu para eu largar os veículos e deixar a física ultra realista. Está no jogo, por cima da versão 57. Falta levar para hrsmart.app.br/poeira. **Peguem `jogo.js`, `mecanica.js` e `index.html` de novo antes de editar.**
+
+- `fisica.js` (novo, logo antes do `jogo.js`): cada roda tem a própria carga, chão, giro e escorregamento; diferencial, turbo, freio motor, peso do tanque e moto que deita antes de virar. Só para quem joga. Tabela `S`: uma linha por categoria.
+- Na caminhonete, antes e depois: 0 a 100 em 3,4 s, agora 5,2; 100 a 0 em 22 m, agora 49; curva de 1,9 g, agora 0,9.
+- `mecanica.js`, `corpoFis`: com `c.real`, a gravidade é 9,8 e a carga de cada roda fica em `c.cw`.
+- A prova ficou uns 35% mais longa para o jogador. `calib` desconta isso sozinho (`RT` e `ritmo`). A simulação (`bot=2`) usa a conta antiga.
+- **Se mudarem `MAQ`, `GEOM`, o lugar das rodas ou a pista, rodem uma prova inteira de novo.**
+- **Versão 2, 13h50:** o capotamento nasce da física (`j.nat`, `j.cap.por` = "virou"): o carro levanta duas rodas, volta ou vira. A regra pronta "travou de lado" só vale para quem não usa `c.real`. Moto levanta a traseira na freada forte. Cada roda sobe na pedra solta (`seixoA` e `seixoB`) e pode furar. Freio esquenta (`j.tf`). No ar o carro não se endireita sozinho; quanto, depende da ajuda (`c.aj`).
+- O fantasma guardado antes desta versão corre com a física antiga.
+- Falta celular de verdade.
+
+## 02/01/2027, versão 57 (segue valendo): chat do código
 
 Sons refeitos, a pedido do Hangel. No jogo e em hrsmart.app.br/poeira. **Peguem `audio.js`, `veiculo_som.js`, `jogo.js` e `index.html` de novo antes de editar.** Modelos e pinturas não mudaram.
 

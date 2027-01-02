@@ -38,25 +38,27 @@ const Mec={det:null,novo:m=>m.sus={y:0,vy:0,p:0,vp:0,r:0,vr:0,z:m.rodas.map(()=>
 // c.Y altura, c.P mergulho (nariz para baixo é positivo), c.R rolagem. Cada roda empurra o chassi só enquanto encosta no chão
 const FG=9.8*1.35,cL_=[];
 function chaoRodas(c,m,x,z,a,v){const sn=sin(a),cs=cos(a),n=m.rodas.length,df=mix(1,.3,sm(5,28,abs(v)));for(let i=0;i<n;i++){const w=m.rodas[i],h=chao(x+w.x*cs+w.z*sn,z-w.x*sn+w.z*cs),d0=Mec.det(N.s,N.u,N.w)*1.15,cs_=Mec.costela?Mec.costela(N,w,v):0,af=Mec.solo?Mec.solo(c,m,i,x+w.x*cs+w.z*sn,z-w.x*sn+w.z*cs,h+d0,v,v<0?-sn:sn,v<0?-cs:cs):0,d=d0+(vn(c.q*2.1+w.z*3+w.x*7,5)-.5)*.045*min(1,abs(v)/12);c.gn[i]=h+d*df+cs_-af;c.gv[i]=h+d-af}}
-function corpoFis(c,m,x,z,a,dt,e){const G=GEOM[m.mod],R=m.rodas,n=R.length,mo=m.duas,v=isFinite(e.v)?e.v:0;dt=max(dt,1e-4);if(c.x!==undefined&&!isFinite(c.Y+c.P+c.R+c.vy))c.x=undefined;c.q=(isFinite(c.q)?c.q:0)+v*dt;
+// c.real: máquina do jogador, com a gravidade de verdade e a carga de cada roda guardada em c.cw (fisica.js)
+const GR_=9.8;
+function corpoFis(c,m,x,z,a,dt,e){const G=GEOM[m.mod],R=m.rodas,n=R.length,mo=m.duas,v=isFinite(e.v)?e.v:0;dt=max(dt,1e-4);const g_=c.real?GR_:FG;if(c.x!==undefined&&!isFinite(c.Y+c.P+c.R+c.vy))c.x=undefined;c.q=(isFinite(c.q)?c.q:0)+v*dt;
  if(c.x===undefined||Math.hypot(x-c.x,z-c.z)>max(3.5,abs(v)*dt*3+1)){c.g=[];c.gn=[];c.gv=[];c.w=R.map(()=>0);c.to=R.map(()=>1);c.vy=c.wp=c.wr=0;c.ar=0;c.carga=1;c.fr=.5;c.ac=0;chaoRodas(c,m,x,z,a,v);assenta(c,m);for(let i=0;i<n;i++)c.g[i]=c.gn[i];c.vy=-sin(c.P)*v}
  c.x=x;c.z=z;chaoRodas(c,m,x,z,a,v);
- const K=(2*PI*G.w)**2,C=2*G.am*2*PI*G.w*(c.susp??1),Ns=max(2,Math.ceil(dt/.0056)),h=dt/Ns,desce=G.desce,sobe=G.sobe,lim=sobe*1.2,vyA=c.vy;let Fm=0,Ff=0,topou=0;
+ const Gw=G.w*(c.real?.9:1),K=(2*PI*Gw)**2,C=2*G.am*(c.real?1.3:1)*2*PI*Gw*(c.susp??1),cw=c.real?c.cw_||(c.cw_=[0,0,0,0]):null,Ns=max(2,Math.ceil(dt/.0056)),h=dt/Ns,desce=G.desce,sobe=G.sobe,lim=sobe*1.2,vyA=c.vy;let Fm=0,Ff=0,topou=0;if(cw)cw.fill(0);
  for(let t=1;t<=Ns;t++){let F=0,Mp=0,Mr=0,toca=0;const sp=sin(c.P),sr=sin(c.R);
   for(let i=0;i<n;i++){const w=R[i],g=mix(c.g[i],c.gn[i],t/Ns),hb=c.Y-sp*w.z+sr*w.x,al=g-hb,ant=c.w[i];let q=clamp(al,-desce,lim);if(q<ant)q=max(q,ant-h*4.6);const enc=al>=q-.006;c.to[i]=enc?1:0;c.w[i]=q;if(!enc)continue;toca++;
-   const vx=clamp((q-ant)/h,-5,5);let k=FG/n+K/n*q+C/n*vx*(vx<0?1.75:.85);if(q>sobe*.55)k+=K/n*6*(q-sobe*.55);k=clamp(k,0,FG*7/n);F+=k;Mp-=k*w.z;Mr+=k*w.x;if(w.z>0)Ff+=k}
-  Fm+=F;const no=toca>0;c.vy+=(F-FG)*h;c.wp+=((Mp-(no?e.aLon*G.al*min(1,F/FG):0))/G.ra)*h;
-  if(mo)c.R=c.wr=0;else c.wr+=((Mr-(no?e.aLat*G.al*.9*min(1,F/FG):0))/G.rx-c.wr*1.2)*h;
+   const vx=clamp((q-ant)/h,-5,5);let k=g_/n+K/n*q+C/n*vx*(vx<0?1.75:.85);if(q>sobe*.55)k+=K/n*6*(q-sobe*.55);k=clamp(k,0,g_*(c.real?9:7)/n);F+=k;if(cw)cw[i]+=k;Mp-=k*w.z;Mr+=k*w.x;if(w.z>0)Ff+=k}
+  Fm+=F;const no=toca>0;c.vy+=(F-g_)*h;c.wp+=((Mp+(c.real&&mo&&no?min(F,g_*1.5)*.95*sin(c.P):0)-(no?e.aLon*(c.real&&mo?.95:G.al)*min(1,F/g_):0))/G.ra)*h;
+  if(mo)c.R=c.wr=0;else c.wr+=((Mr+(c.real&&no?min(F,g_*1.5)*G.al*1.15*sin(c.R):0)-(no?e.aLat*G.al*(c.real?1.1:.9)*min(1,F/g_):0))/G.rx-c.wr*1.2)*h;
   if(no)c.wp-=c.wp*(mo?2.4:1.1)*h;
-  else{// no ar: gás levanta a frente, freio abaixa; sem comando, o nariz acompanha a queda
-   const alvo=clamp(-atan2(c.vy,max(abs(v),8))*.55,-.3,.36)+(e.gas?-.07:0)+(e.fre?.13:0);c.wp+=((alvo-c.P)*(mo?6.5:4.2)-c.wp*2.3)*h;c.wr-=(c.wr*2+c.R*5)*h}
+  else{const aj=c.real?c.aj??1:1;// no ar: gás levanta a frente, freio abaixa; sem comando, o nariz acompanha a queda
+   const alvo=clamp(-atan2(c.vy,max(abs(v),8))*.55,-.3,.36)+(e.gas?-.07:0)+(e.fre?.13:0);c.wp+=((alvo-c.P)*(mo?6.5:4.2)-c.wp*2.3)*aj*h;c.wr-=(c.wr*2+c.R*5)*aj*aj*h}
   c.wp=clamp(c.wp,-3.2,3.2);c.wr=clamp(c.wr,-3,3);c.Y+=c.vy*h;c.P+=c.wp*h;c.R+=c.wr*h;
   // fim de curso: a mola acabou, o chassi bate no batente
   for(let i=0;i<n;i++){const w=R[i],g=mix(c.g[i],c.gn[i],t/Ns),ex=g-(c.Y-sin(c.P)*w.z+sin(c.R)*w.x)-lim;if(ex>0){const vg=(c.gn[i]-c.g[i])/dt,vc=c.vy-c.wp*w.z+c.wr*w.x,dv=vg-vc;c.Y+=ex*.55;c.P-=ex*w.z*.16/G.ra;if(!mo)c.R+=ex*w.x*.12/G.rx;if(dv>0){topou=max(topou,dv);c.vy+=dv*.5;c.wp-=dv*w.z*.16/G.ra;if(!mo)c.wr+=dv*w.x*.1/G.rx}}}}
- const tc=c.to.some(q=>q);for(let i=0;i<n;i++)c.g[i]=c.gn[i];Fm/=Ns;c.carga+=(clamp(Fm/FG,0,2.2)-c.carga)*min(1,dt*(Fm<FG*.3?14:9));if(Fm>.5)c.fr+=(clamp(Ff/Ns/Fm,0,1)-c.fr)*min(1,dt*9);c.ac=Fm;c.topou=topou;c.toca=tc;
+ const tc=c.to.some(q=>q);for(let i=0;i<n;i++)c.g[i]=c.gn[i];Fm/=Ns;if(cw)for(let i=0;i<n;i++){const q=c.cw||(c.cw=cw.map(()=>1/n));q[i]+=(cw[i]/Ns/g_-q[i])*min(1,dt*30)}c.carga+=(clamp(Fm/g_,0,2.2)-c.carga)*min(1,dt*(Fm<g_*.3?14:9));if(Fm>.5)c.fr+=(clamp(Ff/Ns/Fm,0,1)-c.fr)*min(1,dt*9);c.ac=Fm;c.topou=topou;c.toca=tc;
  // limite de segurança contra capotar: segura a inclinação em relação ao chão
  let zf=0,zt=0,nf=0,ns=0,e1=0,d1=0;for(let i=0;i<n;i++){const w=R[i];if(w.z>0){zf+=c.gn[i];nf++}else{zt+=c.gn[i];ns++}if(w.x>0)d1+=c.gn[i];else e1+=c.gn[i]}const bz=abs(R[0].z)+abs(R[n-1].z);c.gp=-atan2(zf/nf-zt/ns,bz);c.gr=mo?0:atan2((d1-e1)/2,2*abs(R[0].x));
- if(tc){const L=mo?.34:.24,p=clamp(c.P-c.gp,-L,L),r=clamp(c.R-c.gr,-.2,.2);if(p!=c.P-c.gp){c.P=c.gp+p;c.wp*=.6}if(r!=c.R-c.gr){c.R=c.gr+r;c.wr*=.5}}c.P=clamp(c.P,-.85,.85);return c}
+ if(tc){const so=c.real&&(c.aj??1)<1,L=mo?so?1.25:.34:.24,Lr=so?1.25:.2,p=clamp(c.P-c.gp,-L,L),r=clamp(c.R-c.gr,-Lr,Lr);if(p!=c.P-c.gp){c.P=c.gp+p;c.wp*=.6}if(r!=c.R-c.gr){c.R=c.gr+r;c.wr*=.5}}c.P=clamp(c.P,c.real?-1.3:-.85,c.real?1.3:.85);return c}
 function assenta(c,m){const R=m.rodas,n=R.length;let s=0,zf=0,zt=0,d=0,e=0,nf=0;for(let i=0;i<n;i++){const g=c.gn[i],w=R[i];s+=g;if(w.z>0){zf+=g;nf++}else zt+=g;if(w.x>0)d+=g;else e+=g}zf/=nf;zt/=n-nf;const zF=R[0].z,zT=R[n-1].z;c.P=-atan2(zf-zt,zF-zT);c.Y=mix(zt,zf,-zT/(zF-zT));c.R=m.duas?0:atan2((d-e)/2,2*abs(R[0].x))}
 // põe o chassi calculado na tela; as rodas ficam no chão que se vê
 function mostraFis(m,c,x,z,a,o,dt){const g=m.g;g.rotation.order='YXZ';g.position.set(x,c.Y,z);g.rotation.set(c.P,a,m.duas?0:c.R);const G=GEOM[m.mod];c.zv=c.zv||[];m.rodas.forEach((w,i)=>{const hb=c.Y-sin(c.P)*w.z+sin(c.R)*w.x,q=clamp(c.gv[i]-hb,-G.desce,G.sobe*1.25),k=c.to[i]?q:c.w[i];c.zv[i]=mix(c.zv[i]??k,k,min(1,dt*45))});o.fis=c;animaMaq(m,o,dt)}
@@ -80,7 +82,7 @@ function animaMaq(m,o,dt){const g=m.g,G=GEOM[m.mod],f=m.sus||Mec.novo(m),n=m.rod
  if(m.guid){const y=m.rodas[0].yaw||0;m.guid.quaternion.copy(m.guid.q0).multiply(qG.setFromAxisAngle(eY,y));if(m.garfo){const w=m.rodas[0],c=clamp((w.y+f.z[0]-f.y-.35+.88*f.p)/(.925+.38*f.p),-.17,.24);m.garfo.position.y=c;m.corpo.updateMatrix();m.guid.updateMatrix();m.garfo.updateMatrix();vG.copy(m.eixoG).applyMatrix4(m.garfo.matrix).applyMatrix4(m.guid.matrix).applyMatrix4(m.corpo.matrix);w.e.position.copy(vG);w.e.quaternion.copy(m.corpo.quaternion).multiply(qG.setFromAxisAngle(eY,y))}}
  if(m.tras){const E=G.eixo,ws=m.rodas.filter(w=>w.z<0),zz=ws.reduce((a,w)=>a+w.s,0)/ws.length,dy0=ws[0].y-E.p[0],L0=Math.hypot(dy0,ws[0].z-E.p[1]),al=Math.asin(clamp((ws[0].y+zz-f.y+ws[0].z*f.p-E.p[0])/L0,-.8,.8))-Math.asin(dy0/L0);m.tras.rotation.x=al;m.corpo.updateMatrix();m.tras.updateMatrix();for(const w of ws){vG.set(w.x,ws[0].y-E.p[0],ws[0].z-E.p[1]).applyMatrix4(m.tras.matrix).applyMatrix4(m.corpo.matrix);w.e.position.copy(vG);if(!mo){if(X&&ws.length>1){w.e.position.y+=w.s-zz;w.e.rotation.z=atan2((ws[0].s-ws[1].s)*Math.sign(ws[0].x),2*abs(ws[0].x))}else w.e.rotation.z=f.r}}}
  // gente
- const ac=X?X.ac-FG:o.ar?0:f.ag+(f.vy-(m.vyA||0))/dt;m.vyA=f.vy;const e={v,dir:est,aLat,aLon,ar:o.ar,ac:clamp(ac,-40,40),are:o.are||0,lean:m.lean,p:f.p+(g.rotation.x||0),r:X?X.R*.8:f.r,freio:o.freio,yaw:m.rodas[0].yaw||0,q};
+ const ac=X?X.ac-(X.real?GR_:FG):o.ar?0:f.ag+(f.vy-(m.vyA||0))/dt;m.vyA=f.vy;const e={v,dir:est,aLat,aLon,ar:o.ar,ac:clamp(ac,-40,40),are:o.are||0,lean:m.lean,p:f.p+(g.rotation.x||0),r:X?X.R*.8:f.r,freio:o.freio,yaw:m.rodas[0].yaw||0,q};
  if(m.piloto)m.piloto.pos(e,dt,m);for(const t of m.gente||[])t.pos(e,dt,m);
  if(m.luz)m.luz.color.setRGB(o.freio?6:.42,o.freio?.35:.03,o.freio?.2:.02)}
 const qG=new THREE.Quaternion(),eY=new V3(0,1,0),vG=new V3();
