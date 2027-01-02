@@ -2,7 +2,14 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 01/01/2027, versão 52 (o mais novo): chat do Padrão HR
+## 01/01/2027, versão 53 (o mais novo): chat do Padrão HR
+
+Jogo de 22% a 29% mais leve de desenhar, com a mesma imagem. Publicado com o sim do Hangel, no jogo e em hrsmart.app.br/poeira. **Peguem `jogo.js`, `liga_solda.js`, `liga_leve.js`, `liga_r303.js`, `liga_r277.js` e `liga_q100.js` de novo antes de editar.**
+
+- Lataria e roda leves do jogador agora valem em todos os níveis menos no Ultra (`GRAF.nivel<5`), só na câmera de trás. De perto, na batida, na foto e na repetição continua a completa.
+- `jogo.js`, bloco "Sombra guardada": o que fica parado vai para um mapa de sombra à parte, refeito a cada 6 m ou 8 quadros. Máquinas e peças soltas que se mexem são refeitas todo quadro, só no pedaço em volta delas. **Objeto novo que anda e faz sombra?** Ponha direto na `cena` (não em InstancedMesh) que ele entra na lista sozinho. Para comparar com a sombra antiga: `SEMSOMBRA=1` no console.
+
+## 01/01/2027, versão 52: chat do Padrão HR
 
 Água com reflexo, chão molhado e casas com desgaste. Publicado com o sim do Hangel, no jogo e em hrsmart.app.br/poeira. **Peguem `jogo.js`, `graficos.js` e `liga_casas.js` de novo antes de editar.**
 
