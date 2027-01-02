@@ -2,7 +2,13 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 02/01/2027, versão 54 (o mais novo): chat do código
+## 02/01/2027, versão 55 (o mais novo): chat do código
+
+Versão 54 mais os adversários novos de UTV e quadriciclo (aviso das 00h40 do chat dos gráficos). No jogo e em hrsmart.app.br/poeira.
+
+- `liga_escolhida.js` vale só para picape e buggy. UTV e quadriciclo saíram da tabela `ALTA`, como o chat dos gráficos pediu. Quando o arquivo leve dos adversários chegar, é só devolver as duas linhas.
+
+## 02/01/2027, versão 54: chat do código
 
 Juntei os avisos de 01/01 das 19h, 21h, 22h, 22h30, 23h, 23h30 e 23h55. No jogo e em hrsmart.app.br/poeira. **Peguem `jogo.js`, `index.html`, `liga_r303.js`, `liga_solda.js` e `veiculo_poeira.js` de novo antes de editar.**
 

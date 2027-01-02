@@ -14,12 +14,14 @@
  const matS=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}),GS={},WS=new WeakMap();
  const soSombra=g=>{const m=new THREE.Mesh(g,matS);g.setDrawRange(0,0);m.sLeve=1;m.onBeforeShadow=()=>g.setDrawRange(0,1/0);m.onAfterShadow=()=>g.setDrawRange(0,0);return m};
  // tira vidro (deixa a luz passar) e, na moto e no quadriciclo, o piloto, que continua com a sombra dele; encolhe 2 cm para não manchar a pintura
- const forma=(g0,semPil,enc)=>{const g=new THREE.BufferGeometry(),P=g0.attributes.position,N=g0.attributes.normal,U=g0.attributes.uv,C=g0.attributes.color,I=g0.index,n=I?I.count:P.count,q=new Float32Array(P.count*3),ix=[];
+ // pinturas novas: ponto branco onde mora a cor chapada de piloto e peças pequenas (px em 1024)
+ const BR=window.BR_={277:[630,105],225:[401,53],201:[202,83],206:[429,88],205:[79,54],278:[681,55],100:[229,34],101:[417,55],107:[890,50]};
+ const forma=(g0,semPil,enc,br)=>{const g=new THREE.BufferGeometry(),P=g0.attributes.position,N=g0.attributes.normal,U=g0.attributes.uv,C=g0.attributes.color,I=g0.index,n=I?I.count:P.count,q=new Float32Array(P.count*3),ix=[];
   for(let i=0;i<P.count;i++){q[i*3]=P.getX(i)-N.getX(i)*enc;q[i*3+1]=P.getY(i)-N.getY(i)*enc;q[i*3+2]=P.getZ(i)-N.getZ(i)*enc}
-  for(let i=0;i<n;i+=3){const a=I?I.getX(i):i,u=U.getX(a)*1024,v=U.getY(a)*1024;if(Math.abs(u-448)<1&&Math.abs(v-816)<1&&C.getX(a)<.03)continue;if(semPil&&Math.abs(u-528)<1&&Math.abs(v-672)<1)continue;ix.push(a,I?I.getX(i+1):i+1,I?I.getX(i+2):i+2)}
+  for(let i=0;i<n;i+=3){const a=I?I.getX(i):i,u=U.getX(a)*1024,v=U.getY(a)*1024;if(Math.abs(u-448)<1&&Math.abs(v-816)<1&&C.getX(a)<.03)continue;if(semPil&&(Math.abs(u-528)<1&&Math.abs(v-672)<1||br&&Math.abs(u-br[0])<1&&Math.abs(v-br[1])<1))continue;ix.push(a,I?I.getX(i+1):i+1,I?I.getX(i+2):i+2)}
   g.setAttribute('position',new THREE.BufferAttribute(q,3));g.setIndex(ix);g.computeBoundingSphere();return g};
  let meu=null;
- const poeSombra=(o,p)=>{const k=p.mod+p.num,aberto=p.mod=='moto'||p.mod=='quad';if(!GS[k]){const L=Glb.no('l'+p.mod,'c'+p.num,'#fff','#fff');if(!L)return;GS[k]=forma(L,aberto,.02)}
+ const poeSombra=(o,p)=>{const k=p.mod+p.num,aberto=p.mod=='moto'||p.mod=='quad';if(!GS[k]){const L=Glb.no('l'+p.mod,'c'+p.num,'#fff','#fff');if(!L)return;GS[k]=forma(L,aberto,.02,BR[p.num])}
   const S=[soSombra(GS[k])],gr=new Set(),pil=new Set();o.corpo.add(S[0]);const RD=[];for(const r of o.rodas){const g=rodaDe(r.w.geometry,p.mod);if(!g)continue;RD.push([r.w,r.w.geometry,g[0]]);let f=WS.get(g[1]);if(!f)WS.set(g[1],f=forma(g[1],0,.005));const m=soSombra(f);r.w.add(m);S.push(m);r.w.traverse(e=>e!==m&&gr.add(e))}
   const semR=S.length<5&&S.length<o.rodas.length+1;if(aberto&&o.piloto)o.piloto.g.traverse(e=>pil.add(e));
   const cheias=new Set();let leve=null,cont=0;
@@ -31,8 +33,8 @@
   o.sombraLeve=S;meu={o,ve}};
  // antes de cada quadro confere se a sombra leve ainda vale
  addEventListener('load',()=>{const a0=animaMaq;animaMaq=function(o,...a){const r=a0(o,...a);if(meu&&o===meu.o){let c=o.g;while(c.parent)c=c.parent;if(c.isScene&&!c.sLeve_){c.sLeve_=1;const b0=c.onBeforeRender;c.onBeforeRender=function(...x){b0?.apply(this,x);if(meu.o.g.parent)meu.ve(x[2])}}}return r}});
- maquina=function(p,minha){const o=maquina0(p,minha);if(minha&&o.t303&&Glb.tem('l'+p.mod)){poeSombra(o,p);return o}if(minha||!o.t303||!Glb.tem('l'+p.mod))return o;const k=p.mod+p.num,L=far[k]||(far[k]=Glb.no('l'+p.mod,'c'+p.num,'#fff','#fff'));if(!L)return o;
+ maquina=function(p,minha){const o=maquina0(p,minha);if(minha&&o.t303&&Glb.tem('l'+p.mod)){poeSombra(o,p);return o}if(minha||!o.t303||!Glb.tem('l'+p.mod)||BR[p.num]&&!(Glb.tem((p.mod=='quad'?'nq':'n')+p.num)&&Glb.tem('rr277')))return o;const k=p.mod+p.num,L=far[k]||(far[k]=Glb.no('l'+p.mod,'c'+p.num,'#fff','#fff'));if(!L)return o;
   for(const r of o.rodas){const g=rodaDe(r.w.geometry,p.mod);if(g){r.w.geometry=g[0];r.leve=[g[1],r.w.material]}}
-  const b=o.corpo.children[0],perto=b.geometry,rod=new Set();for(const r of o.rodas)r.w.traverse(e=>rod.add(e));let sombra=b.castShadow,longe=false;
-  const troca=l=>{if(l===longe)return;longe=l;b.geometry=l?L:perto;o.g.traverse(e=>{if(e.isMesh&&e!==b&&!rod.has(e)&&e.geometry.type!='PlaneGeometry'){if(l){e.lay_=e.layers.mask;e.layers.mask=0}else if(e.lay_!=null){e.layers.mask=e.lay_;e.lay_=null}}})};
+  const b=o.corpo.children[0],rod=new Set();for(const r of o.rodas)r.w.traverse(e=>rod.add(e));let sombra=b.castShadow,longe=false,pert_=b.geometry;
+  const troca=l=>{if(l===longe)return;longe=l;if(l){pert_=b.geometry;b.geometry=L}else b.geometry=pert_;o.g.traverse(e=>{if(e.isMesh&&e!==b&&!rod.has(e)&&e.geometry.type!='PlaneGeometry'){if(l){e.lay_=e.layers.mask;e.layers.mask=0}else if(e.lay_!=null){e.layers.mask=e.lay_;e.lay_=null}}})};
   Object.defineProperty(b,'castShadow',{configurable:true,enumerable:true,get:()=>sombra,set:v=>{sombra=v;troca(!v)}});return o}}

@@ -1,7 +1,7 @@
-// versão 1. No celular, só a máquina escolhida é baixada em alta; as outras da categoria chegam quando forem escolhidas.
+// versão 1, só picape e buggy: os adversários de UTV e quadriciclo usam os modelos em alta desde a versão 55. No celular, só a máquina escolhida é baixada em alta; as outras da categoria chegam quando forem escolhidas.
 // Carregar por ÚLTIMO entre os liga_*, logo ANTES de nuvem.js e de jogo.js. Não muda desenho, física nem carreira. No computador não faz nada.
 // Motos: quem cuida é o liga_r4.js. Máquina nova em alta: pôr o número em ALTA.
-if(window.POUCO){const ALTA={pickup:{303:'r303',301:'r303',315:'r303',304:'r304'},buggy:{373:'r373'},utv:{277:'n277',225:'n225',201:'n201',206:'n206',205:'n205',278:'n278'},quad:{100:'nq100',101:'nq101',107:'nq107'}},falta={};
+if(window.POUCO){const ALTA={pickup:{303:'r303',301:'r303',315:'r303',304:'r304'},buggy:{373:'r373'}},falta={};
  const daVez=m=>{try{const k=window.MOD0()==m&&ALTA[m][window.SELN()],f=falta[k];return k&&!(f>performance.now())&&localStorage.getItem('poeira_fraco')!=='1'?[k]:[]}catch(e){return[]}};
  // a lista da categoria passa a responder na hora: o que é comum mais a máquina da vez
  const todas=[...new Set(Object.values(ALTA).flatMap(Object.values))];
