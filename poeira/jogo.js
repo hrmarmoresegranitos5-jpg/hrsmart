@@ -3480,6 +3480,31 @@ const ini=async()=>{const barra=(k,m)=>{window.AB?.pct(k);$('cgB').style.transfo
  try{medida();await Promise.race([pos_?.aquece?pos_.aquece(cena,cam):ren.compileAsync(cena,cam),new Promise(r=>setTimeout(r,7000))]);if(pos_?.pinga)await mandaAosPoucos(k=>barra(.93+k*.06))}catch(e){console.warn('aquece',e)}
  try{desenha(.016)}catch(e){}PRONTO=true;barra(1);ant=performance.now();requestAnimationFrame(quadro);if(window.AB)AB.pronto(()=>ENTRADA.chega());
  $('carrega').classList.remove('mini');if(filaP&&!Glb.cheio)Glb.pede(MOD0()).then(soltaFila);else soltaFila()};
+// Sombra guardada: mato, casas, pedras e gente ficam num mapa de sombra à parte, refeito quando o carro anda 6 m ou a cada 8 quadros. Nos quadros do meio só se refaz o pedacinho em volta das máquinas.
+// Cada máquina continua com a sombra exata em todo quadro. Só vale na corrida: no menu, na garagem, na batida, na foto, na repetição e no Ultra a sombra volta a ser refeita inteira.
+{const sm=ren.shadowMap,r0=sm.render,s=sol.shadow,ANDA=6,ESPERA=8,falso=new THREE.Object3D(),V=new THREE.Vector3(),D=new THREE.Vector3(),U=new THREE.Vector3(0,1,0),X=new THREE.Vector3(),Y=new THREE.Vector3(),Bx=new THREE.Box3(),Es=new THREE.Sphere();
+ let C=null,ref=null,refaz=true,vale=false,antes=null,move=[];const onde=new WeakMap(),raio=new WeakMap(),est_={inteira:0,pedaco:0};
+ const vivo=()=>!window.SEMSOMBRA&&est=='corrida'&&J&&!AC&&!foto&&!window.FOTO&&(window.GRAF?.nivel||0)<5;
+ // copia o mapa guardado para dentro do pedaço que vai ser refeito
+ const u={t:{value:null}},copia=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));copia.castShadow=true;copia.frustumCulled=false;
+ copia.customDepthMaterial=new THREE.ShaderMaterial({uniforms:u,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'#include <packing>\nuniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);gl_FragDepth=unpackRGBAToDepth(gl_FragColor);}'});
+ // o sol acompanha o carro em passos, e cada passo cai certinho num ponto do mapa: a beirada da sombra não treme
+ const m0=mundoEm;mundoEm=function(x,z){m0(x,z);if(!vivo()){ref=null;return}const T=sol.target.position,P=sol.position;D.subVectors(P,T);const dist=D.length();D.divideScalar(dist);
+  if(ref&&ref.n++<ESPERA&&T.distanceToSquared(ref.q)<ANDA*ANDA&&D.dot(ref.d)>.99998){T.copy(ref.t);P.copy(ref.p);return}
+  const q=T.clone(),passo=(s.camera.right-s.camera.left)/s.mapSize.x;X.crossVectors(U,D).normalize();Y.crossVectors(D,X);const a=T.dot(X),b=T.dot(Y);T.addScaledVector(X,Math.round(a/passo)*passo-a).addScaledVector(Y,Math.round(b/passo)*passo-b);P.copy(D).multiplyScalar(dist).add(T);
+  ref={q,t:T.clone(),p:P.clone(),d:D.clone(),n:0};refaz=true};
+ // peça solta que mudou de lugar desde a última vez entra na lista das que se refazem todo quadro
+ const procura=maq=>{move=[];for(const c of cena.children){if(c.isInstancedMesh||c.isLight||!c.visible||maq.has(c))continue;const p=onde.get(c);if(!p){onde.set(c,c.position.clone());continue}if(p.distanceToSquared(c.position)>1e-4){p.copy(c.position);let r=raio.get(c);if(r===undefined){r=0;c.traverse(e=>{if(e.castShadow)r=1});if(r){Bx.setFromObject(c).getBoundingSphere(Es);r=Es.radius+c.getWorldPosition(V).distanceTo(Es.center)+.2;if(!(r<8))r=0}raio.set(c,r)}if(r)move.push(c)}}};
+ const pedaco=(l,n)=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const e=n/(s.camera.right-s.camera.left);for(const o of l){V.setFromMatrixPosition(o.matrixWorld).applyMatrix4(s.camera.matrixWorldInverse);const r=(raio.get(o)||4.6)*e,x=(V.x-s.camera.left)*e,y=(V.y-s.camera.bottom)*e;if(x+r<0||y+r<0||x-r>n||y-r>n)continue;x0=Math.min(x0,x-r);y0=Math.min(y0,y-r);x1=Math.max(x1,x+r);y1=Math.max(y1,y+r)}
+  return x1<x0?null:[Math.max(0,Math.floor(x0)),Math.max(0,Math.floor(y0)),Math.min(n,Math.ceil(x1)),Math.min(n,Math.ceil(y1))]};
+ const junta=(a,b)=>!a?b:!b?a:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
+ sm.render=function(luzes,c,cam){if(c!==cena||!sm.autoUpdate&&!sm.needsUpdate)return r0.call(sm,luzes,c,cam);
+  if(!ref||!vivo()||!s.map||s.map.width!==s.mapSize.x||luzes.length!==1||luzes[0]!==sol){if(s.map)s.map.scissorTest=false;vale=false;return r0.call(sm,luzes,c,cam)}
+  const M=s.map,n=M.width,maq=new Set([J.m.g,...riv.map(r=>r.g)]);falso.layers.mask=cam.layers.mask;let todo=false;
+  if(refaz||!vale||C.width!==n){if(!C||C.width!==n){C?.dispose();C=M.clone();C.scissorTest=false;u.t.value=C.texture}procura(maq);const fora=new Set([...maq,...move]);falso.children=cena.children.filter(o=>!fora.has(o));s.map=C;r0.call(sm,luzes,falso,cam);s.map=M;refaz=false;vale=todo=true;est_.inteira++}
+  const din=[...maq,...move].filter(o=>o.parent&&o.visible),p=pedaco(din,n),q=todo?[0,0,n,n]:junta(p,antes);antes=p;if(!q)return;
+  M.scissorTest=true;M.scissor.set(q[0],q[1],q[2]-q[0],q[3]-q[1]);sm.needsUpdate=true;falso.children=[copia,...din];r0.call(sm,luzes,falso,cam);est_.pedaco++};
+ window.SOMBRA={est:est_,get move(){return move}}}
 (document.fonts?.load?Promise.race([Promise.all([document.fonts.load('800 40px "Barlow Condensed"'),document.fonts.load('40px "Bowlby One"')]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(ini,ini);
 try{window.claude?.hot?.snapshot?.(()=>({sel}))}catch(e){}
 }

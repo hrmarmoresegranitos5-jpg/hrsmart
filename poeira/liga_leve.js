@@ -1,6 +1,6 @@
 // Adversários leves: de longe a lataria e o piloto viram uma peça só, de 3 mil triângulos (veiculo_lpickup, lbuggy, lutv, lmoto, lquad); de perto entra a lataria inteira com roda mais leve.
 // v2: a sombra do carro do jogador sai da mesma peça leve (o desenho dele não muda). Volta à sombra inteira com porta aberta ou piloto fora.
-// v3: na câmera de fora o carro do jogador usa a roda leve (3.200 triângulos em vez de 6.700); a menos de 4,6 m da câmera, na batida e na qualidade alta volta a completa.
+// v3: na câmera de fora o carro do jogador usa a roda leve (3.200 triângulos em vez de 6.700); a menos de 4,6 m da câmera, na batida e no Ultra volta a completa.
 // Aproveita o detalheRival do jogo: quando ele desliga a sombra do adversário distante, a peça leve entra.
 // Carregar DEPOIS de liga_utv4.js e liga_quad4.js e ANTES de jogo.js. Sem os arquivos dos modelos não muda nada.
 {for(const m of['pickup','buggy','utv','moto','quad'])MODELOS['veiculo_l'+m]='modelos/veiculo_l'+m+'.json';
@@ -24,7 +24,7 @@
   const semR=S.length<5&&S.length<o.rodas.length+1;if(aberto&&o.piloto)o.piloto.g.traverse(e=>pil.add(e));
   const cheias=new Set();let leve=null,cont=0;
   // roda: troca só quando a câmera muda de lugar; se outra peça do jogo pôs uma roda diferente, não mexe
-  let rl=0;const V=new THREE.Vector3(),roda_=cam=>{if(!cam||!RD.length)return;const d=o.g.getWorldPosition(V).distanceTo(cam.position),l=d>(rl?4.6:5.2)&&!(window.NIVEL&&NIVEL()>1)&&!window.JOGO?.AC?1:0;if(l===rl)return;rl=l;for(const[w,c,v]of RD)if(w.geometry===(l?c:v))w.geometry=l?v:c};
+  let rl=0;const V=new THREE.Vector3(),roda_=cam=>{if(!cam||!RD.length)return;const d=o.g.getWorldPosition(V).distanceTo(cam.position),l=d>(rl?4.6:5.2)&&(window.GRAF?.nivel||0)<5&&!window.JOGO?.AC?1:0;if(l===rl)return;rl=l;for(const[w,c,v]of RD)if(w.geometry===(l?c:v))w.geometry=l?v:c};
   const ve=cam=>{roda_(cam);const fora=[o.piloto,...o.gente||[]].some(t=>t&&!t.g.visible)||(o.portas||[]).some(t=>Math.abs(t.g.rotation.y)>.12),l=!fora;
    if(l&&(leve!==l||cont++%20==0))o.g.traverse(e=>{if(e.castShadow&&!e.sLeve&&!pil.has(e)&&!(semR&&gr.has(e))){cheias.add(e);e.castShadow=false}});
    if(!l&&leve!==l)for(const e of cheias)e.castShadow=true;if(leve!==l){leve=l;for(const m of S)m.castShadow=l}};

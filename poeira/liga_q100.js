@@ -24,7 +24,7 @@
   const gv=pega[F+'v']||(pega[F+'v']=Glb.no(F,'corpo','#fff','#fff',true));if(gv){const g=new THREE.Group();g.add(new THREE.Mesh(gv,new THREE.MeshStandardMaterial({color:'#8fa0aa',transparent:true,opacity:.30,roughness:.07,metalness:0,envMap:matCarro.envMap,envMapIntensity:1.3,depthWrite:false,side:THREE.DoubleSide})));o.corpo.add(g)}
   const mr=Glb.mapa('rr277');mr.anisotropy=8;const m=new THREE.MeshStandardMaterial({map:mr,normalMap:relevo('r277-roda-px'),vertexColors:true,roughness:.8,metalness:0,envMap:matCarro.envMap,envMapIntensity:.4}),RL=[];o.g.updateMatrixWorld(true);
   for(const r of o.rodas){o.g.worldToLocal(r.w.getWorldPosition(VER));const i=VER.x<0?1:0,t=VER.z<0?1:0;r.w.geometry=roda(p.num,t,i,'roda');r.w.material=m;r.aro_=[.118,.152];RL.push([r.w,r.w.geometry,roda(p.num,t,i,'rodal')])}
-  const pv=new THREE.Vector3();let lo=0;b.onBeforeRender=(r,s,c)=>{if(s!==window.CENA||c.isOrthographicCamera)return;const d=o.g.getWorldPosition(pv).distanceTo(c.position),l=d>(lo?4.6:5.2)&&!(window.NIVEL&&NIVEL()>1)&&!window.JOGO?.AC?1:0;if(l===lo)return;lo=l;for(const[w,g,v]of RL)if(w.geometry===(l?g:v))w.geometry=l?v:g};
+  const pv=new THREE.Vector3();let lo=0;b.onBeforeRender=(r,s,c)=>{if(s!==window.CENA||c.isOrthographicCamera)return;const d=o.g.getWorldPosition(pv).distanceTo(c.position),l=d>(lo?4.6:5.2)&&(window.GRAF?.nivel||0)<5&&!window.JOGO?.AC?1:0;if(l===lo)return;lo=l;for(const[w,g,v]of RL)if(w.geometry===(l?g:v))w.geometry=l?v:g};
   o.q100=fi;o.lg=F;return o};
  addEventListener('load',()=>{
   // luz, acessórios e adesivos medidos nesta carroceria

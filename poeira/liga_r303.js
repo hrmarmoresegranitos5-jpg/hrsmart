@@ -28,7 +28,7 @@
   // estepes: a mesma roda leve, sem peso novo na memória. O jogo esconde o que foi usado por o.est303
   const me=m.clone();me.envMapIntensity=1;troca(me,'es303',s=>{s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`float rr_;${PELE}float roughnessFactor=rr_;`).replace('#include <metalnessmap_fragment>','float metalnessFactor=me_*.9;')});const gE=new THREE.Group();o.est303=f.es.map(e=>{const es=new THREE.Mesh(GL[0],me);es.position.set(e[0],e[1],e[2]);es.rotation.set(e[3],e[4],e[5],'XYZ');es.castShadow=true;gE.add(es);return es});o.corpo.add(gE);
   // de longe a roda usa menos da metade dos triângulos; roda trocada por outra peça do jogo não é mexida
-  const pv=new THREE.Vector3();let lo=0;b.onBeforeRender=(r,s,c)=>{if(s!==window.CENA||c.isOrthographicCamera)return;const d=o.g.getWorldPosition(pv).distanceTo(c.position),l=d>(lo?4.6:5.2)&&!(window.NIVEL&&NIVEL()>1)&&!window.JOGO?.AC?1:0;if(l===lo)return;lo=l;for(const[w,g,v]of RL)if(w.geometry===(l?g:v))w.geometry=l?v:g};
+  const pv=new THREE.Vector3();let lo=0;b.onBeforeRender=(r,s,c)=>{if(s!==window.CENA||c.isOrthographicCamera)return;const d=o.g.getWorldPosition(pv).distanceTo(c.position),l=d>(lo?4.6:5.2)&&(window.GRAF?.nivel||0)<5&&!window.JOGO?.AC?1:0;if(l===lo)return;lo=l;for(const[w,g,v]of RL)if(w.geometry===(l?g:v))w.geometry=l?v:g};
   o.r303=1;o.kf=F;o.fi303=f;o.vao=f.vao||VAO;return o};
  // o amortecedor desta picape prende mais baixo, senão a ponta dele fura o capô (só o desenho)
  const susp0=pecasSusp;pecasSusp=function(m){if(!m.r303)return susp0(m);const G=GEOM[m.mod],y=G.ys;G.ys=m.fi303.ys;try{return susp0(m)}finally{G.ys=y}};
