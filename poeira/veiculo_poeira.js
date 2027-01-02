@@ -26,7 +26,7 @@ void main(){float a=texture2D(tx,vec2(vU.x*.5+.5,vU.y)).r;a=pow(a,1.3)*vC.a*smoo
  malha.onBeforeRender=()=>{if(JOGO.est=='menu'){for(const p of P)p.v=0;g.instanceCount=0;malha.visible=false}};
  function rolo(x,y,z,vx,vy,vz,ini,fim,dur,al,c,ch){const p=P[prox];prox=(prox+1)%lim();const e=.90+Q()*.2;Object.assign(p,{v:dur,t:0,dur,x,y,z,vx,vy,vz,ini,fim,al,k:Q()*16|0,ro:Q()*6.28,gr:(Q()-.5)*.5,ch,sx:vx/.6*1.3,sz:vz/.6*1.3});p.c[0]=c[0]*e;p.c[1]=c[1]*e;p.c[2]=c[2]*e}
  const lim=()=>[90,210,NMAX][window.NIVEL?.()??1]||170;
- const ac=new Map(),luzChao=()=>{const k=VEIC.chao?.();return k?[k.r*2.04,k.g*2.28,k.b*2.6]:[.72,.52,.38]};
+ const ac_={o:new WeakMap(),s:new Map()},ac={get:k=>(k&&typeof k=='object'?ac_.o:ac_.s).get(k),set:(k,v)=>(k&&typeof k=='object'?ac_.o:ac_.s).set(k,v)},luzChao=()=>{const k=VEIC.chao?.();return k?[k.r*2.04,k.g*2.28,k.b*2.6]:[.72,.52,.38]};
  // solta por metro andado, assim a cortina não abre buraco quando corre
  function solta_(id,passo,met,fn){let t=(ac.get(id)??Q())+met/passo,n=0;while(t>=1&&n++<5){t--;fn(n)}ac.set(id,t%1)}
  function solta(dt){const J=JOGO.J;if(!J||JOGO.est!='corrida')return;const niv=window.NIVEL?.()??1,v=Math.abs(J.v||0),pp=niv==2?1:niv==1?1.45:2.4,m=J.m;

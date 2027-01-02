@@ -1,3 +1,4 @@
+// versão 3: a da v53 do jogo com o conserto da versão leve das motos.
 // Solda de pontos: as peças vinham com três pontos por triângulo, sem reaproveitar nenhum. Aqui cada peça ganha um índice, feito em segundo plano, e a placa calcula cada ponto uma vez só.
 // A imagem não muda: a ordem dos triângulos e os atributos continuam os mesmos.
 // No carro do jogador o índice leva também uma versão leve no fim; ela entra com a câmera de fora, no celular, e sai de perto, na batida, no estúdio e no Ultra.
@@ -11,7 +12,7 @@
   const r={pos:p.pos,v:p.pos.version,n,lv:usa?d.lv.length:0,at:new THREE.BufferAttribute(ix,1)};pronto.set(p.pos,r);poe(g,r);if(d.q)est.leves=(est.leves||'')+' '+n/3+'>'+d.q;est.pecas++;est.antes+=n;est.depois+=d.un};
  const solta=()=>{if(!W||ocup||!fila.length)return;const p=fila.shift(),g=p.g;if(!serve(g)){solta();return}ocup=1;const n=g.attributes.position.count,at=[],tr=[];p.pos=g.attributes.position;p.v=Object.values(g.attributes).filter(a=>!a.isInstancedBufferAttribute).map(a=>[a,a.version]);
   for(const k in g.attributes){const a=g.attributes[k];if(a.isInstancedBufferAttribute)continue;const b=a.array.slice(0,n*a.itemSize);at.push({b:b.buffer,t:b.BYTES_PER_ELEMENT*a.itemSize});tr.push(b.buffer)}
-  let leve=null;if(p.meu){const A=g.attributes,f=(a,t)=>{if(!a)return null;const o=new Float32Array(n*t);for(let i=0;i<n;i++){o[i*t]=a.getX(i);o[i*t+1]=a.getY(i);if(t>2)o[i*t+2]=a.getZ(i)}return o};leve={pos:f(A.position,3),nor:f(A.normal,3),uv:f(A.uv,2),cor:f(A.color,3),alvo:Math.round(n/3*(g.userData.fino?.05:.31)),erro:g.userData.fino||.008}}
+  let leve=null;if(p.meu){const A=g.attributes,f=(a,t,z=1)=>{if(!a)return null;const o=new Float32Array(n*t);for(let i=0;i<n;i++){o[i*t]=a.getX(i)*z;o[i*t+1]=a.getY(i)*z;if(t>2)o[i*t+2]=a.getZ(i)}return o};leve={pos:f(A.position,3),nor:f(A.normal,3),uv:f(A.uv,2,g.userData.fino?4:1),cor:f(A.color,3),alvo:Math.round(n/3*(g.userData.fino?.05:.31)),erro:g.userData.fino||.008}}
   const id=++seq;espera.set(id,p);W.postMessage({id,n,at,leve},tr)};
  const V=new THREE.Vector3();
  // leve ou inteira: decide uma vez por quadro, para o carro todo

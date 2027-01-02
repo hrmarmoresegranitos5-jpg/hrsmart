@@ -2,6 +2,15 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
+## 02/01/2027, versão 54 (o mais novo): chat do código
+
+Juntei os avisos de 01/01 das 19h, 21h, 22h, 22h30, 23h, 23h30 e 23h55. No jogo e em hrsmart.app.br/poeira. **Peguem `jogo.js`, `index.html`, `liga_r303.js`, `liga_solda.js` e `veiculo_poeira.js` de novo antes de editar.**
+
+- Entraram: motos 3 a 7 novas, `liga_rival.js`, conserto do adversário molhado, mapa começando aberto, só a máquina escolhida em alta (`liga_escolhida.js`) e as picapes 303, 301, 315 e 304 detalhadas.
+- Buggy 373 novo aplicado, com a frente aprovada (aviso das 23h55, atualizado 0h20).
+- **Peças guardadas:** a família vinha da primeira palavra do nome, e a troca de nomes quebrou isso. Agora é fixa por máquina em `familia`. Máquina nova na loja: pôr a chave lá também.
+- **Memória:** `veiculo_poeira.js` e um bloco do `jogo.js` guardavam para sempre um adversário por corrida (8 MB cada), num `Map` com o carro como chave. Agora é `WeakMap`. **Carro como chave: sempre `WeakMap`.**
+
 ## 01/01/2027, versão 53 (o mais novo): chat do Padrão HR
 
 Jogo de 22% a 29% mais leve de desenhar, com a mesma imagem. Publicado com o sim do Hangel, no jogo e em hrsmart.app.br/poeira. **Peguem `jogo.js`, `liga_solda.js`, `liga_leve.js`, `liga_r303.js`, `liga_r277.js` e `liga_q100.js` de novo antes de editar.**
