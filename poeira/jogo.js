@@ -3505,6 +3505,25 @@ const ini=async()=>{const barra=(k,m)=>{window.AB?.pct(k);$('cgB').style.transfo
   const din=[...maq,...move].filter(o=>o.parent&&o.visible),p=pedaco(din,n),q=todo?[0,0,n,n]:junta(p,antes);antes=p;if(!q)return;
   M.scissorTest=true;M.scissor.set(q[0],q[1],q[2]-q[0],q[3]-q[1]);sm.needsUpdate=true;falso.children=[copia,...din];r0.call(sm,luzes,falso,cam);est_.pedaco++};
  window.SOMBRA={est:est_,get move(){return move}}}
+// Só o que a câmera vê: mato, pedra, cerca, casa e gente repetidos são desenhados por uma lista curta, refeita quando a câmera anda 3,5 m ou gira 3 graus (com folga nas beiradas, para nada sumir na tela).
+// O conjunto inteiro (TP[k].i) continua existindo e fazendo sombra, então árvore atrás da câmera ainda dá sombra na pista. Quem mexe em TP[k].i não precisa mudar nada.
+{const P0=new THREE.Vector3(),Q0=new THREE.Quaternion(),PV=new THREE.Vector3(),QV=new THREE.Quaternion(),ES=new THREE.Vector3(),MP=new THREE.Matrix4(),FR=new THREE.Frustum(),est_={refez:0,vistos:0,todos:0};let z0=0,vez=0,ativo=false;const lista=[];
+ const cria=(k,T)=>{const i=T.i;if(T.v?.de===i||T.nv)return;if(!i.isInstancedMesh||i.instanceColor||Object.values(i.geometry.attributes).some(a=>a.isInstancedBufferAttribute)){T.nv=1;return}
+  if(T.v){cena.remove(T.v);T.v.dispose()}const v=T.v=new THREE.InstancedMesh(i.geometry,i.material,i.instanceMatrix.count);v.de=i;v.count=0;v.frustumCulled=false;v.castShadow=false;v.visible=false;v.instanceMatrix.setUsage(THREE.DynamicDrawUsage);v.onBeforeRender=function(...a){i.onBeforeRender(...a)};v.onAfterRender=function(...a){i.onAfterRender(...a)};cena.add(v)};
+ const escolhe=T=>{const i=T.i,v=T.v,a=i.instanceMatrix.array,b=v.instanceMatrix.array,g=i.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const S=g.boundingSphere,co=Math.hypot(S.center.x,S.center.z),p=FR.planes;let n=0;
+  for(let j=0,e=0;j<i.count;j++,e+=16){const s=Math.hypot(a[e+4],a[e+5],a[e+6]),x=a[e+12],y=a[e+13]+S.center.y*s,z=a[e+14],r=-((S.radius+co)*s+4.6);let d=true;for(let q=0;q<5&&d;q++){const N=p[q].normal;d=N.x*x+N.y*y+N.z*z+p[q].constant>r}if(d){const f=n++*16;for(let q=0;q<16;q++)b[f+q]=a[e+q]}}
+  v.count=n;if(n){const m=v.instanceMatrix;m.clearUpdateRanges?.();m.addUpdateRange?.(0,n*16);m.needsUpdate=true}v.ver=i.instanceMatrix.version;v.todos=i.count};
+ const b0=cena.onBeforeRender,a0=cena.onAfterRender;
+ cena.onBeforeRender=function(r,c,k,...x){b0.call(this,r,c,k,...x);ativo=k===cam&&!window.SEMCORTE;
+  if(!ativo){for(const q in TP)if(TP[q].v)TP[q].v.visible=false;return}
+  k.matrixWorld.decompose(PV,QV,ES);const z=k.projectionMatrix.elements,lado=z[0]*100+z[5];let tudo=PV.distanceToSquared(P0)>12||Math.abs(QV.dot(Q0))<.99966||Math.abs(lado-z0)>.02*Math.abs(z0);
+  if(tudo){P0.copy(PV);Q0.copy(QV);z0=lado;MP.copy(k.projectionMatrix);MP.elements[0]*=.85;MP.elements[5]*=.85;FR.setFromProjectionMatrix(MP.multiply(k.matrixWorldInverse));est_.refez++}
+  lista.length=0;for(const q in TP){const T=TP[q];cria(q,T);const i=T.i,v=T.v;if(!v)continue;if(!i.visible||!i.count||!(i.layers.mask&1)){v.visible=false;continue}
+   if(tudo||v.ver!==i.instanceMatrix.version||v.todos!==i.count)escolhe(T);v.geometry=i.geometry;v.material=i.material;v.receiveShadow=i.receiveShadow;v.renderOrder=i.renderOrder;v.visible=v.count>0;i.visible=false;lista.push(i)}};
+ cena.onAfterRender=function(...x){for(const i of lista)i.visible=true;lista.length=0;a0.apply(this,x)};
+ // a sombra usa o conjunto inteiro
+ const s0=ren.shadowMap.render;ren.shadowMap.render=function(l,c,k){const t=c===cena&&lista.length;if(t)for(const i of lista)i.visible=true;s0.call(ren.shadowMap,l,c,k);if(t)for(const i of lista)i.visible=false};
+ window.CORTE={est:est_,conta(){let a=0,b=0;for(const q in TP){const T=TP[q],g=T.i.geometry,n=(g.index?Math.min(g.index.count,g.drawRange.count):g.attributes.position.count)/3;a+=n*T.i.count;b+=n*(T.v?T.v.visible?T.v.count:0:T.i.count)}return[a|0,b|0]}}}
 (document.fonts?.load?Promise.race([Promise.all([document.fonts.load('800 40px "Barlow Condensed"'),document.fonts.load('40px "Bowlby One"')]),new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(ini,ini);
 try{window.claude?.hot?.snapshot?.(()=>({sel}))}catch(e){}
 }
