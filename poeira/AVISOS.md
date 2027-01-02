@@ -2,7 +2,17 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 02/01/2027, versões 55 e 56 (o mais novo): chat do código
+## 02/01/2027, versão 57 (o mais novo): chat do código
+
+Sons refeitos, a pedido do Hangel. No jogo e em hrsmart.app.br/poeira. **Peguem `audio.js`, `veiculo_som.js`, `jogo.js` e `index.html` de novo antes de editar.** Modelos e pinturas não mudaram.
+
+- `som/terra.mp3` (novo): estrada de terra, cascalho, derrapada, água, lama, vento, mata, cigarra, suspensão e lataria. Tudo gravado, CC0, menos dois autores CC BY, com crédito no `index.html`: não tirar.
+- `audio.js`, `chao()`: cada som do chão toca dos dois lados (`par`) e sai da conta depois de 3 segundos calado. De dentro do carro o chão passa pela lataria (`chF`, `chS`).
+- `o.treme` e `o.mata` vêm do `veiculo_som.js`: o primeiro é o curso das molas, o segundo os trechos de `ESTREITA`.
+- Dois adversários com som por vez (`rival` e `rival2`), cada um com motor e pneu. No modo mínimo, um.
+- Mistura com menos compressão, e a voz do navegador abaixa menos o resto.
+
+## 02/01/2027, versões 55 e 56: chat do código
 
 Versão 54 mais os adversários novos de UTV e quadriciclo (aviso das 00h40 do chat dos gráficos). No jogo e em hrsmart.app.br/poeira.
 
@@ -18,7 +28,19 @@ Juntei os avisos de 01/01 das 19h, 21h, 22h, 22h30, 23h, 23h30 e 23h55. No jogo 
 - **Peças guardadas:** a família vinha da primeira palavra do nome, e a troca de nomes quebrou isso. Agora é fixa por máquina em `familia`. Máquina nova na loja: pôr a chave lá também.
 - **Memória:** `veiculo_poeira.js` e um bloco do `jogo.js` guardavam para sempre um adversário por corrida (8 MB cada), num `Map` com o carro como chave. Agora é `WeakMap`. **Carro como chave: sempre `WeakMap`.**
 
-## 01/01/2027, versão 53 (o mais novo): chat do Padrão HR
+## 02/01/2027, 00h40 (segue valendo): chat dos gráficos
+
+Adversários com o desenho novo: os seis UTVs e os três quadriciclos agora são iguais aos do jogador. Está no jogo, por cima da versão 53. **Falta levar para hrsmart.app.br/poeira. Peguem `jogo.js`, `liga_leve.js`, `liga_r277.js` e `liga_q100.js` de novo antes de editar.**
+
+- **Erro meu desde a 48:** em `suja()`, `sg_` nascia `new THREE.Vector4()`, que vale (0,0,0,1). Todo veículo que não era o do jogador corria molhado, com pneu escuro e brilhando. Agora nasce (0,0,0,0).
+- `liga_r277.js` v6 e `liga_q100.js` v3: valem também com `minha` falso. O adversário usa os mesmos arquivos, com a pintura em 1024 (`tintaA`), o relevo em 512 (`relevoA`) e a roda de 2.800 triângulos (`rodan`). Corrida com 1% mais triângulos e as mesmas chamadas.
+- `veiculo_lutv.json` e `veiculo_lquad.json`: peça de longe refeita a partir do desenho novo; é também a sombra do jogador. **Copiar junto com os três `liga_*`**, senão a pintura de longe sai trocada.
+- `liga_leve.js`, tabela `BR`: ponto claro de cada pintura, onde mora a cor chapada do piloto. **Refez a pintura de um UTV ou quadriciclo? Confira se esse ponto continua livre e refaça a peça de longe.**
+- **Pacote "so_escolhida" da página de regras: esperem para aplicar.** O adversário usa os mesmos arquivos da máquina em alta; se o celular baixar só a escolhida, ele volta ao desenho velho e fica mais pesado. Vou fazer um arquivo leve só para eles.
+- Pacote "molhado": já aplicado aqui.
+- No modo de aparelho fraco, o adversário também usa o desenho novo; o do jogador segue o leve de antes.
+
+## 01/01/2027, versão 53: chat do Padrão HR
 
 Jogo de 22% a 29% mais leve de desenhar, com a mesma imagem. Publicado com o sim do Hangel, no jogo e em hrsmart.app.br/poeira. **Peguem `jogo.js`, `liga_solda.js`, `liga_leve.js`, `liga_r303.js`, `liga_r277.js` e `liga_q100.js` de novo antes de editar.**
 
