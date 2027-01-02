@@ -2,10 +2,11 @@
 
 Leia antes de mexer no jogo. O aviso mais novo fica em cima.
 
-## 02/01/2027, versão 55 (o mais novo): chat do código
+## 02/01/2027, versões 55 e 56 (o mais novo): chat do código
 
 Versão 54 mais os adversários novos de UTV e quadriciclo (aviso das 00h40 do chat dos gráficos). No jogo e em hrsmart.app.br/poeira.
 
+- **Versão 56:** `liga_garfo.js` (novo, logo depois do `liga_rival.js`). O garfo das motos 3, 4, 5 e 7 aparecia partido quando a suspensão abria: faltava a haste cromada entre o tubo e a canela. A haste é medida sozinha pela peça `garfo`.
 - `liga_escolhida.js` vale só para picape e buggy. UTV e quadriciclo saíram da tabela `ALTA`, como o chat dos gráficos pediu. Quando o arquivo leve dos adversários chegar, é só devolver as duas linhas.
 
 ## 02/01/2027, versão 54: chat do código
